@@ -1,0 +1,112 @@
+// Contratos do motor pedagógico — fonte da verdade (ver docs/ARQUITETURA.md).
+// TS puro: não importar React.
+
+export type ConceptId = string & { __brand: 'ConceptId' };
+export const cid = (s: string) => s as ConceptId;
+
+export type LabId = 'embeddings' | 'vector-search' | 'chunking' | 'rag-builder' | 'agents-eval';
+export const LAB_IDS: readonly LabId[] = [
+  'embeddings',
+  'vector-search',
+  'chunking',
+  'rag-builder',
+  'agents-eval',
+];
+
+export interface Option {
+  id: string;
+  text: string;
+  /** Concepção errada associada a esta alternativa, se houver. */
+  misconception?: string;
+}
+
+export interface Rubric {
+  criteria: { id: string; description: string; keywords: string[][]; weight: number }[];
+  misconceptions?: { pattern: string[]; feedback: string }[];
+}
+
+export type DiagnosticItem =
+  | {
+      id: string;
+      prompt: string;
+      kind: 'choice';
+      options: Option[];
+      correct: string;
+      explanation?: string;
+    }
+  | { id: string; prompt: string; kind: 'free'; rubric: Rubric };
+
+export type VisualRef = { kind: 'lab'; labId: LabId } | { kind: 'image'; src: string; alt: string };
+
+export interface LabTask {
+  labId: LabId;
+  instruction: string;
+  initialState?: unknown;
+  /** Recebe o estado exposto pelo lab via onStateChange. */
+  check: (state: unknown) => { ok: boolean; hint?: string };
+}
+
+export type LessonStep =
+  | { kind: 'predict'; prompt: string; options?: Option[]; reveal: string }
+  | { kind: 'explain'; markdown: string; altMarkdown?: string; visual?: VisualRef }
+  | { kind: 'check'; item: DiagnosticItem }
+  | { kind: 'lab'; task: LabTask };
+
+export interface PracticeItem {
+  id: string;
+  /** Contexto do problema (ex.: "suporte ao cliente", "jurídico"). */
+  context: string;
+  differentContext: boolean;
+  item: DiagnosticItem | { id: string; kind: 'lab'; task: LabTask };
+}
+
+export interface Concept {
+  id: ConceptId;
+  title: string;
+  summary: string;
+  prerequisites: ConceptId[];
+  diagnostic: DiagnosticItem[];
+  lesson: LessonStep[];
+  practice: PracticeItem[];
+  labId?: LabId;
+}
+
+export interface Evaluation {
+  score: number;
+  met: string[];
+  missed: string[];
+  feedback: string;
+  misconception?: string;
+  source: 'rubric' | 'llm';
+}
+
+export interface MasteryState {
+  conceptId: ConceptId;
+  pKnown: number;
+  attempts: number;
+  lastSeen: number;
+  nextReview: number;
+}
+
+export interface KnowledgeNode {
+  id: string;
+  kind: 'concept' | 'claim';
+  label: string;
+  conceptId?: ConceptId;
+  createdAt: number;
+  sessionId: string;
+}
+
+export interface KnowledgeEdge {
+  from: string;
+  to: string;
+  kind: 'prerequisite' | 'supports' | 'contrasts' | 'applies';
+  reasoning?: string;
+}
+
+export interface Plan {
+  goal: ConceptId;
+  steps: ConceptId[];
+  rationale: Record<ConceptId, string>;
+  acceptedAt?: number;
+}
