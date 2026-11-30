@@ -85,6 +85,29 @@ describe('measure', () => {
   });
 });
 
+describe('measure: casos de borda', () => {
+  it('objetivo sem pré-requisitos mede o próprio objetivo', () => {
+    const s = startMeasure(cur, cid('a'));
+    expect(nextItem(cur, s)!.conceptId).toBe('a');
+    const done = run(s, () => ({ correct: true, confidence: 5 }));
+    expect(done.assessed).toEqual(['a']);
+  });
+  it('pré-requisitos dominados levam a medir o objetivo', () => {
+    const s = run(startMeasure(cur, cid('b')), () => ({ correct: true, confidence: 5 }));
+    expect(s.assessed).toEqual(['a', 'b']);
+  });
+  it('conceito sem itens de diagnóstico é pulado, sem encerrar a medição', () => {
+    const empty = { ...mk('x'), diagnostic: [] };
+    const c2 = buildCurriculum([mk('a'), empty, mk('y', ['x', 'a'])]);
+    let s = startMeasure(c2, cid('y'));
+    expect(nextItem(c2, s)!.conceptId).toBe('a');
+    s = submitAnswer(c2, s, { correct: false, confidence: 3 });
+    s = submitAnswer(c2, s, { correct: false, confidence: 3 });
+    expect(s.assessed).toEqual(['a']);
+    expect(s.queue).not.toContain('x');
+  });
+});
+
 describe('plan', () => {
   it('só não dominados, em ordem topológica, com justificativa', () => {
     const p = makePlan(cur, cid('e'), { [cid('a')]: 0.9, [cid('d')]: 0.9 });
@@ -145,18 +168,17 @@ describe('teach', () => {
 });
 
 describe('practice', () => {
-  it('revisão 1/3/7/14 dias; falha volta a 1', () => {
-    let m = { ...newMastery(cid('a'), 0), attempts: 1 };
+  it('revisão: primeiro acerto 1 dia, depois 3, 7, 14; falha volta a 1', () => {
+    let m = newMastery(cid('a'), 0);
     const days: number[] = [];
     for (let i = 0; i < 5; i++) {
       m = scheduleReview(m, true, 0);
       days.push(m.nextReview / DAY);
     }
-    expect(days).toEqual([3, 7, 14, 14, 14]);
-    expect(scheduleReview(m, false, 0).nextReview).toBe(DAY);
-  });
-  it('primeira revisão é em 1 dia', () => {
-    expect(scheduleReview(newMastery(cid('a'), 0), true, 0).nextReview).toBe(DAY);
+    expect(days).toEqual([1, 3, 7, 14, 14]);
+    const failed = scheduleReview(m, false, 0);
+    expect(failed.nextReview).toBe(DAY);
+    expect(scheduleReview(failed, true, 0).nextReview).toBe(3 * DAY);
   });
   it('intercala conceitos sem repetir em sequência e prioriza vencidos', () => {
     const mastery = {

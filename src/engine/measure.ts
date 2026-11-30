@@ -20,24 +20,44 @@ export interface MeasureState {
 const INFERRED = 0.85;
 const GAP = 0.5;
 
+const hasItems = (cur: Curriculum, id: ConceptId) => getConcept(cur, id).diagnostic.length > 0;
+
+/** Conceitos sem itens de diagnóstico não podem encerrar a medição: são pulados. */
+function withoutEmpty(cur: Curriculum, queue: ConceptId[]): ConceptId[] {
+  return queue.filter((c) => hasItems(cur, c));
+}
+
+/** Sem mais pré-requisitos a medir, mede o próprio objetivo. */
+function ensureGoal(cur: Curriculum, s: MeasureState): MeasureState {
+  if (s.queue.length > 0 || s.current) return s;
+  if (s.assessed.includes(s.goal) || (s.pKnown[s.goal] ?? 0) >= MASTERED) return s;
+  if (!hasItems(cur, s.goal)) return s;
+  const prereqsOk = getConcept(cur, s.goal).prerequisites.every(
+    (p) => (s.pKnown[p] ?? 0) >= MASTERED,
+  );
+  return prereqsOk ? { ...s, queue: [s.goal] } : s;
+}
+
 /** Começa pelos pré-requisitos diretos do objetivo; desce na DAG quando o aluno erra. */
 export function startMeasure(
   cur: Curriculum,
   goal: ConceptId,
   prior: Partial<Record<ConceptId, number>> = {},
 ): MeasureState {
-  const queue = [...getConcept(cur, goal).prerequisites].filter((c) => (prior[c] ?? 0) < MASTERED);
-  return { goal, queue, pKnown: { ...prior }, assessed: [] };
+  const queue = withoutEmpty(
+    cur,
+    getConcept(cur, goal).prerequisites.filter((c) => (prior[c] ?? 0) < MASTERED),
+  );
+  return ensureGoal(cur, { goal, queue, pKnown: { ...prior }, assessed: [] });
 }
 
 export function nextItem(
   cur: Curriculum,
   s: MeasureState,
 ): { conceptId: ConceptId; item: DiagnosticItem } | null {
-  const conceptId = s.current?.conceptId ?? s.queue[0];
+  const conceptId = s.current?.conceptId ?? s.queue.find((c) => hasItems(cur, c));
   if (!conceptId) return null;
-  const items = getConcept(cur, conceptId).diagnostic;
-  const item = items[s.current?.outcomes.length ?? 0];
+  const item = getConcept(cur, conceptId).diagnostic[s.current?.outcomes.length ?? 0];
   return item ? { conceptId, item } : null;
 }
 
@@ -52,15 +72,18 @@ function concluded(outcomes: Outcome[], total: number): boolean {
 }
 
 export function submitAnswer(cur: Curriculum, s: MeasureState, o: Outcome): MeasureState {
-  const conceptId = s.current?.conceptId ?? s.queue[0];
+  const conceptId = nextItem(cur, s)?.conceptId;
   if (!conceptId) return s;
   const concept = getConcept(cur, conceptId);
   const prev = s.current ?? { conceptId, outcomes: [], p: s.pKnown[conceptId] ?? 0.2 };
-  const cleanQueue = s.queue.filter((c) => c !== conceptId);
+  const cleanQueue = withoutEmpty(
+    cur,
+    s.queue.filter((c) => c !== conceptId),
+  );
   const outcomes = [...prev.outcomes, o];
   const p = updateKnown(prev.p, o.correct, o.confidence);
   if (!concluded(outcomes, concept.diagnostic.length)) {
-    return { ...s, queue: s.queue, current: { conceptId, outcomes, p } };
+    return { ...s, queue: withoutEmpty(cur, s.queue), current: { conceptId, outcomes, p } };
   }
   const pKnown: Partial<Record<ConceptId, number>> = { ...s.pKnown, [conceptId]: p };
   let queue = cleanQueue;
@@ -77,7 +100,13 @@ export function submitAnswer(cur: Curriculum, s: MeasureState, o: Outcome): Meas
     );
     queue = [...down, ...queue];
   }
-  return { ...s, queue, current: undefined, pKnown, assessed: [...s.assessed, conceptId] };
+  return ensureGoal(cur, {
+    ...s,
+    queue: withoutEmpty(cur, queue),
+    current: undefined,
+    pKnown,
+    assessed: [...s.assessed, conceptId],
+  });
 }
 
 export const isMeasureDone = (cur: Curriculum, s: MeasureState) => nextItem(cur, s) === null;

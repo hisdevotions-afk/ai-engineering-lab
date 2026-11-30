@@ -14,7 +14,7 @@ import { useEvaluate } from './useEval';
 export function LessonPage() {
   const { id = '' } = useParams();
   const concept = curriculum.byId.get(cid(id));
-  const { lessons, beginLesson, lessonEvent, plan, mastery } = useLearner();
+  const { lessons, beginLesson, lessonEvent, plan, mastery, completed } = useLearner();
   const evaluate = useEvaluate();
   const [feedback, setFeedback] = useState<Evaluation>();
   const [busy, setBusy] = useState(false);
@@ -37,7 +37,9 @@ export function LessonPage() {
   if (!state) return null;
 
   if (isLessonDone(concept, state)) {
-    const next = plan?.steps.find((s) => s !== concept.id && !isMastered(mastery[s]?.pKnown ?? 0));
+    const next = plan?.steps.find(
+      (s) => s !== concept.id && !completed.includes(s) && !isMastered(mastery[s]?.pKnown ?? 0),
+    );
     return (
       <Card className="space-y-3">
         <h1 className="text-2xl font-bold">Lição concluída: {concept.title}</h1>

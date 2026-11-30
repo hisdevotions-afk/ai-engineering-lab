@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Navigate, useNavigate } from 'react-router-dom';
 import { curriculum } from '@/content';
 import { isPassing } from '@/engine/evaluate';
@@ -14,14 +14,17 @@ export function MeasurePage() {
   const evaluate = useEvaluate();
   const [busy, setBusy] = useState(false);
 
+  // fecha o diagnóstico quando não há mais itens (efeito, nunca durante o render)
+  const exhausted = measure !== undefined && nextItem(curriculum, measure) === null;
+  useEffect(() => {
+    if (exhausted) finishMeasure();
+  }, [exhausted, finishMeasure]);
+
   if (!goal) return <NeedGoal />;
   if (!measure) return plan ? <Navigate to="/aprender/plano" replace /> : <NeedGoal />;
 
   const next = nextItem(curriculum, measure);
-  if (!next) {
-    finishMeasure();
-    return <Navigate to="/aprender/plano" replace />;
-  }
+  if (!next) return null;
   const goalTitle = curriculum.byId.get(goal)!.title;
   const answered = measure.assessed.length;
 
