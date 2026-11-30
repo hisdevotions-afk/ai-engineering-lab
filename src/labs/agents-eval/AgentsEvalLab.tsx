@@ -31,6 +31,7 @@ export function AgentsEvalLab({ task, onStateChange }: LabProps) {
   const [retriever, setRetriever] = useState<Retriever>(init.retriever ?? 'hybrid');
   const [generator, setGenerator] = useState<GeneratorKind>(init.generator ?? 'fiel');
   const [reranker, setReranker] = useState(false);
+  const [tab, setTab] = useState<'agente' | 'bancada'>('agente');
 
   const agentTask = AGENT_TASKS.find((t) => t.id === taskId) ?? AGENT_TASKS[0]!;
   const run = useMemo(() => runAgent(agentTask, upTo), [agentTask, upTo]);
@@ -159,73 +160,80 @@ export function AgentsEvalLab({ task, onStateChange }: LabProps) {
       }
       controls={
         <>
-          <h3 className="text-sm font-semibold">Agente ReAct</h3>
-          <Select
-            label="Tarefa"
-            value={taskId}
-            onChange={(e) => {
-              setTaskId(e.target.value);
-              setUpTo(0);
-            }}
-          >
-            {AGENT_TASKS.map((t) => (
-              <option key={t.id} value={t.id}>
-                {t.question}
-              </option>
-            ))}
-          </Select>
-          <div className="flex flex-wrap gap-2">
-            <Button size="sm" disabled={upTo >= total} onClick={() => setUpTo((n) => n + 1)}>
-              Próximo passo
-            </Button>
-            <Button
-              size="sm"
-              variant="secondary"
-              disabled={upTo >= total}
-              onClick={() => setUpTo(total)}
-            >
-              Executar tudo
-            </Button>
-            <Button size="sm" variant="ghost" disabled={upTo === 0} onClick={() => setUpTo(0)}>
-              Reiniciar
-            </Button>
-          </div>
-          <hr className="border-border" />
-          <h3 className="text-sm font-semibold">Bancada de avaliação</h3>
-          <Segmented
-            label="Retriever"
-            value={retriever}
-            onChange={setRetriever}
-            options={[
-              { value: 'vector', label: 'Vetorial' },
-              { value: 'bm25', label: 'BM25' },
-              { value: 'hybrid', label: 'Híbrido' },
-            ]}
-          />
-          <label className="flex items-center gap-2 text-sm">
-            <input
-              type="checkbox"
-              checked={reranker}
-              onChange={(e) => setReranker(e.target.checked)}
-              className="h-4 w-4 accent-accent"
-            />
-            Usar reranker
-          </label>
-          <Slider label="k" value={k} min={1} max={6} onChange={setK} />
-          <Segmented
-            label="Gerador"
-            value={generator}
-            onChange={setGenerator}
-            options={[
-              { value: 'fiel', label: 'Fiel ao contexto' },
-              { value: 'inventa', label: 'Inventa' },
-            ]}
-          />
+          {tab === 'agente' ? (
+            <>
+              <h3 className="text-sm font-semibold">Agente ReAct</h3>
+              <Select
+                label="Tarefa"
+                value={taskId}
+                onChange={(e) => {
+                  setTaskId(e.target.value);
+                  setUpTo(0);
+                }}
+              >
+                {AGENT_TASKS.map((t) => (
+                  <option key={t.id} value={t.id}>
+                    {t.question}
+                  </option>
+                ))}
+              </Select>
+              <div className="flex flex-wrap gap-2">
+                <Button size="sm" disabled={upTo >= total} onClick={() => setUpTo((n) => n + 1)}>
+                  Próximo passo
+                </Button>
+                <Button
+                  size="sm"
+                  variant="secondary"
+                  disabled={upTo >= total}
+                  onClick={() => setUpTo(total)}
+                >
+                  Executar tudo
+                </Button>
+                <Button size="sm" variant="ghost" disabled={upTo === 0} onClick={() => setUpTo(0)}>
+                  Reiniciar
+                </Button>
+              </div>
+            </>
+          ) : (
+            <>
+              <h3 className="text-sm font-semibold">Bancada de avaliação</h3>
+              <Segmented
+                label="Retriever"
+                value={retriever}
+                onChange={setRetriever}
+                options={[
+                  { value: 'vector', label: 'Vetorial' },
+                  { value: 'bm25', label: 'BM25' },
+                  { value: 'hybrid', label: 'Híbrido' },
+                ]}
+              />
+              <label className="flex items-center gap-2 text-sm">
+                <input
+                  type="checkbox"
+                  checked={reranker}
+                  onChange={(e) => setReranker(e.target.checked)}
+                  className="h-4 w-4 accent-accent"
+                />
+                Usar reranker
+              </label>
+              <Slider label="k" value={k} min={1} max={6} onChange={setK} />
+              <Segmented
+                label="Gerador"
+                value={generator}
+                onChange={setGenerator}
+                options={[
+                  { value: 'fiel', label: 'Fiel ao contexto' },
+                  { value: 'inventa', label: 'Inventa' },
+                ]}
+              />
+            </>
+          )}
         </>
       }
       visual={
         <Tabs
           label="Agentes e avaliação"
+          onChange={(id) => setTab(id === 'bancada' ? 'bancada' : 'agente')}
           items={[
             { id: 'agente', label: 'Agente ReAct', content: agentTab },
             { id: 'bancada', label: 'Bancada de avaliação', content: benchTab },

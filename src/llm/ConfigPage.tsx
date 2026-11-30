@@ -21,7 +21,7 @@ export function ConfigPage() {
     setBusy(false);
   };
 
-  const field = 'mt-1 w-full rounded-md border border-slate-400 p-2';
+  const field = 'mt-1 w-full rounded-md border border-border bg-surface p-2 text-fg';
   return (
     <div className="space-y-4">
       <h1 className="text-2xl font-bold">Configurar LLM (opcional)</h1>
@@ -82,7 +82,7 @@ export function ConfigPage() {
             value={llm.apiKey}
             onChange={(e) => update({ apiKey: e.target.value })}
           />
-          <p className="mt-1 text-sm text-slate-600">
+          <p className="mt-1 text-sm text-fg-muted">
             A chave fica apenas no <code>localStorage</code> deste navegador. Ela é enviada somente
             ao provedor escolhido, direto do seu navegador, e nunca a nenhum outro servidor.
           </p>

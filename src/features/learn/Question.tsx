@@ -38,7 +38,7 @@ export function Question({
   const ready = answered && (!withConfidence || confidence !== undefined);
 
   const submit = () => {
-    if (!ready) return;
+    if (!ready || busy) return;
     const opt = options.find((o) => o.id === optionId);
     onSubmit({
       answer: item.kind === 'choice' ? (opt?.text ?? '') : text.trim(),
@@ -129,7 +129,7 @@ export function Question({
           />
         </div>
       )}
-      <button type="submit" className={btn} disabled={!ready || busy}>
+      <button type="submit" className={btn} disabled={!ready} aria-disabled={busy || undefined}>
         {busy ? 'Avaliando…' : submitLabel}
       </button>
     </form>

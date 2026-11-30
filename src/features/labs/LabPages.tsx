@@ -8,11 +8,11 @@ export function LabsPage() {
       <h1 className="text-2xl font-bold">Labs</h1>
       <ul className="mt-4 grid gap-3 sm:grid-cols-2">
         {LAB_LIST.map((l) => (
-          <li key={l.id} className="rounded-lg border bg-white p-4">
+          <li key={l.id} className="rounded-lg border border-border bg-surface p-4">
             <Link to={`/labs/${l.id}`} className="font-semibold underline">
               {l.title}
             </Link>
-            <p className="text-sm text-slate-600">{l.description}</p>
+            <p className="text-sm text-fg-muted">{l.description}</p>
           </li>
         ))}
       </ul>
