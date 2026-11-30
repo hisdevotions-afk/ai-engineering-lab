@@ -29,7 +29,6 @@ export function newMastery(conceptId: ConceptId, now: number): MasteryState {
     attempts: 0,
     lastSeen: now,
     nextReview: now,
-    reviewStage: 0,
   };
 }
 

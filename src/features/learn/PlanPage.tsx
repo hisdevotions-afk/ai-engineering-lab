@@ -18,7 +18,8 @@ export function PlanPage() {
         </Link>
       </Card>
     );
-  const remaining = plan.steps.filter((id) => !isMastered(mastery[id]?.pKnown ?? 0));
+  const isDone = (id: string) => completed.includes(id) || isMastered(mastery[id]?.pKnown ?? 0);
+  const remaining = plan.steps.filter((id) => !isDone(id));
   const first = remaining[0];
   const accepted = plan.acceptedAt !== undefined;
   const goalTitle = curriculum.byId.get(plan.goal)!.title;
@@ -50,7 +51,7 @@ export function PlanPage() {
           <ol className="space-y-3">
             {plan.steps.map((id, i) => {
               const c = curriculum.byId.get(id)!;
-              const done = completed.includes(id) || isMastered(mastery[id]?.pKnown ?? 0);
+              const done = isDone(id);
               return (
                 <li key={id}>
                   <Card className={done ? 'opacity-70' : ''}>

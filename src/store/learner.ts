@@ -10,7 +10,7 @@ import {
   excerpt,
   type KnowledgeGraph,
 } from '@/engine/knowledge';
-import { MASTERED, newMastery, observe } from '@/engine/mastery';
+import { newMastery, observe } from '@/engine/mastery';
 import {
   startMeasure,
   submitAnswer,
@@ -300,7 +300,7 @@ export const useLearner = create<LearnerState>()(
                 (m) => {
                   const o = observe(m, true, next.failures === 0 ? 4 : 3, now);
                   return scheduleReview(
-                    { ...o, pKnown: Math.max(o.pKnown, MASTERED + 0.05) },
+                    { ...o, pKnown: Math.min(0.99, o.pKnown + (next.failures === 0 ? 0.1 : 0)) },
                     true,
                     now,
                   );

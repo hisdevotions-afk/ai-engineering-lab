@@ -4,11 +4,13 @@ import type { ConceptId, MasteryState, PracticeItem } from './types';
 export const REVIEW_DAYS = [1, 3, 7, 14] as const;
 const DAY = 86_400_000;
 
-/** Sucesso avança o estágio (1→3→7→14 dias); falha volta para 1 dia. */
+/**
+ * Primeiro acerto agenda 1 dia; os seguintes avançam para 3, 7 e 14. Falha volta para 1 dia.
+ * `reviewStage` indefinido significa que ainda não há revisão agendada.
+ */
 export function scheduleReview(m: MasteryState, success: boolean, now: number): MasteryState {
-  const stage = success ? Math.min((m.reviewStage ?? 0) + (m.attempts > 0 ? 1 : 0), 3) : 0;
-  const days = REVIEW_DAYS[success ? stage : 0]!;
-  return { ...m, reviewStage: stage, nextReview: now + days * DAY };
+  const stage = success && m.reviewStage !== undefined ? Math.min(m.reviewStage + 1, 3) : 0;
+  return { ...m, reviewStage: stage, nextReview: now + REVIEW_DAYS[stage]! * DAY };
 }
 
 export const isDue = (m: MasteryState, now: number) => m.nextReview <= now;

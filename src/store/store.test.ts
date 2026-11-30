@@ -48,10 +48,12 @@ describe('learner store', () => {
     }
     const st = useLearner.getState();
     expect(st.completed).toContain(id);
-    expect(st.mastery[id]!.pKnown).toBeGreaterThanOrEqual(0.8);
+    expect(st.mastery[id]!.pKnown).toBeLessThan(0.8); // sem piso forçado: vale o BKT (+ bônus pequeno)
+    expect(st.mastery[id]!.pKnown).toBeGreaterThan(0.2);
     expect(st.mastery[id]!.nextReview).toBeGreaterThan(Date.now());
+    expect(st.mastery[id]!.nextReview - Date.now()).toBeLessThanOrEqual(86_400_000);
     expect(st.graph.nodes.some((n) => n.kind === 'claim' && n.conceptId === id)).toBe(true);
-    expect(st.plan!.steps).not.toContain(id);
+    expect(st.completed).toContain(id);
   });
   it('duas falhas no check revelam lacuna e recalculam o plano', () => {
     const s = useLearner.getState();
