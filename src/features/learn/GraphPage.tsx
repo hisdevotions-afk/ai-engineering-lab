@@ -38,7 +38,7 @@ export function GraphPage() {
       const m = mastery[n.conceptId!];
       const done = !!m && isMastered(m.pKnown);
       const label = `${n.label}${done ? ' ✓' : ''}`;
-      const conceptH = 28 + lines(label, 24) * 20;
+      const conceptH = 30 + lines(label, 20) * 20;
       out.push({
         id: n.id,
         position: { x: d * COL, y },
@@ -46,6 +46,7 @@ export function GraphPage() {
         draggable: false,
         style: {
           width: NODE_W,
+          boxSizing: 'border-box',
           minHeight: conceptH,
           border: `2px solid ${done ? 'var(--color-ok)' : 'var(--color-accent)'}`,
           background: 'var(--color-surface)',
@@ -56,7 +57,7 @@ export function GraphPage() {
       });
       y += conceptH + 16;
       for (const c of own) {
-        const h = 24 + lines(c.label, 30) * 17;
+        const h = 28 + lines(c.label, 24) * 18;
         out.push({
           id: c.id,
           position: { x: d * COL + 20, y },
@@ -64,6 +65,7 @@ export function GraphPage() {
           draggable: false,
           style: {
             width: CLAIM_W,
+            boxSizing: 'border-box',
             minHeight: h,
             fontSize: 12,
             color: 'var(--color-fg)',
