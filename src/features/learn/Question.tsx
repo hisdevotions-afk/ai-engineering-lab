@@ -63,7 +63,7 @@ export function Question({
           {options.map((o) => (
             <label
               key={o.id}
-              className="flex cursor-pointer items-start gap-2 rounded-md border border-slate-300 p-3 has-[:checked]:border-indigo-700 has-[:checked]:bg-indigo-50"
+              className="flex cursor-pointer items-start gap-2 rounded-md border border-border p-3 has-[:checked]:border-accent has-[:checked]:bg-accent-soft"
             >
               <input
                 type="radio"
@@ -87,7 +87,7 @@ export function Question({
             value={text}
             onChange={(e) => setText(e.target.value)}
             placeholder="Explique com suas palavras…"
-            className="w-full rounded-md border border-slate-400 p-2"
+            className="w-full rounded-md border border-border bg-surface p-2 text-fg"
           />
         </div>
       )}
@@ -98,7 +98,7 @@ export function Question({
             {CONFIDENCE_LABELS.map((label, i) => (
               <label
                 key={label}
-                className="flex cursor-pointer items-center gap-1 rounded-md border border-slate-300 px-3 py-1 has-[:checked]:border-indigo-700 has-[:checked]:bg-indigo-50"
+                className="flex cursor-pointer items-center gap-1 rounded-md border border-border px-3 py-1 has-[:checked]:border-accent has-[:checked]:bg-accent-soft"
               >
                 <input
                   type="radio"
@@ -118,14 +118,14 @@ export function Question({
         <div>
           <label htmlFor={`${uid}-just`} className="font-medium">
             Por que você escolheu essa?{' '}
-            <span className="font-normal text-slate-600">(opcional)</span>
+            <span className="font-normal text-fg-muted">(opcional)</span>
           </label>
           <textarea
             id={`${uid}-just`}
             rows={2}
             value={justification}
             onChange={(e) => setJustification(e.target.value)}
-            className="mt-1 w-full rounded-md border border-slate-400 p-2"
+            className="mt-1 w-full rounded-md border border-border bg-surface p-2 text-fg"
           />
         </div>
       )}

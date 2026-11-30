@@ -3,13 +3,15 @@ import { Link } from 'react-router-dom';
 import type { Evaluation } from '@/engine/types';
 
 export const btn =
-  'inline-flex items-center justify-center rounded-md bg-indigo-700 px-4 py-2 font-medium text-white hover:bg-indigo-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-700 disabled:cursor-not-allowed disabled:bg-slate-400';
+  'inline-flex items-center justify-center rounded-md bg-accent px-4 py-2 font-medium text-accent-fg hover:bg-accent-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-50';
 export const btnGhost =
-  'inline-flex items-center justify-center rounded-md border border-slate-400 bg-white px-4 py-2 font-medium text-slate-900 hover:bg-slate-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-700';
+  'inline-flex items-center justify-center rounded-md border border-border bg-surface px-4 py-2 font-medium text-fg hover:bg-surface-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent';
 
 export function Card({ children, className = '' }: { children: ReactNode; className?: string }) {
   return (
-    <section className={`rounded-lg border border-slate-300 bg-white p-5 shadow-sm ${className}`}>
+    <section
+      className={`rounded-lg border border-border bg-surface p-5 text-fg shadow-card ${className}`}
+    >
       {children}
     </section>
   );
@@ -25,9 +27,9 @@ export function Callout({
   children: ReactNode;
 }) {
   const c = {
-    info: 'border-sky-300 bg-sky-50',
-    ok: 'border-emerald-400 bg-emerald-50',
-    warn: 'border-amber-400 bg-amber-50',
+    info: 'border-concept bg-concept-bg text-fg',
+    ok: 'border-ok bg-ok-bg text-fg',
+    warn: 'border-warn bg-warn-bg text-fg',
   }[tone];
   return (
     <div role="status" className={`rounded-md border p-3 text-sm ${c}`}>
@@ -42,7 +44,7 @@ export function Feedback({ e }: { e: Evaluation }) {
   return (
     <Callout tone={ok ? 'ok' : 'warn'} title={ok ? 'Muito bem!' : 'Quase lá'}>
       <p>{e.feedback}</p>
-      {e.source === 'llm' && <p className="mt-1 text-xs text-slate-600">Avaliado pelo seu LLM.</p>}
+      {e.source === 'llm' && <p className="mt-1 text-xs text-fg-muted">Avaliado pelo seu LLM.</p>}
     </Callout>
   );
 }
@@ -53,7 +55,7 @@ function inline(text: string): ReactNode[] {
     if (part.startsWith('**')) return <strong key={i}>{part.slice(2, -2)}</strong>;
     if (part.startsWith('`'))
       return (
-        <code key={i} className="rounded bg-slate-100 px-1">
+        <code key={i} className="rounded bg-surface-2 px-1">
           {part.slice(1, -1)}
         </code>
       );
