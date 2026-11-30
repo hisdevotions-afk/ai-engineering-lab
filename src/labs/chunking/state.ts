@@ -1,0 +1,22 @@
+import type { ChunkStrategy } from '../core/chunkers';
+
+/** Estado exposto pelo lab Chunking via onStateChange. */
+export interface ChunkingState {
+  strategy: ChunkStrategy;
+  /** tamanho máximo do chunk, em caracteres */
+  size: number;
+  /** caracteres repetidos do chunk anterior */
+  overlap: number;
+  /** quantos chunks foram gerados */
+  chunks: number;
+  /** o chunk mais bem colocado para a pergunta escolhida contém a frase-chave inteira? */
+  retrievedChunkContains: boolean;
+  /** id da pergunta de teste ('c1'…'c4') */
+  questionId: string;
+}
+export interface ChunkingInitial {
+  strategy?: ChunkStrategy;
+  size?: number;
+  overlap?: number;
+  questionId?: string;
+}

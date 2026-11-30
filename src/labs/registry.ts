@@ -1,38 +1,57 @@
+import { lazy, Suspense, createElement } from 'react';
 import type { LabId } from '@/engine/types';
-import { makePlaceholder } from './Placeholder';
-import type { LabEntry } from './types';
+import type { LabComponent, LabEntry, LabProps } from './types';
 
-// Da Vinci: troque o Component de cada entrada pelo lab real (ex.: lazy import de ./embeddings).
+/** Carrega cada lab sob demanda (o @xyflow/react só vem junto do lab de RAG). */
+function lazyLab(load: () => Promise<LabComponent>): LabComponent {
+  const Lazy = lazy(async () => ({ default: await load() }));
+  return function LazyLab(props: LabProps) {
+    return createElement(
+      Suspense,
+      {
+        fallback: createElement(
+          'p',
+          { role: 'status', className: 'text-fg-muted' },
+          'Carregando laboratório…',
+        ),
+      },
+      createElement(Lazy, props),
+    );
+  };
+}
+
 export const LABS: Record<LabId, LabEntry> = {
   embeddings: {
     id: 'embeddings',
     title: 'Embeddings',
     description: 'Veja frases virarem vetores e se agruparem por sentido.',
-    Component: makePlaceholder('Embeddings'),
+    Component: lazyLab(async () => (await import('./embeddings/EmbeddingsLab')).EmbeddingsLab),
   },
   'vector-search': {
     id: 'vector-search',
     title: 'Busca vetorial',
     description: 'Top-k, métricas e brute-force contra IVF.',
-    Component: makePlaceholder('Busca vetorial'),
+    Component: lazyLab(
+      async () => (await import('./vector-search/VectorSearchLab')).VectorSearchLab,
+    ),
   },
   chunking: {
     id: 'chunking',
     title: 'Chunking',
     description: 'Compare estratégias de divisão de texto.',
-    Component: makePlaceholder('Chunking'),
+    Component: lazyLab(async () => (await import('./chunking/ChunkingLab')).ChunkingLab),
   },
   'rag-builder': {
     id: 'rag-builder',
     title: 'Construtor de RAG',
     description: 'Monte o pipeline de RAG nó a nó.',
-    Component: makePlaceholder('Construtor de RAG'),
+    Component: lazyLab(async () => (await import('./rag-builder/RagBuilderLab')).RagBuilderLab),
   },
   'agents-eval': {
     id: 'agents-eval',
     title: 'Agentes e avaliação',
     description: 'Loop ReAct e bancada de avaliação.',
-    Component: makePlaceholder('Agentes e avaliação'),
+    Component: lazyLab(async () => (await import('./agents-eval/AgentsEvalLab')).AgentsEvalLab),
   },
 };
 export const LAB_LIST = Object.values(LABS);

@@ -1,0 +1,84 @@
+/* AI Engineering Lab — design tokens. Importado por src/index.css após `@import 'tailwindcss'`. */
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+  --font-sans: 'Inter Variable', 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-mono:
+    'JetBrains Mono Variable', 'JetBrains Mono', ui-monospace, 'SFMono-Regular', Menlo, monospace;
+
+  --color-bg: #fafaf9;
+  --color-surface: #ffffff;
+  --color-surface-2: #f1f1ee;
+  --color-border: #d8d8d2;
+  --color-fg: #1c1b22;
+  --color-fg-muted: #55546a;
+  --color-accent: #4f46e5;
+  --color-accent-hover: #4338ca;
+  --color-accent-fg: #ffffff;
+  --color-accent-soft: #eef2ff;
+  --color-ok: #0f766e;
+  --color-ok-bg: #ccfbf1;
+  --color-warn: #92400e;
+  --color-warn-bg: #fef3c7;
+  --color-danger: #b91c1c;
+  --color-danger-bg: #fee2e2;
+  --color-concept: #4338ca;
+  --color-concept-bg: #eef2ff;
+
+  /* categóricas para dados (Okabe-Ito adaptada, seguras para daltonismo) */
+  --color-viz-1: #0072b2;
+  --color-viz-2: #e69f00;
+  --color-viz-3: #009e73;
+  --color-viz-4: #cc79a7;
+  --color-viz-5: #d55e00;
+  --color-viz-6: #56b4e9;
+
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 16px;
+  --shadow-card: 0 1px 2px rgb(0 0 0 / 0.05), 0 4px 16px rgb(0 0 0 / 0.04);
+}
+
+.dark {
+  color-scheme: dark;
+  --color-bg: #0f0f14;
+  --color-surface: #17171f;
+  --color-surface-2: #1f1f29;
+  --color-border: #3a3a4a;
+  --color-fg: #ececf1;
+  --color-fg-muted: #a8a8b8;
+  --color-accent: #818cf8;
+  --color-accent-hover: #a5b4fc;
+  --color-accent-fg: #0f0f14;
+  --color-accent-soft: #232346;
+  --color-ok: #5eead4;
+  --color-ok-bg: #0d3b36;
+  --color-warn: #fbbf24;
+  --color-warn-bg: #3d2c08;
+  --color-danger: #fca5a5;
+  --color-danger-bg: #401616;
+  --color-concept: #a5b4fc;
+  --color-concept-bg: #232346;
+}
+
+html {
+  background: var(--color-bg);
+  color: var(--color-fg);
+  font-family: var(--font-sans);
+  line-height: 1.6;
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}

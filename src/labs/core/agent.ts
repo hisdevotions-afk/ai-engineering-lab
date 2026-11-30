@@ -65,9 +65,9 @@ export function runTool(tool: ToolName, input: string): string {
       return `Erro: ${(e as Error).message}`;
     }
   }
-  const hits = bm25Search(index, input, 2);
+  const hits = bm25Search(index, input, 1);
   if (!hits.length) return 'Nenhum documento encontrado.';
-  return hits.map((h) => KB_DOCS.find((d) => d.id === h.id)!.text).join(' | ');
+  return KB_DOCS.find((d) => d.id === hits[0]!.id)!.text;
 }
 
 export interface AgentTask {

@@ -286,3 +286,108 @@ describe('agente', () => {
     expect(r.steps[1]!.observation).toContain('9h às 13h');
   });
 });
+
+import { embedText, getSpace, nearestInCorpus } from './spaces';
+describe('spaces', () => {
+  it('modelo real só aceita frases prontas; didático aceita qualquer texto', () => {
+    expect(embedText('real', 'texto qualquer que não existe')).toBeNull();
+    expect(embedText('real', CORPUS.queries[0]!.text)).toHaveLength(384);
+    expect(embedText('didatico', 'texto qualquer')).toHaveLength(256);
+    expect(embedText('didatico', '   ')).toBeNull();
+  });
+  it('real encontra o tópico por sentido; didático falha sem palavras em comum', () => {
+    const q = 'Como preparar uma massa de bolo?';
+    const topic = (m: 'real' | 'didatico') =>
+      CORPUS.items.find((i) => i.id === nearestInCorpus(m, q, 1)[0]!.id)!.topic;
+    expect(topic('real')).toBe('culinaria');
+    const q2 = 'Aves em risco de desaparecer';
+    expect(CORPUS.items.find((i) => i.id === nearestInCorpus('real', q2, 1)[0]!.id)!.topic).toBe(
+      'animais',
+    );
+    expect(getSpace('didatico').pca.points).toHaveLength(60);
+  });
+});
+
+import { corpusVectors, search } from './vsearch';
+describe('vsearch', () => {
+  const q = CORPUS.queries[0]!.vector;
+  const base = {
+    queryVector: q,
+    metric: 'cosine' as const,
+    k: 5,
+    normalized: true,
+    nlist: 6,
+    nprobe: 1,
+  };
+  it('brute-force compara com todos', () => {
+    const r = search({ ...base, mode: 'brute' });
+    expect(r.comparisons).toBe(60);
+    expect(r.results).toHaveLength(5);
+  });
+  it('IVF com nprobe=1 compara menos; com nprobe=nlist acha o mesmo que o exato', () => {
+    const few = search({ ...base, mode: 'ivf' });
+    expect(few.comparisons).toBeLessThan(60);
+    const all = search({ ...base, mode: 'ivf', nprobe: 6 });
+    expect(all.recallVsExact).toBe(1);
+    expect(all.results.map((x) => x.id)).toEqual(all.exact.map((x) => x.id));
+  });
+  it('sem normalizar, produto interno e cosseno divergem', () => {
+    const cos = search({ ...base, mode: 'brute', normalized: false }).results.map((x) => x.id);
+    const dp = search({ ...base, mode: 'brute', metric: 'dot', normalized: false }).results.map(
+      (x) => x.id,
+    );
+    expect(dp).not.toEqual(cos);
+  });
+  it('normalizados, produto interno e cosseno concordam', () => {
+    const cos = search({ ...base, mode: 'brute' }).results.map((x) => x.id);
+    const dp = search({ ...base, mode: 'brute', metric: 'dot' }).results.map((x) => x.id);
+    expect(dp).toEqual(cos);
+  });
+  it('corpusVectors é determinístico', () => {
+    expect(corpusVectors(false)[3]!.vector).toEqual(corpusVectors(false)[3]!.vector);
+  });
+});
+
+import { evalChunking, hitRate, segments } from './chunklab';
+describe('chunklab', () => {
+  it('segments reconstroem o texto e marcam overlap', () => {
+    const cs = chunkFixed(CHUNKING_TEXT, 150, 30);
+    const segs = segments(CHUNKING_TEXT, cs);
+    expect(segs.map((s) => s.text).join('')).toBe(CHUNKING_TEXT);
+    expect(segs.some((s) => s.covers.length > 1)).toBe(true);
+  });
+  it('configuração fina e fixa perde frases; recursiva razoável responde as 4 perguntas', () => {
+    expect(hitRate('fixed', 80, 0).hits).toBeLessThan(hitRate('recursive', 300, 0).hits);
+    expect(hitRate('recursive', 300, 0).hits).toBe(4);
+  });
+  it('avalia uma pergunta', () => {
+    const e = evalChunking('recursive', 300, 0, CHUNK_QUESTIONS[1]!);
+    expect(e.contains).toBe(true);
+    expect(e.avgTokens).toBeGreaterThan(0);
+  });
+});
+
+import { runBench } from './evalbench';
+describe('evalbench', () => {
+  const cfg = { ...DEFAULT_RAG, retriever: 'hybrid' as const, topK: 3 };
+  it('mede precision@k, recall@k e fidelidade em 8 perguntas', () => {
+    const b = runBench(cfg);
+    expect(b.rows).toHaveLength(8);
+    expect(b.recall).toBeGreaterThanOrEqual(0.75);
+    expect(b.precision).toBeGreaterThan(0.2);
+    expect(b.precision).toBeLessThan(b.recall);
+    expect(b.faithfulness).toBeGreaterThan(0.9);
+  });
+  it('k=1 aumenta precisão e reduz revocação (trade-off)', () => {
+    const a = runBench({ ...cfg, topK: 1 });
+    const c = runBench({ ...cfg, topK: 6 });
+    expect(a.precision).toBeGreaterThan(c.precision);
+    expect(a.recall).toBeLessThanOrEqual(c.recall);
+  });
+  it('gerador que inventa derruba a fidelidade sem mudar a recuperação', () => {
+    const fiel = runBench(cfg, 'fiel');
+    const inv = runBench(cfg, 'inventa');
+    expect(inv.faithfulness).toBeLessThan(fiel.faithfulness - 0.3);
+    expect(inv.precision).toBe(fiel.precision);
+  });
+});
