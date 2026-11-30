@@ -1,4 +1,5 @@
 import { NavLink, Outlet } from 'react-router-dom';
+import { ThemeToggle } from '@/ui';
 
 const links = [
   ['/', 'Início'],
@@ -10,11 +11,11 @@ const links = [
 
 export function Layout() {
   return (
-    <div className="min-h-screen bg-slate-50 text-slate-900">
+    <div className="min-h-screen bg-bg text-fg">
       <a href="#conteudo" className="sr-only focus:not-sr-only">
         Pular para o conteúdo
       </a>
-      <header className="border-b border-slate-200 bg-white">
+      <header className="border-b border-border bg-surface">
         <nav
           aria-label="Principal"
           className="mx-auto flex max-w-5xl flex-wrap items-center gap-4 p-4"
@@ -26,12 +27,17 @@ export function Layout() {
               to={to}
               end={to === '/'}
               className={({ isActive }) =>
-                isActive ? 'font-semibold underline' : 'text-slate-700 hover:underline'
+                isActive
+                  ? 'font-semibold text-accent underline'
+                  : 'text-fg-muted hover:text-accent hover:underline'
               }
             >
               {label}
             </NavLink>
           ))}
+          <span className="ml-auto">
+            <ThemeToggle />
+          </span>
         </nav>
       </header>
       <main id="conteudo" className="mx-auto max-w-5xl p-4">

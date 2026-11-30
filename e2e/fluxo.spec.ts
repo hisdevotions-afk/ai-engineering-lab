@@ -94,6 +94,7 @@ test('diagnóstico → plano → lição (previsão + verificação) → prátic
   // grafo: nós novos, e persistem depois de recarregar
   await page.goto('/meu-grafo');
   const claims = page.getByTestId('claims').getByRole('listitem');
+  await expect(claims.first()).toBeVisible();
   const before = await claims.count();
   expect(before).toBeGreaterThan(0);
   await page.reload();
