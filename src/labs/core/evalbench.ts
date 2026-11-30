@@ -30,13 +30,16 @@ export interface BenchResult {
 export function runBench(cfg: RagConfig, generator: GeneratorKind = 'fiel'): BenchResult {
   const rows = KB_QUESTIONS.map((q): BenchRow => {
     const t = runRag(KB_DOCS, q.question, cfg);
-    const docs = [...new Set(t.finalIds.map((id) => id.split('#')[0]!))];
+    // precision@k é medida por chunk entregue (k chunks → quantos vêm de um documento relevante);
+    // recall e MRR olham os documentos distintos.
+    const chunkDocs = t.finalIds.map((id) => id.split('#')[0]!);
+    const docs = [...new Set(chunkDocs)];
     const context = t.finalIds.map((id) => t.chunks.find((c) => c.id === id)?.text ?? '').join(' ');
     const answer = generator === 'inventa' ? `${t.answer} ${HALLUCINATION}` : t.answer;
     return {
       question: q,
       docs,
-      precision: precisionAtK(docs, q.relevant, cfg.topK),
+      precision: precisionAtK(chunkDocs, q.relevant, cfg.topK),
       recall: recallAtK(docs, q.relevant, cfg.topK),
       mrr: reciprocalRank(docs, q.relevant),
       faithfulness: faithfulness(answer, context),

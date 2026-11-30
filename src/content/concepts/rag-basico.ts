@@ -57,18 +57,56 @@ export const ragBasico = concept({
       '“Lixo entra, lixo sai”: a qualidade do RAG é limitada pela recuperação. Gerador bom não compensa contexto errado.',
     ),
     free('rag-d4', 'Explique por que o RAG ajuda a reduzir alucinações.', {
+      misconceptions: [
+        {
+          pattern: ['fine-tuning'],
+          feedback:
+            'RAG não retreina o modelo: ele busca trechos e os coloca no prompt, sem alterar os pesos.',
+        },
+        {
+          pattern: ['fine tuning'],
+          feedback:
+            'RAG não retreina o modelo: ele busca trechos e os coloca no prompt, sem alterar os pesos.',
+        },
+        {
+          pattern: ['retreina'],
+          feedback:
+            'RAG não retreina o modelo: ele busca trechos e os coloca no prompt, sem alterar os pesos.',
+        },
+        {
+          pattern: ['treina o modelo'],
+          feedback:
+            'RAG não retreina o modelo: ele busca trechos e os coloca no prompt, sem alterar os pesos.',
+        },
+      ],
       criteria: [
         {
           id: 'contexto',
           description: 'diz que o modelo recebe trechos/documentos reais no prompt',
-          keywords: [['trecho', 'documento', 'contexto', 'fonte', 'recuper', 'busca']],
+          keywords: [
+            ['trecho', 'documento', 'contexto', 'fonte', 'recuper', 'passage', 'informac'],
+          ],
           weight: 1,
         },
         {
           id: 'base',
           description:
             'diz que a resposta se baseia nesse material em vez de só na memória do modelo',
-          keywords: [['base', 'fundament', 'apoia', 'em cima', 'memoria', 'treino', 'inventar']],
+          keywords: [
+            [
+              'com base',
+              'baseia',
+              'baseada',
+              'baseado',
+              'fundament',
+              'apoia',
+              'apoiad',
+              'em cima',
+              'memoria',
+              'inventa',
+              'invent',
+            ],
+          ],
           weight: 1,
         },
       ],

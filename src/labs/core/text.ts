@@ -23,7 +23,9 @@ export function approxTokens(text: string): number {
 export function splitSentences(text: string): { start: number; end: number; text: string }[] {
   const out: { start: number; end: number; text: string }[] = [];
   // o ponto de numeração de títulos ("2. Entrega") não encerra sentença
-  const re = /[^.!?\n]+(?:(?<=(?:^|\n)\d{1,2})\.[^.!?\n]+)?(?:[.!?]+|\n|$)\s*/g;
+  // pontuação colada ao que vem depois ("R$ 1.000,00", "3.5", "site.com") não encerra sentença
+  const re =
+    /(?:[^.!?\n]|[.!?](?=[^\s.!?]))+(?:(?<=(?:^|\n)\d{1,2})\.[^.!?\n]+)?(?:[.!?]+|\n|$)\s*/g;
   let m: RegExpExecArray | null;
   while ((m = re.exec(text)) !== null) {
     if (m[0].length === 0) break;

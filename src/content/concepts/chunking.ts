@@ -2,7 +2,7 @@ import { choice, concept, free, labTask, practiceChoice, practiceLab } from '../
 
 const task = labTask(
   'chunking',
-  'No lab, ajuste a estratégia de divisão até que a pergunta da tarefa recupere o trecho esperado.',
+  'No lab, a pergunta é “Qual o prazo de entrega para o interior?” e o corte atual separa a resposta em dois chunks. Ajuste a estratégia, o tamanho ou o overlap até o chunk recuperado trazer a frase inteira.',
   (s) =>
     s.retrievedChunkContains === true
       ? { ok: true }
@@ -10,6 +10,7 @@ const task = labTask(
           ok: false,
           hint: 'Teste outra estratégia, outro tamanho ou um overlap maior até o trecho certo ser recuperado.',
         },
+  { strategy: 'fixed', size: 120, overlap: 0, questionId: 'c2' },
 );
 
 export const chunking = concept({
@@ -64,13 +65,36 @@ export const chunking = concept({
           {
             id: 'fixo',
             description: 'cita vantagem do tamanho fixo (simples, previsível, tamanho uniforme)',
-            keywords: [['fixo', 'tamanho fixo', 'uniforme', 'previsivel', 'simples']],
+            keywords: [
+              [
+                'uniforme',
+                'previsivel',
+                'simples',
+                'facil',
+                'rapido',
+                'mesmo tamanho',
+                'tamanhos iguais',
+                'padroniz',
+              ],
+            ],
             weight: 1,
           },
           {
             id: 'sentenca',
             description: 'cita vantagem da sentença (respeita limites naturais, ideias completas)',
-            keywords: [['sentenca', 'frase', 'completa', 'natural', 'corta', 'meio']],
+            keywords: [
+              [
+                'frase',
+                'completa',
+                'completo',
+                'natural',
+                'naturais',
+                'nao corta',
+                'sem cortar',
+                'no meio',
+                'coerente',
+              ],
+            ],
             weight: 1,
           },
         ],

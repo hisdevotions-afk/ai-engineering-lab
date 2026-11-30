@@ -15,7 +15,8 @@ export function updateKnown(pKnown: number, correct: boolean, confidence = 3): n
     ? (pKnown * (1 - pSlip)) / (pKnown * (1 - pSlip) + (1 - pKnown) * pGuess)
     : (pKnown * pSlip) / (pKnown * pSlip + (1 - pKnown) * (1 - pGuess));
   let next = posterior + (1 - posterior) * pLearn;
-  if (correct && confidence <= 2) next = Math.min(next, FRAGILE_CAP);
+  // (nunca derruba quem já sabia mais: acerto não pode reduzir pKnown)
+  if (correct && confidence <= 2) next = Math.min(next, Math.max(pKnown, FRAGILE_CAP));
   // erro com muita confiança indica concepção errada firme: puxa para baixo
   if (!correct && confidence >= 4) next = Math.min(next, posterior * 0.7);
   return Math.min(0.99, Math.max(0.01, next));

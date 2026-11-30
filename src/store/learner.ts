@@ -104,9 +104,120 @@ function withMastery(
   return { ...mastery, [id]: f(mastery[id] ?? newMastery(id, now)) };
 }
 
+const isRecord = (x: unknown): x is Record<string, unknown> =>
+  typeof x === 'object' && x !== null && !Array.isArray(x);
+const known = (id: unknown): id is ConceptId =>
+  typeof id === 'string' && curriculum.byId.has(id as ConceptId);
+
+/**
+ * Valida o que veio do localStorage contra o currículo atual. Conteúdo renomeado, removido ou
+ * lição que mudou de tamanho não podem derrubar a tela (as páginas fazem `byId.get(id)!`).
+ */
+export function sanitizeLearner(raw: unknown): Data {
+  const base = fresh();
+  if (!isRecord(raw)) return base;
+  const p = raw as Partial<Data> & Record<string, unknown>;
+
+  const mastery: Record<string, MasteryState> = {};
+  if (isRecord(p.mastery))
+    for (const [k, v] of Object.entries(p.mastery)) {
+      if (!known(k) || !isRecord(v) || typeof v.pKnown !== 'number' || !Number.isFinite(v.pKnown))
+        continue;
+      mastery[k] = { ...newMastery(k, 0), ...(v as unknown as MasteryState), conceptId: k };
+    }
+
+  const lessons: Record<string, LessonState> = {};
+  if (isRecord(p.lessons))
+    for (const [k, v] of Object.entries(p.lessons)) {
+      if (!known(k) || !isRecord(v) || !Number.isInteger(v.index)) continue;
+      const total = getConcept(curriculum, k).lesson.length;
+      if ((v.index as number) < 0 || (v.index as number) > total) continue;
+      lessons[k] = {
+        ...(v as unknown as LessonState),
+        conceptId: k,
+        predictions: Array.isArray(v.predictions)
+          ? (v.predictions as LessonState['predictions'])
+          : [],
+        checks: Array.isArray(v.checks) ? (v.checks as LessonState['checks']) : [],
+      };
+    }
+
+  const goal = known(p.goal) ? p.goal : undefined;
+  const plan =
+    goal &&
+    isRecord(p.plan) &&
+    p.plan.goal === goal &&
+    Array.isArray(p.plan.steps) &&
+    p.plan.steps.every(known)
+      ? {
+          ...(p.plan as unknown as Plan),
+          rationale: isRecord(p.plan.rationale) ? p.plan.rationale : {},
+        }
+      : undefined;
+  const m = p.measure;
+  const measure =
+    goal &&
+    isRecord(m) &&
+    m.goal === goal &&
+    Array.isArray(m.queue) &&
+    m.queue.every(known) &&
+    Array.isArray(m.assessed) &&
+    m.assessed.every(known) &&
+    isRecord(m.pKnown) &&
+    (m.current === undefined || (isRecord(m.current) && known(m.current.conceptId)))
+      ? (m as unknown as MeasureState)
+      : undefined;
+
+  const strings = (x: unknown) =>
+    Array.isArray(x) ? x.filter((i): i is string => typeof i === 'string') : [];
+  const practiceSet = (Array.isArray(p.practiceSet) ? p.practiceSet : []).filter(
+    (r): r is PracticeRef =>
+      isRecord(r) &&
+      known(r.conceptId) &&
+      typeof r.practiceId === 'string' &&
+      getConcept(curriculum, r.conceptId).practice.some((x) => x.id === r.practiceId),
+  );
+
+  const g: Record<string, unknown> = isRecord(p.graph) ? p.graph : {};
+  const nodes = (Array.isArray(g.nodes) ? g.nodes : []).filter(
+    (n): n is KnowledgeGraph['nodes'][number] =>
+      isRecord(n) &&
+      typeof n.id === 'string' &&
+      typeof n.label === 'string' &&
+      (n.conceptId === undefined || known(n.conceptId)),
+  );
+  const ids = new Set(nodes.map((n) => n.id));
+  const edges = (Array.isArray(g.edges) ? g.edges : []).filter(
+    (e): e is KnowledgeGraph['edges'][number] =>
+      isRecord(e) &&
+      typeof e.from === 'string' &&
+      typeof e.to === 'string' &&
+      ids.has(e.from) &&
+      ids.has(e.to),
+  );
+
+  return {
+    sessionId: typeof p.sessionId === 'string' && p.sessionId ? p.sessionId : base.sessionId,
+    goal,
+    measure,
+    mastery,
+    plan,
+    lessons,
+    completed: strings(p.completed).filter(known),
+    seenPractice: strings(p.seenPractice),
+    practiceSet,
+    practiceIndex:
+      typeof p.practiceIndex === 'number' && p.practiceIndex >= 0 && practiceSet.length
+        ? Math.floor(p.practiceIndex)
+        : 0,
+    graph: { nodes, edges },
+    notice: typeof p.notice === 'string' ? p.notice : undefined,
+  };
+}
+
 export function migrateLearner(persisted: unknown, version: number): Data {
-  if (version < 1 || typeof persisted !== 'object' || persisted === null) return fresh();
-  return { ...fresh(), ...(persisted as Partial<Data>) };
+  if (version < 1) return fresh();
+  return sanitizeLearner(persisted);
 }
 
 export const useLearner = create<LearnerState>()(
@@ -312,6 +423,8 @@ export const useLearner = create<LearnerState>()(
         notice: s.notice,
       }),
       migrate: (p, v) => migrateLearner(p, v) as LearnerState,
+      // vale também quando a versão não muda: o currículo pode ter mudado entre dois deploys
+      merge: (persisted, current) => ({ ...current, ...sanitizeLearner(persisted) }),
     },
   ),
 );
