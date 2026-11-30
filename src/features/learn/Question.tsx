@@ -1,0 +1,137 @@
+import { useId, useMemo, useState } from 'react';
+import type { DiagnosticItem } from '@/engine/types';
+import { btn } from './parts';
+import { CONFIDENCE_LABELS, shuffled } from './util';
+
+export interface Submission {
+  /** Texto da alternativa escolhida ou da resposta livre. */
+  answer: string;
+  optionId?: string;
+  confidence: number;
+  justification?: string;
+}
+
+export function Question({
+  item,
+  withConfidence,
+  onSubmit,
+  busy,
+  submitLabel = 'Responder',
+}: {
+  item: DiagnosticItem;
+  withConfidence: boolean;
+  onSubmit: (s: Submission) => void;
+  busy?: boolean;
+  submitLabel?: string;
+}) {
+  const uid = useId();
+  const [optionId, setOptionId] = useState<string>();
+  const [text, setText] = useState('');
+  const [confidence, setConfidence] = useState<number>();
+  const [justification, setJustification] = useState('');
+  const options = useMemo(
+    () => (item.kind === 'choice' ? shuffled(item.options, item.id) : []),
+    [item],
+  );
+
+  const answered = item.kind === 'choice' ? optionId !== undefined : text.trim().length > 0;
+  const ready = answered && (!withConfidence || confidence !== undefined);
+
+  const submit = () => {
+    if (!ready) return;
+    const opt = options.find((o) => o.id === optionId);
+    onSubmit({
+      answer: item.kind === 'choice' ? (opt?.text ?? '') : text.trim(),
+      optionId,
+      confidence: confidence ?? 3,
+      justification: justification.trim() || undefined,
+    });
+  };
+
+  return (
+    <form
+      className="space-y-4"
+      onSubmit={(e) => {
+        e.preventDefault();
+        submit();
+      }}
+    >
+      <p className="text-lg font-medium">{item.prompt}</p>
+      {item.kind === 'choice' ? (
+        <fieldset className="space-y-2">
+          <legend className="sr-only">Alternativas</legend>
+          {options.map((o) => (
+            <label
+              key={o.id}
+              className="flex cursor-pointer items-start gap-2 rounded-md border border-slate-300 p-3 has-[:checked]:border-indigo-700 has-[:checked]:bg-indigo-50"
+            >
+              <input
+                type="radio"
+                name={`${uid}-opt`}
+                className="mt-1"
+                checked={optionId === o.id}
+                onChange={() => setOptionId(o.id)}
+              />
+              <span>{o.text}</span>
+            </label>
+          ))}
+        </fieldset>
+      ) : (
+        <div>
+          <label htmlFor={`${uid}-free`} className="sr-only">
+            Sua resposta
+          </label>
+          <textarea
+            id={`${uid}-free`}
+            rows={4}
+            value={text}
+            onChange={(e) => setText(e.target.value)}
+            placeholder="Explique com suas palavras…"
+            className="w-full rounded-md border border-slate-400 p-2"
+          />
+        </div>
+      )}
+      {withConfidence && (
+        <fieldset>
+          <legend className="font-medium">Quanta certeza você tem?</legend>
+          <div className="mt-2 flex flex-wrap gap-2">
+            {CONFIDENCE_LABELS.map((label, i) => (
+              <label
+                key={label}
+                className="flex cursor-pointer items-center gap-1 rounded-md border border-slate-300 px-3 py-1 has-[:checked]:border-indigo-700 has-[:checked]:bg-indigo-50"
+              >
+                <input
+                  type="radio"
+                  name={`${uid}-conf`}
+                  checked={confidence === i + 1}
+                  onChange={() => setConfidence(i + 1)}
+                />
+                <span>
+                  {i + 1} · {label}
+                </span>
+              </label>
+            ))}
+          </div>
+        </fieldset>
+      )}
+      {withConfidence && item.kind === 'choice' && (
+        <div>
+          <label htmlFor={`${uid}-just`} className="font-medium">
+            Por que você escolheu essa?{' '}
+            <span className="font-normal text-slate-600">(opcional)</span>
+          </label>
+          <textarea
+            id={`${uid}-just`}
+            rows={2}
+            value={justification}
+            onChange={(e) => setJustification(e.target.value)}
+            className="mt-1 w-full rounded-md border border-slate-400 p-2"
+          />
+        </div>
+      )}
+      <button type="submit" className={btn} disabled={!ready || busy}>
+        {busy ? 'Avaliando…' : submitLabel}
+      </button>
+    </form>
+  );
+}

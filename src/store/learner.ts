@@ -60,7 +60,8 @@ interface Actions {
   accept: () => void;
   beginLesson: (id: ConceptId) => void;
   lessonEvent: (id: ConceptId, e: LessonEvent) => void;
-  drawPractice: (count?: number) => void;
+  drawPractice: (count?: number, focus?: ConceptId) => void;
+  claim: (r: { conceptId: ConceptId; label: string; reasoning?: string }) => void;
   answerPractice: (r: {
     ref: PracticeRef;
     correct: boolean;
@@ -227,9 +228,14 @@ export const useLearner = create<LearnerState>()(
             }
             return out;
           }),
-        drawPractice: (count = 4) =>
+        drawPractice: (count = 4, focus) =>
           set((s) => {
-            const picks = pickPractice(curriculum, s.mastery, {
+            const studied = Object.fromEntries(
+              Object.entries(s.mastery).filter(
+                ([k, m]) => m.attempts > 0 && (!focus || k === focus),
+              ),
+            );
+            const picks = pickPractice(curriculum, studied, {
               now: Date.now(),
               count,
               seen: s.seenPractice,
@@ -243,6 +249,17 @@ export const useLearner = create<LearnerState>()(
               practiceIndex: 0,
             };
           }),
+        claim: ({ conceptId, label, reasoning }) =>
+          set((s) => ({
+            graph: addClaim(s.graph, curriculum, {
+              conceptId,
+              label: excerpt(label),
+              reasoning,
+              kind: 'applies',
+              sessionId: s.sessionId,
+              now: Date.now(),
+            }),
+          })),
         answerPractice: ({ ref, correct, confidence, claim, reasoning }) =>
           set((s) => {
             const now = Date.now();
