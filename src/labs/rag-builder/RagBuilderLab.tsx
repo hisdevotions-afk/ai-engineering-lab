@@ -32,9 +32,9 @@ export function RagBuilderLab({ task, onStateChange }: LabProps) {
   const [question, setQuestion] = useState(init.question ?? KB_QUESTIONS[0]!.question);
   const [chunker, setChunker] = useState<ChunkStrategy>(init.chunker ?? DEFAULT_RAG.chunker);
   const [chunkSize, setChunkSize] = useState(init.chunkSize ?? DEFAULT_RAG.chunkSize);
-  const [retriever, setRetriever] = useState<Retriever>(init.retriever ?? 'vector');
+  const [retriever, setRetriever] = useState<Retriever>(init.retriever ?? 'bm25');
   const [reranker, setReranker] = useState(init.reranker ?? false);
-  const [topK, setTopK] = useState(init.topK ?? 3);
+  const [topK, setTopK] = useState(init.topK ?? 2);
   const [selected, setSelected] = useState('generator');
   const [llmAnswer, setLlmAnswer] = useState<{ key: string; text: string } | null>(null);
   const [llmBusy, setLlmBusy] = useState(false);

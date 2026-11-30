@@ -15,7 +15,17 @@ const byId = new Map(CORPUS.items.map((i) => [i.id, i]));
 export function EmbeddingsLab({ task, onStateChange }: LabProps) {
   const init = (task?.initialState ?? {}) as EmbeddingsInitial;
   const [model, setModel] = useState<EmbeddingModel>(init.model ?? 'real');
-  const [text, setText] = useState(init.text ?? CORPUS.queries[0]!.text);
+  // como exercício do agente, começa vazio: o aluno precisa digitar ou escolher uma frase
+  const [text, setText] = useState(init.text ?? (task ? '' : CORPUS.queries[0]!.text));
+  const [switched, setSwitched] = useState(false);
+  const type = (value: string) => {
+    setText(value);
+    // o modelo real só tem vetores para as frases prontas: frase nova → modelo didático
+    if (model === 'real' && value.trim() && !CORPUS.queries.some((q) => q.text === value)) {
+      setModel('didatico');
+      setSwitched(true);
+    }
+  };
 
   const space = useMemo(() => getSpace(model), [model]);
   const vector = embedText(model, text);
@@ -53,7 +63,10 @@ export function EmbeddingsLab({ task, onStateChange }: LabProps) {
           <Segmented
             label="Modelo de embedding"
             value={model}
-            onChange={setModel}
+            onChange={(m) => {
+              setModel(m);
+              setSwitched(false);
+            }}
             options={[
               {
                 value: 'real',
@@ -72,7 +85,7 @@ export function EmbeddingsLab({ task, onStateChange }: LabProps) {
             value={CORPUS.queries.some((q) => q.text === text) ? text : ''}
             onChange={(e) => e.target.value && setText(e.target.value)}
           >
-            <option value="">— frase digitada —</option>
+            <option value="">— escolha ou digite —</option>
             {CORPUS.queries.map((q) => (
               <option key={q.id} value={q.text}>
                 {q.text}
@@ -82,10 +95,10 @@ export function EmbeddingsLab({ task, onStateChange }: LabProps) {
           <TextField
             label="Ou digite uma frase"
             value={text}
-            onChange={(e) => setText(e.target.value)}
+            onChange={(e) => type(e.target.value)}
             hint={
               model === 'real'
-                ? 'No modo real só as frases prontas funcionam (não há rede neural no navegador).'
+                ? 'Frases novas usam o modelo didático (não há rede neural no navegador).'
                 : 'O modelo didático aceita qualquer texto.'
             }
           />
@@ -116,6 +129,12 @@ export function EmbeddingsLab({ task, onStateChange }: LabProps) {
       }
       reading={
         <>
+          {switched && model === 'didatico' && (
+            <Callout kind="tip" title="Mudei para o modelo didático" className="mb-3">
+              O modelo real só tem vetores para as frases prontas, então sua frase usa o modelo
+              didático. Para ver o real, escolha uma frase pronta.
+            </Callout>
+          )}
           {!vector && text.trim() && (
             <Callout kind="warning" title="Sem vetor para esta frase">
               O modelo real só tem vetores para as frases prontas. Escolha uma na lista ou troque
