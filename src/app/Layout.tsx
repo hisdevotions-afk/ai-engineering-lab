@@ -1,5 +1,6 @@
-import { NavLink, Outlet } from 'react-router-dom';
+import { NavLink, Outlet, useLocation } from 'react-router-dom';
 import { ThemeToggle } from '@/ui';
+import { ErrorBoundary } from './ErrorBoundary';
 
 const links = [
   ['/', 'Início'],
@@ -10,6 +11,7 @@ const links = [
 ] as const;
 
 export function Layout() {
+  const { pathname } = useLocation();
   return (
     <div className="min-h-screen bg-bg text-fg">
       <a href="#conteudo" className="sr-only focus:not-sr-only">
@@ -41,7 +43,9 @@ export function Layout() {
         </nav>
       </header>
       <main id="conteudo" className="mx-auto max-w-5xl p-4">
-        <Outlet />
+        <ErrorBoundary key={pathname}>
+          <Outlet />
+        </ErrorBoundary>
       </main>
     </div>
   );
