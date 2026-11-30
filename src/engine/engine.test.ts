@@ -108,6 +108,38 @@ describe('measure: casos de borda', () => {
   });
 });
 
+describe('measure: domínio exige acertos sólidos', () => {
+  const seq = (outs: [boolean, number][]) => {
+    let s = startMeasure(cur, cid('b')); // mede 'a'
+    for (const [correct, confidence] of outs) s = submitAnswer(cur, s, { correct, confidence });
+    return s;
+  };
+  it('errado → certo → certo (confiança 3) não é domínio', () => {
+    const s = seq([
+      [false, 3],
+      [true, 3],
+      [true, 3],
+    ]);
+    expect(s.pKnown[cid('a')]!).toBeLessThan(MASTERED);
+  });
+  it('dois acertos com confiança 3 são domínio', () => {
+    expect(
+      seq([
+        [true, 3],
+        [true, 3],
+      ]).pKnown[cid('a')]!,
+    ).toBeGreaterThanOrEqual(MASTERED);
+  });
+  it('dois acertos com confiança baixa não são domínio', () => {
+    expect(
+      seq([
+        [true, 1],
+        [true, 2],
+      ]).pKnown[cid('a')]!,
+    ).toBeLessThan(MASTERED);
+  });
+});
+
 describe('plan', () => {
   it('só não dominados, em ordem topológica, com justificativa', () => {
     const p = makePlan(cur, cid('e'), { [cid('a')]: 0.9, [cid('d')]: 0.9 });
@@ -168,17 +200,31 @@ describe('teach', () => {
 });
 
 describe('practice', () => {
-  it('revisão: primeiro acerto 1 dia, depois 3, 7, 14; falha volta a 1', () => {
+  it('revisão: primeiro acerto 1 dia; depois 3, 7, 14 quando vencida; falha volta a 1', () => {
     let m = newMastery(cid('a'), 0);
+    let now = 0;
     const days: number[] = [];
     for (let i = 0; i < 5; i++) {
-      m = scheduleReview(m, true, 0);
-      days.push(m.nextReview / DAY);
+      m = scheduleReview(m, true, now);
+      days.push((m.nextReview - now) / DAY);
+      now = m.nextReview; // o próximo acerto acontece no dia da revisão
     }
     expect(days).toEqual([1, 3, 7, 14, 14]);
-    const failed = scheduleReview(m, false, 0);
-    expect(failed.nextReview).toBe(DAY);
-    expect(scheduleReview(failed, true, 0).nextReview).toBe(3 * DAY);
+    const failed = scheduleReview(m, false, now);
+    expect(failed.nextReview - now).toBe(DAY);
+    expect(scheduleReview(failed, true, failed.nextReview).nextReview - failed.nextReview).toBe(
+      3 * DAY,
+    );
+  });
+  it('acertos antes do prazo não avançam o estágio', () => {
+    const first = scheduleReview(newMastery(cid('a'), 0), true, 0);
+    let m = first;
+    for (let i = 1; i <= 3; i++) m = scheduleReview(m, true, i * 60_000); // 3 acertos em 3 min
+    expect(m).toEqual(first);
+    expect(m.nextReview).toBe(DAY);
+    expect(m.reviewStage).toBe(0);
+    // falha antes do prazo ainda volta a 1 dia a partir de agora
+    expect(scheduleReview(m, false, 10 * 60_000).nextReview).toBe(10 * 60_000 + DAY);
   });
   it('intercala conceitos sem repetir em sequência e prioriza vencidos', () => {
     const mastery = {

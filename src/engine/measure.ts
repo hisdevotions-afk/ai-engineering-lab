@@ -81,10 +81,15 @@ export function submitAnswer(cur: Curriculum, s: MeasureState, o: Outcome): Meas
     s.queue.filter((c) => c !== conceptId),
   );
   const outcomes = [...prev.outcomes, o];
-  const p = updateKnown(prev.p, o.correct, o.confidence);
+  const pRaw = updateKnown(prev.p, o.correct, o.confidence);
   if (!concluded(outcomes, concept.diagnostic.length)) {
-    return { ...s, queue: withoutEmpty(cur, s.queue), current: { conceptId, outcomes, p } };
+    return { ...s, queue: withoutEmpty(cur, s.queue), current: { conceptId, outcomes, p: pRaw } };
   }
+  // Domínio no diagnóstico exige 2+ acertos com confiança ≥ 3 e nenhum erro: o BKT credita
+  // aprendizado a cada resposta, e errado→certo→certo chegava a 0,83 sem o aluno saber o conceito.
+  const solid =
+    outcomes.every((x) => x.correct) && outcomes.filter((x) => x.confidence >= 3).length >= 2;
+  const p = pRaw >= MASTERED && !solid ? MASTERED - 0.01 : pRaw;
   const pKnown: Partial<Record<ConceptId, number>> = { ...s.pKnown, [conceptId]: p };
   let queue = cleanQueue;
   if (p >= MASTERED) {
