@@ -95,6 +95,8 @@ export const tokensEContexto = concept({
       kind: 'explain',
       markdown:
         'A **janela de contexto** é o máximo de tokens que o modelo processa de uma vez: **instruções + histórico + documentos + a resposta que ele vai gerar**. Passou do limite, algo precisa ser cortado ou resumido. Isso motiva o RAG: em vez de colar tudo, buscamos só os trechos relevantes.',
+      altMarkdown:
+        'Pense na janela como uma **mesa de trabalho**: instruções, histórico, documentos e a resposta que o modelo vai escrever precisam caber todos nela ao mesmo tempo. Se a mesa já está cheia com a sua entrada, não sobra espaço para a resposta. Por isso, em vez de empilhar documentos inteiros, o RAG traz só os trechos relevantes.',
     },
     {
       kind: 'check',

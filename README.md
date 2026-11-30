@@ -2,8 +2,61 @@
 
 Aprenda AI Engineering em português, de forma didática e visual.
 
-Um **agente de aprendizagem** (Medir → Planejar → Ensinar → Praticar, com grafo de conhecimento persistente) guia você por **laboratórios interativos** de embeddings, busca vetorial, chunking, RAG e agentes.
+Um **agente de aprendizagem** guia você por laboratórios interativos de embeddings, busca vetorial, chunking, RAG e agentes. O foco é o seu **raciocínio**, não pontos: não há XP nem badges.
 
-> Em construção. Veja a arquitetura em [docs/ARQUITETURA.md](docs/ARQUITETURA.md).
+## Como o agente ensina
 
-Licença: MIT.
+1. **Medir:** diagnóstico adaptativo. Cada resposta vem com a sua confiança (1–5). Um acerto com baixa confiança vale como conhecimento _frágil_, não como domínio. Errou? O diagnóstico desce para os pré-requisitos.
+2. **Planejar:** a trilha contém só o que falta (pré-requisitos do objetivo menos o que você já domina), em ordem, com a justificativa de cada passo. Você aceita o plano. Se uma verificação revelar uma lacuna nova, o plano é recalculado.
+3. **Ensinar:** cada lição começa com uma **previsão** sua, depois vem a explicação (com um ângulo alternativo se você errar) e uma **verificação**. Você só avança depois de passar nela. Alguns passos pedem para você agir num laboratório.
+4. **Praticar:** problemas intercalados, sem dizer qual conceito usam, em contextos diferentes. As revisões são agendadas para 1, 3, 7 e 14 dias.
+5. **Meu grafo:** as afirmações e o raciocínio que você formulou viram nós ligados aos conceitos. O grafo mostra o que você **construiu**, e persiste entre sessões.
+
+## Como rodar
+
+Precisa de Node.js 20 ou superior.
+
+```bash
+npm ci
+npm run dev        # http://localhost:5173
+```
+
+Funciona **sem backend e sem chave de API**. Os seus dados ficam só no `localStorage` do navegador; não há telemetria.
+
+### LLM opcional
+
+Em **/config** você pode informar uma chave (OpenAI, OpenRouter, Anthropic) ou apontar para um modelo local (Ollama, LM Studio). Com isso, respostas livres passam a ser avaliadas pelo modelo. Sem LLM, a avaliação usa uma rubrica determinística. A chave nunca sai do seu navegador, a não ser para o provedor escolhido.
+
+## Scripts
+
+| Comando             | O que faz                                                                                 |
+| ------------------- | ----------------------------------------------------------------------------------------- |
+| `npm run dev`       | servidor de desenvolvimento                                                               |
+| `npm run build`     | typecheck + build de produção                                                             |
+| `npm run lint`      | ESLint                                                                                    |
+| `npm run typecheck` | `tsc --noEmit`                                                                            |
+| `npm test`          | testes unitários (Vitest)                                                                 |
+| `npm run e2e`       | testes ponta a ponta (Playwright; rode `npx playwright install chromium` na primeira vez) |
+
+## Estrutura
+
+```
+src/engine/    motor pedagógico (TS puro, sem React): measure, mastery, plan, teach, practice, evaluate, knowledge
+src/content/   currículo em PT-BR (10 conceitos)
+src/llm/       adapter opcional de LLM e tela /config
+src/store/     estado do aluno e configurações (Zustand, persistido e versionado)
+src/features/  telas do agente
+src/labs/      laboratórios interativos
+src/ui/        design system
+e2e/           testes Playwright
+```
+
+A arquitetura completa e as regras do motor estão em [docs/ARQUITETURA.md](docs/ARQUITETURA.md).
+
+## Contribuir
+
+Veja [CONTRIBUTING.md](CONTRIBUTING.md), inclusive o passo a passo para **adicionar um conceito**.
+
+## Licença
+
+MIT. A estrutura pedagógica é inspirada no LearnHarness (AGPL) e a ideia dos labs visuais, no LearnRAG; nenhum código foi copiado.
