@@ -86,6 +86,8 @@ export interface MasteryState {
   attempts: number;
   lastSeen: number;
   nextReview: number;
+  /** Estágio da revisão espaçada (0..3 → 1, 3, 7, 14 dias). Extensão opcional do contrato. */
+  reviewStage?: number;
 }
 
 export interface KnowledgeNode {

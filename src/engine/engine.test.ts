@@ -1,0 +1,241 @@
+import { describe, expect, it } from 'vitest';
+import { buildCurriculum, prerequisiteClosure } from './curriculum';
+import { fixtureCurriculum, mk } from './fixture';
+import { evaluateChoice, evaluateFree, evaluateRubric, isPassing } from './evaluate';
+import { addClaim, emptyGraph } from './knowledge';
+import { MASTERED, observe, newMastery, updateKnown } from './mastery';
+import { isMeasureDone, nextItem, startMeasure, submitAnswer, type MeasureState } from './measure';
+import { makePlan, revealGap } from './plan';
+import { pickPractice, scheduleReview } from './practice';
+import { canContinue, currentStep, gapSuspected, isLessonDone, startLesson, step } from './teach';
+import { cid, type ConceptId, type Rubric } from './types';
+
+const cur = fixtureCurriculum();
+const DAY = 86_400_000;
+
+describe('curriculum', () => {
+  it('ordem topológica e fecho', () => {
+    expect(cur.order.indexOf(cid('a'))).toBeLessThan(cur.order.indexOf(cid('b')));
+    expect(prerequisiteClosure(cur, cid('e')).sort()).toEqual(['a', 'b', 'c', 'd']);
+  });
+  it('detecta ciclo e id inexistente', () => {
+    expect(() => buildCurriculum([mk('x', ['y']), mk('y', ['x'])])).toThrow(/Ciclo/);
+    expect(() => buildCurriculum([mk('x', ['zzz'])])).toThrow(/inexistente/);
+  });
+});
+
+describe('mastery (BKT)', () => {
+  it('acertos sobem, erros descem', () => {
+    expect(updateKnown(0.3, true, 4)).toBeGreaterThan(0.3);
+    expect(updateKnown(0.6, false, 3)).toBeLessThan(0.6);
+  });
+  it('acerto com baixa confiança é frágil, nunca domínio', () => {
+    let p = 0.2;
+    for (let i = 0; i < 10; i++) p = updateKnown(p, true, 1);
+    expect(p).toBeLessThan(MASTERED);
+    for (let i = 0; i < 4; i++) p = updateKnown(p, true, 5);
+    expect(p).toBeGreaterThanOrEqual(MASTERED);
+  });
+  it('observe conta tentativas', () => {
+    expect(observe(newMastery(cid('a'), 0), true, 4, 5).attempts).toBe(1);
+  });
+});
+
+function run(s: MeasureState, answers: (c: ConceptId) => { correct: boolean; confidence: number }) {
+  let guard = 0;
+  while (!isMeasureDone(cur, s) && guard++ < 50) {
+    const n = nextItem(cur, s)!;
+    s = submitAnswer(cur, s, answers(n.conceptId));
+  }
+  return s;
+}
+
+describe('measure', () => {
+  it('começa pelos pré-requisitos diretos do objetivo', () => {
+    const s = startMeasure(cur, cid('e'));
+    expect(nextItem(cur, s)!.conceptId).toBe('c');
+  });
+  it('domínio confiante infere os pré-requisitos e encerra cedo', () => {
+    const s = run(startMeasure(cur, cid('e')), () => ({ correct: true, confidence: 5 }));
+    expect(s.assessed).toContain('c');
+    expect(s.pKnown[cid('a')]).toBeGreaterThanOrEqual(MASTERED);
+    expect(s.assessed).not.toContain('a');
+  });
+  it('erro desce na DAG', () => {
+    const s = run(startMeasure(cur, cid('e')), (c) => ({
+      correct: c !== 'c' && c !== 'b' ? true : false,
+      confidence: 4,
+    }));
+    expect(s.assessed).toEqual(expect.arrayContaining(['c', 'b']));
+    expect(s.pKnown[cid('c')]!).toBeLessThan(0.5);
+  });
+  it('acerto com baixa confiança fica frágil', () => {
+    const s = run(startMeasure(cur, cid('c')), () => ({ correct: true, confidence: 1 }));
+    expect(s.pKnown[cid('b')]!).toBeLessThan(MASTERED);
+  });
+});
+
+describe('plan', () => {
+  it('só não dominados, em ordem topológica, com justificativa', () => {
+    const p = makePlan(cur, cid('e'), { [cid('a')]: 0.9, [cid('d')]: 0.9 });
+    expect(p.steps).toEqual(['b', 'c', 'e']);
+    expect(p.rationale[cid('e')]).toMatch(/objetivo/);
+    expect(p.rationale[cid('b')]).toMatch(/Ainda não foi medido/);
+  });
+  it('recalcula ao revelar lacuna e preserva aceite', () => {
+    const p = { ...makePlan(cur, cid('e'), { [cid('a')]: 0.9, [cid('d')]: 0.9 }), acceptedAt: 7 };
+    const q = revealGap(cur, p, { [cid('a')]: 0.9, [cid('d')]: 0.9 }, cid('a'));
+    expect(q.steps[0]).toBe('a');
+    expect(q.acceptedAt).toBe(7);
+  });
+  it('objetivo dominado → plano vazio', () => {
+    expect(makePlan(cur, cid('a'), { [cid('a')]: 0.95 }).steps).toEqual([]);
+  });
+});
+
+describe('teach', () => {
+  const c = cur.byId.get(cid('a'))!;
+  const ok = { score: 1, met: [], missed: [], feedback: '', source: 'rubric' as const };
+  it('exige previsão e check aprovado para avançar', () => {
+    let s = startLesson(c);
+    expect(canContinue(c, s)).toBe(false);
+    s = step(c, s, { type: 'continue' });
+    expect(s.index).toBe(0);
+    s = step(c, s, { type: 'predict', answer: 'x' });
+    s = step(c, s, { type: 'continue' });
+    s = step(c, s, { type: 'continue' });
+    expect(currentStep(c, s)?.kind).toBe('check');
+    expect(step(c, s, { type: 'continue' }).index).toBe(2);
+    s = step(c, s, { type: 'check', answer: 'a', evaluation: ok, passed: true });
+    s = step(c, s, { type: 'continue' });
+    expect(isLessonDone(c, s)).toBe(true);
+  });
+  it('falha no check volta ao explain com outro ângulo', () => {
+    let s = startLesson(c);
+    s = step(c, step(c, s, { type: 'predict', answer: 'x' }), { type: 'continue' });
+    s = step(c, step(c, s, { type: 'continue' }), {
+      type: 'check',
+      answer: 'b',
+      evaluation: { ...ok, score: 0 },
+      passed: false,
+    });
+    expect(currentStep(c, s)?.kind).toBe('explain');
+    expect(s.failures).toBe(1);
+    s = step(c, step(c, s, { type: 'continue' }), {
+      type: 'check',
+      answer: 'b',
+      evaluation: { ...ok, score: 0 },
+      passed: false,
+    });
+    expect(gapSuspected(s)).toBe(true);
+  });
+  it('lição precisa começar com predict', () => {
+    expect(() => startLesson({ ...c, lesson: c.lesson.slice(1) })).toThrow();
+  });
+});
+
+describe('practice', () => {
+  it('revisão 1/3/7/14 dias; falha volta a 1', () => {
+    let m = { ...newMastery(cid('a'), 0), attempts: 1 };
+    const days: number[] = [];
+    for (let i = 0; i < 5; i++) {
+      m = scheduleReview(m, true, 0);
+      days.push(m.nextReview / DAY);
+    }
+    expect(days).toEqual([3, 7, 14, 14, 14]);
+    expect(scheduleReview(m, false, 0).nextReview).toBe(DAY);
+  });
+  it('primeira revisão é em 1 dia', () => {
+    expect(scheduleReview(newMastery(cid('a'), 0), true, 0).nextReview).toBe(DAY);
+  });
+  it('intercala conceitos sem repetir em sequência e prioriza vencidos', () => {
+    const mastery = {
+      a: { ...newMastery(cid('a'), 0), nextReview: 100 * DAY },
+      b: { ...newMastery(cid('b'), 0), nextReview: 0 },
+      c: { ...newMastery(cid('c'), 0), nextReview: 0 },
+    };
+    const picks = pickPractice(cur, mastery, { now: DAY, count: 6, seed: 1 });
+    expect(picks).toHaveLength(6);
+    for (let i = 1; i < picks.length; i++)
+      expect(picks[i]!.conceptId).not.toBe(picks[i - 1]!.conceptId);
+    expect(['b', 'c']).toContain(picks[0]!.conceptId);
+  });
+});
+
+describe('evaluate', () => {
+  const rubric: Rubric = {
+    criteria: [
+      { id: 'c1', description: 'cita vetor', keywords: [['vetor', 'numeros']], weight: 1 },
+      {
+        id: 'c2',
+        description: 'cita sentido',
+        keywords: [
+          ['significado', 'sentido'],
+          ['proximo', 'perto'],
+        ],
+        weight: 1,
+      },
+    ],
+    misconceptions: [
+      { pattern: ['palavras', 'identicas'], feedback: 'Embeddings não exigem palavras idênticas.' },
+    ],
+  };
+  it('pontua por critérios, ignorando acentos e caixa', () => {
+    const e = evaluateRubric('Um VETOR onde o SENTIDO fica próximo', rubric);
+    expect(e.score).toBe(1);
+    expect(isPassing(e)).toBe(true);
+  });
+  it('detecta concepção errada', () => {
+    const e = evaluateRubric('vetor, mas só acha palavras idênticas', rubric);
+    expect(e.misconception).toBeDefined();
+    expect(isPassing(e)).toBe(false);
+  });
+  it('escolha devolve feedback da concepção errada', () => {
+    const item = cur.byId.get(cid('a'))!.diagnostic[0]!;
+    if (item.kind !== 'choice') throw new Error();
+    expect(evaluateChoice(item, 'b').misconception).toBe('erro comum');
+    expect(evaluateChoice(item, 'a').score).toBe(1);
+  });
+  it('LLM opcional, com fallback para rubrica', async () => {
+    const judged = await evaluateFree(
+      'q',
+      'qualquer',
+      rubric,
+      async () => '{"met":["c1"],"feedback":"ok"}',
+    );
+    expect(judged.source).toBe('llm');
+    expect(judged.score).toBe(0.5);
+    const failed = await evaluateFree('q', 'vetor', rubric, async () => {
+      throw new Error('rede');
+    });
+    expect(failed.source).toBe('rubric');
+    const junk = await evaluateFree('q', 'vetor', rubric, async () => 'não é json');
+    expect(junk.source).toBe('rubric');
+  });
+});
+
+describe('knowledge', () => {
+  it('claim liga ao conceito, cria nós/arestas e ignora duplicata', () => {
+    let g = addClaim(emptyGraph(), cur, {
+      conceptId: cid('b'),
+      label: 'Vetores capturam sentido',
+      sessionId: 's',
+      now: 1,
+    });
+    g = addClaim(g, cur, {
+      conceptId: cid('b'),
+      label: 'Vetores capturam sentido',
+      sessionId: 's',
+      now: 2,
+    });
+    expect(g.nodes.filter((n) => n.kind === 'claim')).toHaveLength(1);
+    expect(
+      g.nodes
+        .filter((n) => n.kind === 'concept')
+        .map((n) => n.conceptId)
+        .sort(),
+    ).toEqual(['a', 'b']);
+    expect(g.edges.some((e) => e.kind === 'prerequisite')).toBe(true);
+    expect(g.edges.some((e) => e.kind === 'supports' && e.to === 'concept:b')).toBe(true);
+  });
+});
