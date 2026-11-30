@@ -3,9 +3,16 @@ on:
   pull_request:
   push:
     branches: [main, feat/**]
+# o GITHUB_TOKEN só precisa ler o código; e uma execução nova cancela a anterior da mesma ref
+permissions:
+  contents: read
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
 jobs:
   ci:
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4

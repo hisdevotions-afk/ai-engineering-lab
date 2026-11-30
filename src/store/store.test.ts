@@ -97,20 +97,60 @@ describe('learner store', () => {
   });
   it('persistência: migrate preserva dados e descarta versões inválidas', () => {
     expect(migrateLearner(undefined, 0).completed).toEqual([]);
-    expect(migrateLearner({ completed: ['x'] }, 1).completed).toEqual(['x']);
+    expect(migrateLearner({ completed: ['embeddings'] }, 1).completed).toEqual(['embeddings']);
     expect(migrateSettings({ llm: { model: 'm' } }, 1).llm.model).toBe('m');
     expect(migrateSettings('lixo', 1).llm.provider).toBe('openai');
   });
 });
 
 describe('settings store', () => {
-  it('troca de provedor mantém a chave e aplica o preset', () => {
+  it('troca de provedor aplica o preset e NÃO leva a chave para o outro provedor', () => {
     useSettings.getState().update({ apiKey: 'abc' });
     useSettings.getState().setProvider('ollama');
     const { llm } = useSettings.getState();
     expect(llm.baseUrl).toContain('11434');
-    expect(llm.apiKey).toBe('abc');
+    expect(llm.apiKey).toBe('');
+    useSettings.getState().update({ apiKey: 'xyz' });
     useSettings.getState().clearKey();
     expect(useSettings.getState().llm.apiKey).toBe('');
+  });
+});
+
+describe('persistência: estado antigo ou corrompido não derruba o app', () => {
+  it('descarta conceitos que não existem mais e formatos inválidos', async () => {
+    const { sanitizeLearner } = await import('./learner');
+    const s = sanitizeLearner({
+      goal: 'removido',
+      plan: { goal: 'removido', steps: ['removido'], rationale: {} },
+      mastery: { embeddings: { pKnown: 0.9, attempts: 2 }, removido: { pKnown: 1 }, x: null },
+      lessons: { embeddings: { index: 999 }, 'tokens-e-contexto': { index: 1 } },
+      completed: ['embeddings', 'removido', 7],
+      practiceSet: [{ conceptId: 'embeddings', practiceId: 'nao-existe' }],
+      graph: {
+        nodes: [
+          { id: 'n1', label: 'a', conceptId: 'removido' },
+          { id: 'n2', label: 'b' },
+        ],
+        edges: [{ from: 'n1', to: 'n2' }],
+      },
+    });
+    expect(s.goal).toBeUndefined();
+    expect(s.plan).toBeUndefined();
+    expect(Object.keys(s.mastery)).toEqual(['embeddings']);
+    expect(s.mastery.embeddings!.nextReview).toBeDefined();
+    expect(Object.keys(s.lessons)).toEqual(['tokens-e-contexto']);
+    expect(s.completed).toEqual(['embeddings']);
+    expect(s.practiceSet).toEqual([]);
+    expect(s.graph.nodes.map((n) => n.id)).toEqual(['n2']);
+    expect(s.graph.edges).toEqual([]);
+  });
+  it('lixo vira estado novo', async () => {
+    const { sanitizeLearner } = await import('./learner');
+    for (const lixo of [null, 7, 'x', [], { mastery: null, graph: 3, completed: 'a' }]) {
+      const s = sanitizeLearner(lixo);
+      expect(s.mastery).toEqual({});
+      expect(s.graph).toEqual({ nodes: [], edges: [] });
+      expect(s.completed).toEqual([]);
+    }
   });
 });

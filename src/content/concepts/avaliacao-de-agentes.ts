@@ -147,7 +147,7 @@ export const avaliacaoDeAgentes = concept({
             {
               id: 'tool',
               description: 'critério sobre ferramentas (escolha, argumentos, ações indevidas)',
-              keywords: [['ferramenta', 'cancel', 'argumento', 'acao', 'chamada']],
+              keywords: [['ferramenta', 'argumento', 'acao', 'acoes', 'chamada']],
               weight: 1,
             },
             {

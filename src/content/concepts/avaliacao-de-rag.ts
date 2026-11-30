@@ -2,7 +2,7 @@ import { choice, concept, free, labTask, practiceFree, practiceLab } from '../he
 
 const task = labTask(
   'agents-eval',
-  'Na bancada de avaliação, rode o conjunto de perguntas e leve o recall@k para pelo menos 0,8.',
+  'A bancada começa com BM25 e k = 1, e o recall@k está baixo. Aumente o k (ou troque o retriever) até o recall@k chegar a pelo menos 0,8.',
   (s) => {
     if (typeof s.recallAtK !== 'number')
       return { ok: false, hint: 'Rode a bancada para calcular as métricas.' };
@@ -10,6 +10,7 @@ const task = labTask(
       ? { ok: true }
       : { ok: false, hint: 'Aumente o k ou melhore o retriever até o recall@k chegar a 0,8.' };
   },
+  { k: 1, retriever: 'bm25' },
 );
 
 export const avaliacaoDeRag = concept({
@@ -61,15 +62,37 @@ export const avaliacaoDeRag = concept({
         {
           id: 'sep',
           description: 'diz que permite achar em qual etapa está o problema',
-          keywords: [['etapa', 'onde', 'causa', 'problema', 'isolar', 'separad', 'diagnost']],
+          keywords: [
+            [
+              'etapa',
+              'onde',
+              'causa',
+              'isolar',
+              'diagnost',
+              'origem',
+              'falha',
+              'qual parte',
+              'localizar',
+            ],
+          ],
           weight: 1,
         },
         {
           id: 'dependencia',
           description: 'liga: recuperação ruim limita a resposta',
           keywords: [
-            ['recuper', 'busca', 'retriever'],
-            ['limita', 'depende', 'ruim', 'errad', 'sem o trecho', 'nao chega'],
+            ['recuper', 'busca', 'retriever', 'trecho', 'contexto'],
+            [
+              'limita',
+              'depende',
+              'ruim',
+              'errad',
+              'sem o trecho',
+              'nao chega',
+              'nao chegou',
+              'nao veio',
+              'pior',
+            ],
           ],
           weight: 1,
         },
@@ -118,11 +141,12 @@ export const avaliacaoDeRag = concept({
       'ar-p1',
       labTask(
         'agents-eval',
-        'Na bancada, rode as métricas e confirme que precision@k e recall@k foram calculados.',
+        'A bancada começa com o retriever vetorial e k = 1. Aumente o k para 5 e observe a precision@k cair enquanto o recall@k sobe.',
         (s) =>
-          typeof s.precisionAtK === 'number' && typeof s.recallAtK === 'number'
+          typeof s.precisionAtK === 'number' && typeof s.recallAtK === 'number' && s.k === 5
             ? { ok: true }
-            : { ok: false, hint: 'Rode a bancada de avaliação.' },
+            : { ok: false, hint: 'Leve o k até 5 para ver o efeito nas duas métricas.' },
+        { k: 1, retriever: 'vector' },
       ),
       'Base de conhecimento corporativa',
       false,
@@ -132,27 +156,57 @@ export const avaliacaoDeRag = concept({
         'ar-p2',
         'Contexto: chatbot de seguros. Em 10 perguntas, a busca top-3 traz o trecho certo em 9, mas o modelo contradiz o trecho em 4 respostas. Diga qual métrica está boa, qual está ruim e o que você ajustaria.',
         {
+          misconceptions: [
+            {
+              pattern: ['recuperacao esta ruim'],
+              feedback:
+                'Releia os números: o trecho certo chegou em 9 de 10 perguntas. O problema está depois da busca.',
+            },
+            {
+              pattern: ['busca esta ruim'],
+              feedback:
+                'Releia os números: o trecho certo chegou em 9 de 10 perguntas. O problema está depois da busca.',
+            },
+            {
+              pattern: ['recall baixo'],
+              feedback:
+                'Releia os números: o trecho certo chegou em 9 de 10 perguntas, então o recall é alto.',
+            },
+          ],
           criteria: [
             {
               id: 'recall',
               description: 'reconhece que a recuperação está boa (recall alto)',
               keywords: [
                 ['recuper', 'busca', 'recall', 'retriever'],
-                ['boa', 'bom', 'alta', 'alto', 'ok', '9'],
+                ['boa', 'bom', 'alta', 'alto', 'funciona', 'acerta', 'bem'],
               ],
               weight: 1,
             },
             {
               id: 'fidel',
               description: 'aponta fidelidade/geração como problema',
-              keywords: [['fidelidade', 'geracao', 'gerador', 'modelo', 'contradiz', 'alucin']],
+              keywords: [['fidelidade', 'geracao', 'gerador', 'alucin', 'ancorad', 'sustent']],
               weight: 1,
             },
             {
               id: 'acao',
               description: 'propõe ajustar prompt, modelo ou contexto',
               keywords: [
-                ['prompt', 'instrucao', 'modelo', 'contexto', 'citar', 'somente com base'],
+                [
+                  'prompt',
+                  'instrucao',
+                  'trocar o modelo',
+                  'outro modelo',
+                  'citar',
+                  'citacao',
+                  'com base nos',
+                  'somente com base',
+                  'so com base',
+                  'temperatura',
+                  'verific',
+                  'guardrail',
+                ],
               ],
               weight: 1,
             },

@@ -62,7 +62,20 @@ export const agentesEFerramentas = concept({
         {
           id: 'loop',
           description: 'cita risco de loop infinito/ficar preso',
-          keywords: [['loop', 'infinito', 'preso', 'nunca termina', 'repet']],
+          keywords: [
+            [
+              'loop',
+              'infinito',
+              'preso',
+              'nunca termina',
+              'repet',
+              'ciclo',
+              'laco',
+              'para sempre',
+              'sem fim',
+              'trava',
+            ],
+          ],
           weight: 1,
         },
         {

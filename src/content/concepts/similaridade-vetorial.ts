@@ -57,7 +57,9 @@ export const similaridadeVetorial = concept({
           {
             id: 'tamanho',
             description: 'diz que ignora o comprimento/magnitude',
-            keywords: [['comprimento', 'tamanho', 'magnitude', 'norma', 'escala']],
+            keywords: [
+              ['comprimento', 'tamanho', 'magnitude', 'escala', 'modulo', 'desconsidera o quao'],
+            ],
             weight: 1,
           },
         ],

@@ -68,7 +68,19 @@ export const rerankEBuscaHibrida = concept({
           {
             id: 'candidatos',
             description: 'diz que a busca inicial reduz o conjunto a poucos candidatos',
-            keywords: [['candidatos', 'poucos', 'top', 'primeira busca', 'reduz', 'filtra']],
+            keywords: [
+              [
+                'poucos',
+                'top',
+                'primeira busca',
+                'busca inicial',
+                'reduz',
+                'filtra',
+                'subconjunto',
+                'conjunto menor',
+                'pre-sele',
+              ],
+            ],
             weight: 1,
           },
         ],

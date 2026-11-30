@@ -67,7 +67,7 @@ export function step(concept: Concept, s: LessonState, e: LessonEvent): LessonSt
         predictions: [...s.predictions, { index: s.index, answer: e.answer }],
       };
     case 'check': {
-      if (cur.kind !== 'check') return s;
+      if (cur.kind !== 'check' || s.passed) return s;
       const checks = [...s.checks, { index: s.index, answer: e.answer, evaluation: e.evaluation }];
       if (e.passed) return { ...s, passed: true, checks };
       // falhou: volta ao último explain antes deste check; não avança

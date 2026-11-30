@@ -1,14 +1,16 @@
 import { tokenize } from './text';
 
-/** Fração dos k primeiros recuperados que são relevantes. */
+/**
+ * precision@k = relevantes entre os k primeiros ÷ k. Devolver menos de k itens não "melhora" a
+ * precisão: o que faltou conta como não relevante (definição usual de precision@k).
+ */
 export function precisionAtK(
   retrieved: readonly string[],
   relevant: readonly string[],
   k: number,
 ): number {
-  const top = retrieved.slice(0, k);
-  if (top.length === 0) return 0;
-  return top.filter((id) => relevant.includes(id)).length / top.length;
+  if (k <= 0) return 0;
+  return retrieved.slice(0, k).filter((id) => relevant.includes(id)).length / k;
 }
 /** Fração dos relevantes que apareceram nos k primeiros. */
 export function recallAtK(

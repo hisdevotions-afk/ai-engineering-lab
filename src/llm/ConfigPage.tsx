@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { btn, btnGhost, Callout, Card } from '@/features/learn/parts';
 import { useSettings } from '@/store/settings';
-import { complete, isConfigured, PRESETS, type Provider } from './adapter';
+import { complete, isConfigured, PRESETS, timeoutSignal, type Provider } from './adapter';
 
 export function ConfigPage() {
   const { llm, setProvider, update, clearKey } = useSettings();
@@ -13,7 +13,7 @@ export function ConfigPage() {
     setBusy(true);
     setTest(undefined);
     try {
-      const out = await complete(llm, 'Responda apenas: ok', {});
+      const out = await complete(llm, 'Responda apenas: ok', { signal: timeoutSignal(30_000) });
       setTest({ ok: true, msg: `Conexão funcionou. Resposta: “${out.slice(0, 60)}”` });
     } catch (e) {
       setTest({ ok: false, msg: `Falhou: ${(e as Error).message}` });

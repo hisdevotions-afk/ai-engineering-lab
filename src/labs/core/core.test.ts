@@ -178,6 +178,14 @@ describe('chunkers', () => {
       );
     }
   });
+  it('número com ponto (R$ 1.000,00; 3.5) não encerra sentença', () => {
+    const txt = 'Custa R$ 1.000,00 hoje. A versão 3.5 é nova! Ok?';
+    expect(splitSentences(txt).map((x) => x.text)).toEqual([
+      'Custa R$ 1.000,00 hoje.',
+      'A versão 3.5 é nova!',
+      'Ok?',
+    ]);
+  });
   it('recursivo: respeita o limite e mantém parágrafos juntos quando cabem', () => {
     const cs = chunkRecursive(t, 260, 0);
     expect(cs.every((c) => c.text.length <= 260)).toBe(true);
@@ -201,6 +209,9 @@ describe('métricas', () => {
   it('precision@k, recall@k e MRR', () => {
     expect(precisionAtK(['a', 'b', 'c'], ['a', 'c'], 3)).toBeCloseTo(2 / 3);
     expect(precisionAtK(['a', 'b', 'c'], ['a', 'c'], 1)).toBe(1);
+    // devolver menos de k itens não infla a precisão: 1 acerto em k = 5 é 0,2
+    expect(precisionAtK(['a'], ['a'], 5)).toBeCloseTo(0.2);
+    expect(precisionAtK([], ['a'], 5)).toBe(0);
     expect(recallAtK(['a', 'b', 'c'], ['a', 'd'], 3)).toBe(0.5);
     expect(recallAtK([], ['a'], 3)).toBe(0);
     expect(reciprocalRank(['x', 'a'], ['a'])).toBe(0.5);

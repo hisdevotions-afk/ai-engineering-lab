@@ -72,7 +72,17 @@ export const embeddings = concept({
           {
             id: 'sentido',
             description: 'liga proximidade ao significado/sentido',
-            keywords: [['significado', 'sentido', 'semant', 'parecid']],
+            keywords: [
+              [
+                'significado',
+                'sentido',
+                'semant',
+                'parecid',
+                'signific',
+                'mesma ideia',
+                'mesmo assunto',
+              ],
+            ],
             weight: 1,
           },
         ],
@@ -81,6 +91,11 @@ export const embeddings = concept({
             pattern: ['mesmas palavras'],
             feedback:
               'Essa é a ideia da busca por palavras-chave. Embeddings comparam significado, não palavras idênticas.',
+          },
+          {
+            pattern: ['comprim'],
+            feedback:
+              'Embedding não é compressão do texto: é um vetor que representa o significado, e não dá para reconstruir o texto a partir dele.',
           },
         ],
       },
@@ -150,7 +165,15 @@ export const embeddings = concept({
               description: 'nota que as palavras diferem mas o sentido é o mesmo',
               keywords: [
                 ['diferent', 'sinonim', 'outras palavras', 'nao tem', 'nao coincid'],
-                ['sentido', 'significado', 'semant', 'mesma ideia', 'mesmo assunto'],
+                [
+                  'sentido',
+                  'significado',
+                  'signific',
+                  'semant',
+                  'mesma ideia',
+                  'mesma coisa',
+                  'mesmo assunto',
+                ],
               ],
               weight: 1,
             },
