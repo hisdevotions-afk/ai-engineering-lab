@@ -82,7 +82,7 @@ export function LessonPage() {
   return (
     <div className="space-y-4">
       <div>
-        <p className="text-sm text-slate-600">
+        <p className="text-sm text-fg-muted">
           Lição · passo {state.index + 1} de {concept.lesson.length}
         </p>
         <h1 className="text-2xl font-bold">{concept.title}</h1>
@@ -90,9 +90,7 @@ export function LessonPage() {
       <Card className="space-y-4">
         {step.kind === 'predict' && (
           <>
-            <p className="text-sm font-medium text-indigo-800">
-              Antes de explicar: faça uma previsão
-            </p>
+            <p className="text-sm font-medium text-accent">Antes de explicar: faça uma previsão</p>
             <p className="text-lg font-medium">{step.prompt}</p>
             {!state.revealed ? (
               step.options ? (
@@ -125,7 +123,7 @@ export function LessonPage() {
                     rows={3}
                     value={predText}
                     onChange={(e) => setPredText(e.target.value)}
-                    className="w-full rounded-md border border-slate-400 p-2"
+                    className="w-full rounded-md border border-border bg-surface p-2 text-fg"
                   />
                   <button className={btn} disabled={!predText.trim()}>
                     Registrar previsão
@@ -157,7 +155,7 @@ export function LessonPage() {
         )}
         {step.kind === 'check' && (
           <>
-            <p className="text-sm font-medium text-indigo-800">
+            <p className="text-sm font-medium text-accent">
               Verificação: você só avança depois de passar
             </p>
             {state.passed && feedback ? (

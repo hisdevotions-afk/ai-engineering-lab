@@ -91,12 +91,12 @@ export function GraphPage() {
   return (
     <div className="space-y-4">
       <h1 className="text-2xl font-bold">Meu grafo de conhecimento</h1>
-      <p className="text-slate-700">
+      <p className="text-fg-muted">
         Em roxo, conceitos e suas dependências. Em verde, o que você afirmou e o raciocínio por
         trás. Isto mostra o que foi construído, não notas.
       </p>
       <div
-        className="h-[28rem] rounded-lg border border-slate-300 bg-white"
+        className="h-[28rem] rounded-lg border border-border bg-surface"
         role="img"
         aria-label="Grafo de conceitos e afirmações do aluno"
       >
@@ -116,7 +116,7 @@ export function GraphPage() {
       <Card>
         <h2 className="text-lg font-semibold">Afirmações que você construiu</h2>
         {claims.length === 0 ? (
-          <p className="mt-2 text-slate-700">
+          <p className="mt-2 text-fg-muted">
             Ainda nenhuma: elas aparecem ao concluir lições e práticas.
           </p>
         ) : (
@@ -124,9 +124,9 @@ export function GraphPage() {
             {claims.map((c) => {
               const edge = graph.edges.find((e) => e.from === c.id);
               return (
-                <li key={c.id} className="rounded-md border border-emerald-300 bg-emerald-50 p-2">
+                <li key={c.id} className="rounded-md border border-ok bg-ok-bg p-2">
                   <p>{c.label}</p>
-                  <p className="text-xs text-slate-600">
+                  <p className="text-xs text-fg-muted">
                     {curriculum.byId.get(c.conceptId!)?.title}
                     {edge?.reasoning ? ` · ${edge.reasoning}` : ''}
                   </p>

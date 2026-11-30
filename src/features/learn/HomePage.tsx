@@ -12,7 +12,7 @@ export function HomePage() {
     <div className="space-y-6">
       <header className="space-y-2">
         <h1 className="text-3xl font-bold">AI Engineering Lab</h1>
-        <p className="max-w-2xl text-lg text-slate-700">
+        <p className="max-w-2xl text-lg text-fg-muted">
           Aprenda AI Engineering na prática. Um tutor mede o que você já sabe, monta uma trilha só
           com as lacunas, ensina pedindo previsões e avalia o seu raciocínio. Tudo roda no seu
           navegador, sem conta e sem chave.
@@ -44,7 +44,7 @@ export function HomePage() {
         <h2 id="objetivo" className="text-xl font-semibold">
           Qual é o seu objetivo?
         </h2>
-        <p className="text-slate-700">
+        <p className="text-fg-muted">
           Escolha o que quer dominar. Vou medir os pré-requisitos antes de ensinar.
         </p>
         <ul className="mt-3 grid gap-3 md:grid-cols-2">
@@ -52,9 +52,9 @@ export function HomePage() {
             <li key={c.id}>
               <Card className="h-full">
                 <h3 className="font-semibold">{c.title}</h3>
-                <p className="mt-1 text-sm text-slate-700">{c.summary}</p>
+                <p className="mt-1 text-sm text-fg-muted">{c.summary}</p>
                 {c.prerequisites.length > 0 && (
-                  <p className="mt-1 text-xs text-slate-600">
+                  <p className="mt-1 text-xs text-fg-muted">
                     Antes: {c.prerequisites.map((p) => curriculum.byId.get(p)!.title).join(', ')}
                   </p>
                 )}
@@ -73,7 +73,7 @@ export function HomePage() {
           ))}
         </ul>
       </section>
-      <p className="text-sm text-slate-600">
+      <p className="text-sm text-fg-muted">
         Prefere explorar sozinho? Abra os{' '}
         <Link to="/labs" className="underline">
           laboratórios

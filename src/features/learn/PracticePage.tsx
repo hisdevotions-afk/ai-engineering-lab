@@ -100,12 +100,12 @@ export function PracticePage() {
 
   return (
     <div className="space-y-4">
-      <p className="text-sm text-slate-600">
+      <p className="text-sm text-fg-muted">
         Problema {practiceIndex + 1} de {practiceSet.length}
       </p>
       <h1 className="text-2xl font-bold">Praticar</h1>
       <Card className="space-y-4">
-        <p className="text-sm font-medium text-indigo-800">Contexto: {practice.context}</p>
+        <p className="text-sm font-medium text-accent">Contexto: {practice.context}</p>
         {practice.item.kind === 'lab' ? (
           <LabHost
             key={practice.id}
@@ -137,7 +137,7 @@ export function PracticePage() {
         )}
         {(answered || labDone) && (
           <>
-            <p className="text-sm text-slate-700">
+            <p className="text-sm text-fg-muted">
               Este problema usava: <strong>{concept.title}</strong>.
             </p>
             <button className={btn} onClick={next}>

@@ -43,7 +43,7 @@ export function PlanPage() {
         </Card>
       ) : (
         <>
-          <p className="text-slate-700">
+          <p className="text-fg-muted">
             Só entram aqui os conceitos que ainda não estão firmes, na ordem em que um depende do
             outro.
           </p>
@@ -65,7 +65,7 @@ export function PlanPage() {
                         </Link>
                       )}
                     </div>
-                    <p className="mt-1 text-sm text-slate-700">{plan.rationale[id]}</p>
+                    <p className="mt-1 text-sm text-fg-muted">{plan.rationale[id]}</p>
                   </Card>
                 </li>
               );

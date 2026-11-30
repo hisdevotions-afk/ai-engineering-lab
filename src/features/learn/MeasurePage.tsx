@@ -43,16 +43,16 @@ export function MeasurePage() {
     <div className="space-y-4">
       <div>
         <h1 className="text-2xl font-bold">Medir: o que você já sabe</h1>
-        <p className="text-slate-700">
+        <p className="text-fg-muted">
           Objetivo: <strong>{goalTitle}</strong>. Responda sem consultar nada; não vale nota. Dizer
           “chutei” ajuda o plano a ficar certo.
         </p>
-        <p className="text-sm text-slate-600" aria-live="polite">
+        <p className="text-sm text-fg-muted" aria-live="polite">
           {answered} conceito(s) avaliado(s)
         </p>
       </div>
       <Card>
-        <p className="mb-3 text-sm font-medium text-indigo-800">
+        <p className="mb-3 text-sm font-medium text-accent">
           Tema: {curriculum.byId.get(next.conceptId)!.title}
         </p>
         <Question
