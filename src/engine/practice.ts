@@ -5,10 +5,12 @@ export const REVIEW_DAYS = [1, 3, 7, 14] as const;
 const DAY = 86_400_000;
 
 /**
- * Primeiro acerto agenda 1 dia; os seguintes avançam para 3, 7 e 14. Falha volta para 1 dia.
- * `reviewStage` indefinido significa que ainda não há revisão agendada.
+ * Primeiro acerto agenda 1 dia; os seguintes avançam para 3, 7 e 14 — mas só quando o acerto
+ * acontece numa revisão vencida (`now >= nextReview`). Acerto antes do prazo não muda o agendamento.
+ * Falha volta para 1 dia. `reviewStage` indefinido significa que ainda não há revisão agendada.
  */
 export function scheduleReview(m: MasteryState, success: boolean, now: number): MasteryState {
+  if (success && m.reviewStage !== undefined && now < m.nextReview) return m;
   const stage = success && m.reviewStage !== undefined ? Math.min(m.reviewStage + 1, 3) : 0;
   return { ...m, reviewStage: stage, nextReview: now + REVIEW_DAYS[stage]! * DAY };
 }
