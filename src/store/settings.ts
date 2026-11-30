@@ -12,22 +12,30 @@ interface SettingsState {
 
 export const SETTINGS_VERSION = 1;
 
-export function migrateSettings(persisted: unknown, version: number): Pick<SettingsState, 'llm'> {
-  const fresh = { llm: defaultConfig() };
-  if (version < 1 || typeof persisted !== 'object' || persisted === null) return fresh;
-  const llm = (persisted as { llm?: Partial<LlmConfig> }).llm;
-  if (typeof llm !== 'object' || llm === null) return fresh;
-  const provider: Provider = llm.provider && llm.provider in PRESETS ? llm.provider : 'openai';
+/** Aceita qualquer lixo vindo do localStorage; valor inválido volta ao padrão. */
+export function sanitizeSettings(raw: unknown): Pick<SettingsState, 'llm'> {
+  const llm = typeof raw === 'object' && raw !== null ? (raw as { llm?: unknown }).llm : undefined;
+  if (typeof llm !== 'object' || llm === null) return { llm: defaultConfig() };
+  const r = llm as Record<string, unknown>;
+  const provider: Provider =
+    typeof r.provider === 'string' && Object.hasOwn(PRESETS, r.provider)
+      ? (r.provider as Provider)
+      : 'openai';
   const base = defaultConfig(provider);
   const str = (x: unknown, d: string) => (typeof x === 'string' ? x : d);
   return {
     llm: {
       provider,
-      baseUrl: str(llm.baseUrl, base.baseUrl),
-      model: str(llm.model, base.model),
-      apiKey: str(llm.apiKey, ''),
+      baseUrl: str(r.baseUrl, base.baseUrl),
+      model: str(r.model, base.model),
+      apiKey: str(r.apiKey, ''),
     },
   };
+}
+
+export function migrateSettings(persisted: unknown, version: number): Pick<SettingsState, 'llm'> {
+  if (version < 1) return { llm: defaultConfig() };
+  return sanitizeSettings(persisted);
 }
 
 export const useSettings = create<SettingsState>()(
@@ -48,6 +56,8 @@ export const useSettings = create<SettingsState>()(
       storage,
       partialize: (s) => ({ llm: s.llm }),
       migrate: (p, v) => migrateSettings(p, v) as SettingsState,
+      // vale também quando a versão é a atual: nunca confie no que está no localStorage
+      merge: (persisted, current) => ({ ...current, ...sanitizeSettings(persisted) }),
     },
   ),
 );

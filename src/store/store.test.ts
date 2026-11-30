@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { cid } from '@/engine/types';
 import { curriculum } from '@/content';
 import { migrateLearner, useLearner } from './learner';
-import { migrateSettings, useSettings } from './settings';
+import { migrateSettings, sanitizeSettings, useSettings } from './settings';
 import { evaluateChoice } from '@/engine/evaluate';
 import { getConcept } from '@/engine/curriculum';
 import { nextItem } from '@/engine/measure';
@@ -154,5 +154,42 @@ describe('persistência: estado antigo ou corrompido não derruba o app', () => 
       expect(s.graph).toEqual({ nodes: [], edges: [] });
       expect(s.completed).toEqual([]);
     }
+  });
+});
+
+describe('sanitizeSettings (localStorage corrompido)', () => {
+  const ok = { provider: 'openai', baseUrl: 'https://api.openai.com/v1', model: 'm', apiKey: '' };
+  const cases: [string, unknown][] = [
+    ['model null', { llm: { ...ok, model: null } }],
+    ['baseUrl número', { llm: { ...ok, baseUrl: 42 } }],
+    ['apiKey objeto', { llm: { ...ok, apiKey: { x: 1 } } }],
+    ['provider desconhecido', { llm: { ...ok, provider: 'inexistente' } }],
+    ['llm string', { llm: 'lixo' }],
+    ['provider objeto', { llm: { ...ok, provider: {} } }],
+    ['raiz null', null],
+  ];
+  for (const [nome, raw] of cases) {
+    it(`${nome}: volta ao padrão e os campos ficam strings`, () => {
+      const { llm } = sanitizeSettings(raw);
+      for (const k of ['provider', 'baseUrl', 'model', 'apiKey'] as const)
+        expect(typeof llm[k]).toBe('string');
+      expect(['openai', 'ollama', 'lmstudio', 'openrouter', 'anthropic']).toContain(llm.provider);
+      expect(() => llm.model.trim()).not.toThrow();
+    });
+  }
+  it('mantém valores válidos', () => {
+    expect(sanitizeSettings({ llm: { ...ok, model: 'x', apiKey: 'k' } }).llm).toMatchObject({
+      model: 'x',
+      apiKey: 'k',
+    });
+  });
+  it('mesmo na versão atual (merge), estado corrompido é saneado ao reidratar', async () => {
+    await useSettings.persist.getOptions().storage!.setItem('ael-settings', {
+      state: { llm: { ...ok, model: null } } as never,
+      version: 1,
+    });
+    await useSettings.persist.rehydrate();
+    expect(useSettings.getState().llm.model).toBe('gpt-4o-mini');
+    expect(useSettings.getState().llm.model.trim()).toBeTruthy();
   });
 });
