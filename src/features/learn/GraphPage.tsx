@@ -7,7 +7,7 @@ import { isMastered } from '@/engine/mastery';
 import { useLearner } from '@/store/learner';
 import { btn, Card } from './parts';
 
-const COL = 280;
+const COL = 290;
 const fmt = (t: number) => new Date(t).toLocaleDateString('pt-BR');
 
 export function GraphPage() {
@@ -23,42 +23,58 @@ export function GraphPage() {
         c.prerequisites.length ? Math.max(...c.prerequisites.map((p) => depth.get(p)! + 1)) : 0,
       );
     }
+    // Layout em camadas: uma coluna por profundidade de pré-requisito; dentro da coluna,
+    // cada conceito é seguido das suas afirmações. A altura de cada caixa é estimada pelo
+    // tamanho do texto, para nada se sobrepor.
+    const NODE_W = 220;
+    const CLAIM_W = 200;
+    const lines = (text: string, perLine: number) => Math.max(1, Math.ceil(text.length / perLine));
     const colY = new Map<number, number>();
-    const pos = new Map<string, { x: number; y: number }>();
     const out: Node[] = [];
     for (const n of graph.nodes.filter((x) => x.kind === 'concept')) {
       const d = depth.get(n.conceptId!) ?? 0;
-      const y = colY.get(d) ?? 0;
+      let y = colY.get(d) ?? 0;
       const own = graph.nodes.filter((c) => c.kind === 'claim' && c.conceptId === n.conceptId);
-      pos.set(n.id, { x: d * COL, y });
-      colY.set(d, y + 90 + own.length * 70);
       const m = mastery[n.conceptId!];
+      const done = !!m && isMastered(m.pKnown);
+      const label = `${n.label}${done ? ' ✓' : ''}`;
+      const conceptH = 28 + lines(label, 24) * 20;
       out.push({
         id: n.id,
         position: { x: d * COL, y },
-        data: { label: `${n.label}${m && isMastered(m.pKnown) ? ' ✓' : ''}` },
+        data: { label },
+        draggable: false,
         style: {
-          width: 220,
-          border: `2px solid ${m && isMastered(m.pKnown) ? '#047857' : '#4338ca'}`,
-          background: '#fff',
+          width: NODE_W,
+          minHeight: conceptH,
+          border: `2px solid ${done ? 'var(--color-ok)' : 'var(--color-accent)'}`,
+          background: 'var(--color-surface)',
+          color: 'var(--color-fg)',
           borderRadius: 8,
           fontWeight: 600,
         },
       });
-      own.forEach((c, i) =>
+      y += conceptH + 16;
+      for (const c of own) {
+        const h = 24 + lines(c.label, 30) * 17;
         out.push({
           id: c.id,
-          position: { x: d * COL + 20, y: y + 80 + i * 70 },
+          position: { x: d * COL + 20, y },
           data: { label: c.label },
+          draggable: false,
           style: {
-            width: 200,
+            width: CLAIM_W,
+            minHeight: h,
             fontSize: 12,
-            background: '#ecfdf5',
-            border: '1px solid #34d399',
+            color: 'var(--color-fg)',
+            background: 'var(--color-ok-bg)',
+            border: '1px solid var(--color-ok)',
             borderRadius: 8,
           },
-        }),
-      );
+        });
+        y += h + 12;
+      }
+      colY.set(d, y + 24);
     }
     const e: Edge[] = graph.edges.map((x, i) => ({
       id: `e${i}`,
@@ -68,8 +84,8 @@ export function GraphPage() {
       animated: x.kind === 'prerequisite',
       style:
         x.kind === 'prerequisite'
-          ? { stroke: '#4338ca' }
-          : { stroke: '#10b981', strokeDasharray: '4 3' },
+          ? { stroke: 'var(--color-accent)' }
+          : { stroke: 'var(--color-ok)', strokeDasharray: '4 3' },
     }));
     return { nodes: out, edges: e };
   }, [graph, mastery]);
@@ -97,7 +113,7 @@ export function GraphPage() {
       </p>
       <div
         className="h-[28rem] rounded-lg border border-border bg-surface"
-        role="img"
+        role="region"
         aria-label="Grafo de conceitos e afirmações do aluno"
       >
         <ReactFlow

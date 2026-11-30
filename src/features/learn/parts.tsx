@@ -1,4 +1,4 @@
-import { Fragment, type ReactNode } from 'react';
+import { Fragment, useEffect, useRef, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import type { Evaluation } from '@/engine/types';
 
@@ -41,11 +41,18 @@ export function Callout({
 
 export function Feedback({ e }: { e: Evaluation }) {
   const ok = e.score >= 0.6 && !e.misconception;
+  const ref = useRef<HTMLDivElement>(null);
+  // o botão "Verificar" some ao responder: leva o foco do teclado para o feedback
+  useEffect(() => {
+    ref.current?.focus();
+  }, []);
   return (
-    <Callout tone={ok ? 'ok' : 'warn'} title={ok ? 'Muito bem!' : 'Quase lá'}>
-      <p>{e.feedback}</p>
-      {e.source === 'llm' && <p className="mt-1 text-xs text-fg-muted">Avaliado pelo seu LLM.</p>}
-    </Callout>
+    <div ref={ref} tabIndex={-1} className="rounded-md outline-none focus-visible:outline-2">
+      <Callout tone={ok ? 'ok' : 'warn'} title={ok ? 'Muito bem!' : 'Quase lá'}>
+        <p>{e.feedback}</p>
+        {e.source === 'llm' && <p className="mt-1 text-xs text-fg-muted">Avaliado pelo seu LLM.</p>}
+      </Callout>
+    </div>
   );
 }
 

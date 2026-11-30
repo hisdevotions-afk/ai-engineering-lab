@@ -12,13 +12,20 @@ export function Tabs({
   items,
   label,
   defaultId,
+  onChange,
 }: {
   items: TabItem[];
   label: string;
   defaultId?: string;
+  /** avisa qual aba ficou ativa (o pai pode mostrar controles só dela) */
+  onChange?: (id: string) => void;
 }) {
   const uid = useId();
-  const [active, setActive] = useState(defaultId ?? items[0]?.id);
+  const [active, setActiveState] = useState(defaultId ?? items[0]?.id);
+  const setActive = (id: string) => {
+    setActiveState(id);
+    onChange?.(id);
+  };
   const refs = useRef<Record<string, HTMLButtonElement | null>>({});
   const move = (e: KeyboardEvent, i: number) => {
     const n = items.length;
