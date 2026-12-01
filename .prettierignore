@@ -1,0 +1,7 @@
+dist
+node_modules
+playwright-report
+test-results
+package-lock.json
+src/labs/core/data/corpus.json
+scripts/corpus.json

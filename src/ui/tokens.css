@@ -1,0 +1,138 @@
+/* AI Engineering Lab — design tokens. Importado por src/index.css após `@import 'tailwindcss'`.
+   Padrão da categoria (apps de IA): neutros quase pretos/brancos, superfícies em degraus de um tom,
+   um acento violeta só para ação primária, seleção e foco. Contraste AA conferido nos dois temas. */
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+  --font-sans: 'Inter Variable', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-mono: 'JetBrains Mono Variable', ui-monospace, 'SFMono-Regular', Menlo, monospace;
+
+  --color-bg: #fafafa;
+  --color-surface: #ffffff;
+  --color-surface-2: #f1f1f4;
+  --color-surface-3: #e8e8ed;
+  --color-border: #e3e3e8;
+  --color-border-strong: #cdcdd6;
+  --color-fg: #111113;
+  --color-fg-muted: #5f5f6e;
+  --color-accent: #5b47e0;
+  --color-accent-hover: #4c39cc;
+  --color-accent-fg: #ffffff;
+  --color-accent-soft: #efecff;
+  --color-accent-text: #5b47e0;
+  --color-ok: #137333;
+  --color-ok-bg: #e8f6ec;
+  --color-warn: #a16207;
+  --color-warn-bg: #fdf5de;
+  --color-danger: #c02626;
+  --color-danger-bg: #fdecec;
+  --color-concept: #5b47e0;
+  --color-concept-bg: #efecff;
+
+  /* categóricas para dados (Okabe-Ito adaptada, seguras para daltonismo) */
+  --color-viz-1: #0072b2;
+  --color-viz-2: #e69f00;
+  --color-viz-3: #009e73;
+  --color-viz-4: #cc79a7;
+  --color-viz-5: #d55e00;
+  --color-viz-6: #56b4e9;
+
+  --radius-sm: 8px;
+  --radius-md: 10px;
+  --radius-lg: 14px;
+  --radius-xl: 20px;
+  --shadow-card: 0 1px 2px rgb(16 16 24 / 0.04), 0 2px 8px rgb(16 16 24 / 0.04);
+  --shadow-pop: 0 2px 6px rgb(16 16 24 / 0.06), 0 12px 32px rgb(16 16 24 / 0.08);
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.dark {
+  color-scheme: dark;
+  --color-bg: #0e0e11;
+  --color-surface: #16161a;
+  --color-surface-2: #1e1e24;
+  --color-surface-3: #27272f;
+  --color-border: #26262d;
+  --color-border-strong: #36363f;
+  --color-fg: #ececf1;
+  --color-fg-muted: #9e9eab;
+  --color-accent: #6e5bf0;
+  --color-accent-hover: #7f6ef5;
+  --color-accent-fg: #ffffff;
+  --color-accent-soft: #221d44;
+  --color-accent-text: #a99cff;
+  --color-ok: #4ade80;
+  --color-ok-bg: #10261a;
+  --color-warn: #facc15;
+  --color-warn-bg: #2a2410;
+  --color-danger: #f87171;
+  --color-danger-bg: #2c1414;
+  --color-concept: #a99cff;
+  --color-concept-bg: #221d44;
+  --shadow-card: 0 1px 2px rgb(0 0 0 / 0.3);
+  --shadow-pop: 0 2px 6px rgb(0 0 0 / 0.3), 0 16px 40px rgb(0 0 0 / 0.45);
+}
+
+html {
+  background: var(--color-bg);
+  color: var(--color-fg);
+  font-family: var(--font-sans);
+  font-feature-settings: 'cv11', 'ss01';
+  line-height: 1.6;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+  scrollbar-color: var(--color-border-strong) transparent;
+}
+
+::selection {
+  background: color-mix(in oklab, var(--color-accent) 30%, transparent);
+}
+
+input,
+textarea {
+  caret-color: var(--color-accent);
+}
+
+input[type='radio'],
+input[type='checkbox'],
+input[type='range'],
+progress {
+  accent-color: var(--color-accent);
+}
+
+h1,
+h2,
+h3 {
+  text-wrap: balance;
+  letter-spacing: -0.015em;
+}
+
+table,
+.tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+a {
+  text-underline-offset: 3px;
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+  border-radius: 6px;
+}
+
+@keyframes scene-draw {
+  from {
+    stroke-dashoffset: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}

@@ -1,0 +1,103 @@
+import { expect, test, type Page } from '@playwright/test';
+
+/** Responde o item atual escolhendo a alternativa pelo texto (as alternativas são embaralhadas). */
+async function choose(page: Page, text: string | RegExp) {
+  await page.getByRole('radio', { name: text }).check();
+}
+async function confidence(page: Page, n: number) {
+  await page.getByRole('radio', { name: new RegExp(`^${n} ·`) }).check();
+}
+
+test('diagnóstico → plano → lição (previsão + verificação) → prática com lab → grafo persiste', async ({
+  page,
+}) => {
+  await page.goto('/');
+
+  // objetivo: Embeddings (pré-requisito: Tokens e contexto)
+  await page.getByRole('button', { name: /Quero aprender: Embeddings/ }).click();
+  await expect(page).toHaveURL(/aprender\/medir/);
+
+  // diagnóstico: erra de propósito (alternativas erradas conhecidas) com confiança média
+  const wrongs =
+    /Sempre uma palavra inteira|Só a pergunta do usuário|menos tokens, porque português é mais compacto/;
+  for (let i = 0; i < 4 && /aprender\/medir/.test(page.url()); i++) {
+    await page.getByRole('radio', { name: wrongs }).check();
+    await confidence(page, 3);
+    await page.getByRole('button', { name: /Responder e continuar/ }).click();
+  }
+  await expect(page).toHaveURL(/aprender\/plano/);
+  await expect(page.getByRole('heading', { name: /Seu plano para “Embeddings”/ })).toBeVisible();
+  await expect(page.getByText('Tokens e janela de contexto').first()).toBeVisible();
+
+  // aceitar o plano
+  await page.getByRole('button', { name: /Aceitar plano e começar/ }).click();
+  await expect(page).toHaveURL(/aprender\/licao\/tokens-e-contexto/);
+
+  // lição 1: previsão obrigatória antes de qualquer coisa
+  await expect(page.getByRole('button', { name: 'Continuar' })).toHaveCount(0);
+  await page.getByRole('button', { name: /cerca de 3 a 6 tokens/ }).click();
+  await expect(page.getByText('O que acontece de verdade')).toBeVisible();
+  await page.getByRole('button', { name: 'Continuar' }).click(); // → explain 1
+  await page.getByRole('button', { name: 'Continuar' }).click(); // → explain 2
+  await page.getByRole('button', { name: 'Continuar' }).click(); // → check
+
+  // verificação: errar não avança e volta à explicação por outro ângulo
+  await choose(page, 'Nada, o limite só vale para a entrada');
+  await page.getByRole('button', { name: 'Verificar' }).click();
+  await expect(page.getByText('Outro ângulo').first()).toBeVisible();
+  await expect(page.getByText(/mesa de trabalho/).first()).toBeVisible();
+  await page.getByRole('button', { name: 'Continuar' }).click();
+  await choose(page, /A resposta será cortada ou a chamada falhará/);
+  await page.getByRole('button', { name: 'Verificar' }).click();
+  await expect(page.getByText('Muito bem!')).toBeVisible();
+  await page.getByRole('button', { name: 'Continuar' }).click();
+  await expect(page.getByRole('heading', { name: /Lição concluída: Tokens/ })).toBeVisible();
+
+  // lição 2 (Embeddings), que inclui um passo de lab
+  await page.getByRole('link', { name: /Próxima lição: Embeddings/ }).click();
+  await page.getByRole('button', { name: /Próximas, pois pedem a mesma coisa/ }).click();
+  await page.getByRole('button', { name: 'Continuar' }).click(); // → explain
+  // passo lab: dirige o lab real pelo textbox
+  await page.getByRole('button', { name: 'Continuar' }).click(); // → lab
+  const lab = page.getByTestId('lab-host');
+  await lab.getByRole('textbox').first().fill('Como faço para trocar minha senha?');
+  await expect(page.getByText('Tarefa cumprida!')).toBeVisible();
+  await page.getByRole('button', { name: 'Continuar' }).click();
+  await choose(page, /Fica incorreta/);
+  await page.getByRole('button', { name: 'Verificar' }).click();
+  await page.getByRole('button', { name: 'Continuar' }).click();
+  await expect(page.getByRole('heading', { name: /Lição concluída: Embeddings/ })).toBeVisible();
+
+  // prática do conceito, com o lab
+  await page.getByRole('link', { name: 'Praticar este conceito' }).click();
+  await page.getByRole('button', { name: 'Começar prática' }).click();
+  for (let i = 0; i < 2; i++) {
+    const labHost = page.getByTestId('lab-host');
+    if (await labHost.count()) {
+      await labHost.getByRole('textbox').first().fill('Quero devolver um produto defeituoso');
+    } else if ((await page.getByRole('textbox', { name: 'Sua resposta' }).count()) === 0) {
+      await page.locator('fieldset').first().getByRole('radio').first().check();
+      await confidence(page, 4);
+      await page.getByRole('button', { name: 'Responder' }).click();
+    } else {
+      await page
+        .getByRole('textbox', { name: 'Sua resposta' })
+        .fill('vetor com significado próximo');
+      await confidence(page, 4);
+      await page.getByRole('button', { name: 'Responder' }).click();
+    }
+    await expect(page.getByText(/Este problema usava/)).toBeVisible();
+    await page.getByRole('button', { name: /Próximo problema|Concluir rodada/ }).click();
+  }
+  await expect(page.getByText('Rodada concluída')).toBeVisible();
+
+  // grafo: nós novos, e persistem depois de recarregar
+  await page.goto('/meu-grafo');
+  const claims = page.getByTestId('claims').getByRole('listitem');
+  await expect(claims.first()).toBeVisible();
+  const before = await claims.count();
+  expect(before).toBeGreaterThan(0);
+  await page.reload();
+  await expect(page.getByTestId('claims').getByRole('listitem')).toHaveCount(before);
+  await expect(page.getByText(/revisar em/).first()).toBeVisible();
+});
