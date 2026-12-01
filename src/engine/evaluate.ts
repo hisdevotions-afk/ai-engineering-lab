@@ -89,6 +89,24 @@ export function evaluateChoice(
   };
 }
 
+/** "Não sei" é lacuna declarada: nota zero, sem concepção errada e sem chamar o LLM. */
+export function evaluateDontKnow(item: DiagnosticItem): Evaluation {
+  const missed =
+    item.kind === 'choice'
+      ? ['Alternativa correta']
+      : item.rubric.criteria.map((c) => c.description);
+  return {
+    score: 0,
+    met: [],
+    missed,
+    feedback:
+      item.kind === 'choice' && item.explanation
+        ? `Tudo bem não saber. ${item.explanation}`
+        : 'Tudo bem não saber: vamos ensinar isso no plano.',
+    source: 'rubric',
+  };
+}
+
 export const isPassing = (e: Evaluation) => e.score >= PASS_SCORE && !e.misconception;
 
 /** Juiz de LLM injetado (o motor não conhece rede): recebe o prompt e devolve texto. */

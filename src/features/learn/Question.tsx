@@ -1,6 +1,6 @@
 import { useId, useMemo, useState } from 'react';
 import type { DiagnosticItem } from '@/engine/types';
-import { btn } from './parts';
+import { btn, btnGhost } from './parts';
 import { CONFIDENCE_LABELS, shuffled } from './util';
 
 export interface Submission {
@@ -9,6 +9,8 @@ export interface Submission {
   optionId?: string;
   confidence: number;
   justification?: string;
+  /** O aluno declarou que não sabe: é lacuna, não erro (sem chute, sem penalidade de confiança). */
+  dontKnow?: boolean;
 }
 
 export function Question({
@@ -129,9 +131,19 @@ export function Question({
           />
         </div>
       )}
-      <button type="submit" className={btn} disabled={!ready} aria-disabled={busy || undefined}>
-        {busy ? 'Avaliando…' : submitLabel}
-      </button>
+      <div className="flex flex-wrap gap-3">
+        <button type="submit" className={btn} disabled={!ready} aria-disabled={busy || undefined}>
+          {busy ? 'Avaliando…' : submitLabel}
+        </button>
+        <button
+          type="button"
+          className={btnGhost}
+          disabled={busy}
+          onClick={() => onSubmit({ answer: '', confidence: 1, dontKnow: true })}
+        >
+          Não sei
+        </button>
+      </div>
     </form>
   );
 }
