@@ -5,7 +5,7 @@ import { isPassing } from '@/engine/evaluate';
 import { cid, type Evaluation } from '@/engine/types';
 import { useLearner } from '@/store/learner';
 import { LabHost } from './LabHost';
-import { btn, btnGhost, Callout, Card, Feedback } from './parts';
+import { btn, btnGhost, Callout, Card, Feedback, plural } from './parts';
 import { Question, type Submission } from './Question';
 import { useEvaluate } from './useEval';
 
@@ -30,7 +30,7 @@ export function PracticePage() {
   if (studied.length === 0)
     return (
       <Card>
-        <h1 className="text-xl font-bold">Nada para praticar ainda</h1>
+        <h1 className="text-xl font-semibold tracking-tight">Nada para praticar ainda</h1>
         <p className="mt-2">A prática usa o que você já estudou. Complete uma lição primeiro.</p>
         <Link to="/aprender/plano" className={`${btn} mt-3`}>
           Ir para o plano
@@ -46,7 +46,7 @@ export function PracticePage() {
     const finished = practiceSet.length > 0 && practiceIndex >= practiceSet.length && wasFocus;
     return (
       <Card className="space-y-3">
-        <h1 className="text-2xl font-bold">Praticar</h1>
+        <h1 className="text-2xl font-semibold tracking-tight">Praticar</h1>
         {finished && (
           <Callout tone="ok" title="Rodada concluída">
             As revisões foram agendadas para 1, 3, 7 e 14 dias, conforme você acerta.
@@ -55,7 +55,8 @@ export function PracticePage() {
         <p>
           Misturo conceitos de propósito e não digo qual deles cada problema usa: reconhecer o
           conceito certo faz parte do aprendizado.
-          {due > 0 && ` Você tem ${due} conceito(s) com revisão vencida.`}
+          {due > 0 &&
+            ` Você tem ${plural(due, 'conceito com revisão vencida', 'conceitos com revisão vencida')}.`}
         </p>
         <div className="flex gap-3">
           <button className={btn} onClick={() => drawPractice(4, focus)}>
@@ -103,9 +104,9 @@ export function PracticePage() {
       <p className="text-sm text-fg-muted">
         Problema {practiceIndex + 1} de {practiceSet.length}
       </p>
-      <h1 className="text-2xl font-bold">Praticar</h1>
+      <h1 className="text-2xl font-semibold tracking-tight">Praticar</h1>
       <Card className="space-y-4">
-        <p className="text-sm font-medium text-accent">Contexto: {practice.context}</p>
+        <p className="text-sm font-medium text-accent-text">Contexto: {practice.context}</p>
         {practice.item.kind === 'lab' ? (
           <LabHost
             key={practice.id}

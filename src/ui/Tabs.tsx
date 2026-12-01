@@ -64,7 +64,7 @@ export function Tabs({
             className={cn(
               '-mb-px border-b-2 px-3 py-2 text-sm font-medium transition-colors',
               active === it.id
-                ? 'border-accent text-accent'
+                ? 'border-accent text-accent-text'
                 : 'border-transparent text-fg-muted hover:text-fg',
             )}
           >

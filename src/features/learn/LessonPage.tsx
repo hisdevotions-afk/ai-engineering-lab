@@ -28,7 +28,7 @@ export function LessonPage() {
   if (!concept)
     return (
       <Card>
-        <h1 className="text-xl font-bold">Lição não encontrada</h1>
+        <h1 className="text-xl font-semibold tracking-tight">Lição não encontrada</h1>
         <Link className="underline" to="/aprender/plano">
           Voltar ao plano
         </Link>
@@ -42,7 +42,7 @@ export function LessonPage() {
     );
     return (
       <Card className="space-y-3">
-        <h1 className="text-2xl font-bold">Lição concluída: {concept.title}</h1>
+        <h1 className="text-2xl font-semibold tracking-tight">Lição concluída: {concept.title}</h1>
         <p>As suas afirmações e o seu raciocínio entraram no seu grafo de conhecimento.</p>
         <div className="flex flex-wrap gap-3">
           {next && (
@@ -87,12 +87,14 @@ export function LessonPage() {
         <p className="text-sm text-fg-muted">
           Lição · passo {state.index + 1} de {concept.lesson.length}
         </p>
-        <h1 className="text-2xl font-bold">{concept.title}</h1>
+        <h1 className="text-2xl font-semibold tracking-tight">{concept.title}</h1>
       </div>
       <Card className="space-y-4">
         {step.kind === 'predict' && (
           <>
-            <p className="text-sm font-medium text-accent">Antes de explicar: faça uma previsão</p>
+            <p className="text-sm font-medium text-accent-text">
+              Antes de explicar: faça uma previsão
+            </p>
             <p className="text-lg font-medium">{step.prompt}</p>
             {!state.revealed ? (
               step.options ? (
@@ -157,7 +159,7 @@ export function LessonPage() {
         )}
         {step.kind === 'check' && (
           <>
-            <p className="text-sm font-medium text-accent">
+            <p className="text-sm font-medium text-accent-text">
               Verificação: você só avança depois de passar
             </p>
             {state.passed && feedback ? (

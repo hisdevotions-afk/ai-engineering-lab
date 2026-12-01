@@ -26,7 +26,9 @@ export function Segmented<T extends string>({
             title={o.hint}
             className={cn(
               'cursor-pointer rounded px-3 py-1 text-sm has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-accent',
-              value === o.value ? 'bg-accent text-accent-fg' : 'text-fg hover:bg-surface',
+              value === o.value
+                ? 'bg-surface text-fg shadow-card font-medium'
+                : 'text-fg-muted hover:text-fg',
             )}
           >
             <input

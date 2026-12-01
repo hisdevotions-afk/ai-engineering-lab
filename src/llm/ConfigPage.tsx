@@ -35,7 +35,7 @@ export function ConfigPage() {
   const field = 'mt-1 w-full rounded-md border border-border bg-surface p-2 text-fg';
   return (
     <div className="space-y-4">
-      <h1 className="text-2xl font-bold">Configurar LLM (opcional)</h1>
+      <h1 className="text-2xl font-semibold tracking-tight">Configurar LLM (opcional)</h1>
       <p className="text-fg-muted">
         O projeto é agnóstico de modelo: use um modelo aberto rodando na sua máquina (Ollama, LM
         Studio), qualquer servidor compatível com a API da OpenAI, ou a API da empresa que preferir.

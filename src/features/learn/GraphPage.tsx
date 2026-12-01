@@ -11,7 +11,7 @@ const COL = 290;
 const fmt = (t: number) => new Date(t).toLocaleDateString('pt-BR');
 
 export function GraphPage() {
-  const { graph, mastery } = useLearner();
+  const { graph, mastery, goal } = useLearner();
   const claims = graph.nodes.filter((n) => n.kind === 'claim');
 
   const { nodes, edges } = useMemo(() => {
@@ -48,11 +48,20 @@ export function GraphPage() {
           width: NODE_W,
           boxSizing: 'border-box',
           minHeight: conceptH,
-          border: `2px solid ${done ? 'var(--color-ok)' : 'var(--color-accent)'}`,
+          border: `${n.id === goal ? 2 : 1}px solid ${
+            n.id === goal
+              ? 'var(--color-accent)'
+              : done
+                ? 'var(--color-ok)'
+                : 'var(--color-border-strong)'
+          }`,
           background: 'var(--color-surface)',
           color: 'var(--color-fg)',
           borderRadius: 8,
           fontWeight: 600,
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
         },
       });
       y += conceptH + 16;
@@ -70,7 +79,7 @@ export function GraphPage() {
             fontSize: 12,
             color: 'var(--color-fg)',
             background: 'var(--color-ok-bg)',
-            border: '1px solid var(--color-ok)',
+            border: '1px dashed var(--color-ok)',
             borderRadius: 8,
           },
         });
@@ -83,19 +92,19 @@ export function GraphPage() {
       source: x.from,
       target: x.to,
       markerEnd: { type: MarkerType.ArrowClosed },
-      animated: x.kind === 'prerequisite',
       style:
         x.kind === 'prerequisite'
-          ? { stroke: 'var(--color-accent)' }
+          ? { stroke: 'var(--color-border-strong)' }
           : { stroke: 'var(--color-ok)', strokeDasharray: '4 3' },
     }));
     return { nodes: out, edges: e };
-  }, [graph, mastery]);
+  }, [graph, mastery, goal]);
 
+  const reviews = Object.values(mastery).filter((m) => m.attempts > 0);
   if (graph.nodes.length === 0)
     return (
       <Card>
-        <h1 className="text-xl font-bold">Seu grafo está vazio</h1>
+        <h1 className="text-xl font-semibold tracking-tight">Seu grafo está vazio</h1>
         <p className="mt-2">
           Ele mostra o que você construiu: conceitos do seu plano e as afirmações que você formulou
           nas lições.
@@ -108,10 +117,11 @@ export function GraphPage() {
 
   return (
     <div className="space-y-4">
-      <h1 className="text-2xl font-bold">Meu grafo de conhecimento</h1>
+      <h1 className="text-2xl font-semibold tracking-tight">Meu grafo de conhecimento</h1>
       <p className="text-fg-muted">
-        Em roxo, conceitos e suas dependências. Em verde, o que você afirmou e o raciocínio por
-        trás. Isto mostra o que foi construído, não notas.
+        Caixas de borda contínua são conceitos e suas dependências (linha contínua); o objetivo tem
+        borda destacada e os dominados levam ✓. Caixas tracejadas em verde são o que você afirmou,
+        ligadas pelo raciocínio (linha tracejada). Isto mostra o que foi construído, não notas.
       </p>
       <div
         className="h-[28rem] rounded-lg border border-border bg-surface"
@@ -122,6 +132,8 @@ export function GraphPage() {
           nodes={nodes}
           edges={edges}
           fitView
+          fitViewOptions={{ padding: 0.15 }}
+          minZoom={0.6}
           nodesDraggable={false}
           nodesConnectable={false}
           elementsSelectable={false}
@@ -156,15 +168,19 @@ export function GraphPage() {
       </Card>
       <Card>
         <h2 className="text-lg font-semibold">Próximas revisões</h2>
-        <ul className="mt-2 space-y-1 text-sm">
-          {Object.values(mastery)
-            .filter((m) => m.attempts > 0)
-            .map((m) => (
+        {reviews.length === 0 ? (
+          <p className="mt-2 text-fg-muted">
+            Ainda nenhuma: as revisões são agendadas quando você pratica um conceito.
+          </p>
+        ) : (
+          <ul className="mt-2 space-y-1 text-sm">
+            {reviews.map((m) => (
               <li key={m.conceptId}>
                 {curriculum.byId.get(m.conceptId)?.title}: revisar em {fmt(m.nextReview)}
               </li>
             ))}
-        </ul>
+          </ul>
+        )}
       </Card>
     </div>
   );
