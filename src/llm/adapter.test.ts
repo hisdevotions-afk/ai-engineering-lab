@@ -131,4 +131,20 @@ describe('llm adapter', () => {
     useSettings.getState().setProvider('openrouter'); // mesmo provedor: mantém
     expect(useSettings.getState().llm.apiKey).toBe('sk-or-1');
   });
+
+  it('padrão é sem LLM; endpoint custom exige URL e modelo, chave opcional', async () => {
+    expect(defaultConfig().provider).toBe('none');
+    expect(isConfigured(defaultConfig())).toBe(false);
+    await expect(complete(defaultConfig(), 'p')).rejects.toBeInstanceOf(LlmError);
+    expect(isConfigured(defaultConfig('custom'))).toBe(false);
+    const cfg = { ...defaultConfig('custom'), baseUrl: 'https://api.exemplo.ai/v1', model: 'm' };
+    expect(isConfigured(cfg)).toBe(true);
+    const seen: string[] = [];
+    const f = (async (u: string) => {
+      seen.push(u);
+      return new Response(JSON.stringify({ choices: [{ message: { content: 'ok' } }] }));
+    }) as unknown as typeof fetch;
+    expect(await complete(cfg, 'p', { fetchImpl: f })).toBe('ok');
+    expect(seen[0]).toBe('https://api.exemplo.ai/v1/chat/completions');
+  });
 });

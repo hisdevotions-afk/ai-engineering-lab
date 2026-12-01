@@ -20,7 +20,7 @@ export function sanitizeSettings(raw: unknown): Pick<SettingsState, 'llm'> {
   const provider: Provider =
     typeof r.provider === 'string' && Object.hasOwn(PRESETS, r.provider)
       ? (r.provider as Provider)
-      : 'openai';
+      : 'none';
   const base = defaultConfig(provider);
   const str = (x: unknown, d: string) => (typeof x === 'string' ? x : d);
   return {

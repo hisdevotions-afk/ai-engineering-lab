@@ -1,6 +1,7 @@
 import type { LlmJudge } from '@/engine/evaluate';
 
-export type Provider = 'openai' | 'ollama' | 'lmstudio' | 'openrouter' | 'anthropic';
+export type Provider =
+  'none' | 'ollama' | 'lmstudio' | 'custom' | 'openrouter' | 'openai' | 'anthropic';
 
 export interface LlmConfig {
   provider: Provider;
@@ -14,29 +15,38 @@ export const PRESETS: Record<
   Provider,
   { label: string; baseUrl: string; model: string; needsKey: boolean }
 > = {
-  openai: {
-    label: 'OpenAI',
-    baseUrl: 'https://api.openai.com/v1',
-    model: 'gpt-4o-mini',
-    needsKey: true,
-  },
-  openrouter: {
-    label: 'OpenRouter',
-    baseUrl: 'https://openrouter.ai/api/v1',
-    model: 'openai/gpt-4o-mini',
-    needsKey: true,
-  },
+  // ordem = ordem na tela: sem LLM e modelos abertos primeiro; provedores fechados por último
+  none: { label: 'Sem LLM (rubrica determinística)', baseUrl: '', model: '', needsKey: false },
   ollama: {
-    label: 'Ollama (local)',
+    label: 'Ollama (local, modelos abertos)',
     baseUrl: 'http://localhost:11434/v1',
     model: 'llama3.1',
     needsKey: false,
   },
   lmstudio: {
-    label: 'LM Studio (local)',
+    label: 'LM Studio (local, modelos abertos)',
     baseUrl: 'http://localhost:1234/v1',
     model: 'local-model',
     needsKey: false,
+  },
+  custom: {
+    // qualquer servidor OpenAI-compatível: vLLM, llama.cpp, Groq, Together, Mistral, DeepSeek…
+    label: 'Outro endpoint OpenAI-compatível (você informa)',
+    baseUrl: 'https://',
+    model: '',
+    needsKey: false,
+  },
+  openrouter: {
+    label: 'OpenRouter (vários modelos, abertos e fechados)',
+    baseUrl: 'https://openrouter.ai/api/v1',
+    model: 'meta-llama/llama-3.1-8b-instruct',
+    needsKey: true,
+  },
+  openai: {
+    label: 'OpenAI',
+    baseUrl: 'https://api.openai.com/v1',
+    model: 'gpt-4o-mini',
+    needsKey: true,
   },
   anthropic: {
     label: 'Anthropic',
@@ -46,7 +56,7 @@ export const PRESETS: Record<
   },
 };
 
-export const defaultConfig = (provider: Provider = 'openai'): LlmConfig => ({
+export const defaultConfig = (provider: Provider = 'none'): LlmConfig => ({
   provider,
   baseUrl: PRESETS[provider].baseUrl,
   model: PRESETS[provider].model,
@@ -55,7 +65,7 @@ export const defaultConfig = (provider: Provider = 'openai'): LlmConfig => ({
 
 /** O LLM só é usado se estiver configurado; sem isso, tudo cai na rubrica. */
 export function isConfigured(c: LlmConfig | undefined): c is LlmConfig {
-  if (!c || !c.model.trim() || !c.baseUrl.trim()) return false;
+  if (!c || c.provider === 'none' || !c.model.trim() || !c.baseUrl.trim()) return false;
   return !PRESETS[c.provider].needsKey || c.apiKey.trim().length > 0;
 }
 
@@ -114,6 +124,7 @@ export async function complete(
   prompt: string,
   opts: { signal?: AbortSignal; fetchImpl?: Fetch; system?: string } = {},
 ): Promise<string> {
+  if (config.provider === 'none') throw new LlmError('Nenhum LLM configurado.');
   const f = opts.fetchImpl ?? fetch;
   const base = trimSlash(config.baseUrl);
   const key = config.apiKey;

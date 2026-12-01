@@ -4,6 +4,7 @@ import { fixtureCurriculum, mk } from './fixture';
 import {
   buildJudgePrompt,
   evaluateChoice,
+  evaluateDontKnow,
   evaluateFree,
   evaluateRubric,
   isPassing,
@@ -331,6 +332,19 @@ describe('evaluate', () => {
     const noJudge = await evaluateFree('q', 'vetor', rubric);
     expect(noJudge.judgeFailed).toBeUndefined();
     expect(noJudge.approximate).toBe(true);
+  });
+});
+
+describe('não sei', () => {
+  it('é lacuna: nota zero, sem concepção errada, reprova', () => {
+    const rubric: Rubric = {
+      criteria: [{ id: 'c1', description: 'Cita vetores', keywords: [['vetor']], weight: 1 }],
+    };
+    const ev = evaluateDontKnow({ id: 'x', prompt: 'p', kind: 'free', rubric });
+    expect(ev.score).toBe(0);
+    expect(ev.misconception).toBeUndefined();
+    expect(isPassing(ev)).toBe(false);
+    expect(ev.missed.length).toBeGreaterThan(0);
   });
 });
 

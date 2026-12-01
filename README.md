@@ -25,7 +25,15 @@ Funciona **sem backend e sem chave de API**. Os seus dados ficam só no `localSt
 
 ### LLM opcional
 
-Em **/config** você pode informar uma chave (OpenAI, OpenRouter, Anthropic) ou apontar para um modelo local (Ollama, LM Studio). Com isso, respostas livres passam a ser avaliadas pelo modelo. Sem LLM, a avaliação usa uma rubrica determinística. A chave nunca sai do seu navegador, a não ser para o provedor escolhido.
+Em **/config** você escolhe o modelo, sem amarra a nenhuma empresa:
+
+- **Modelos abertos locais**: Ollama ou LM Studio (sem chave, nada sai da sua máquina).
+- **Qualquer endpoint compatível com a API da OpenAI**: vLLM, llama.cpp, Groq, Together, Mistral, DeepSeek… (você informa URL, modelo e, se precisar, a chave).
+- **APIs de empresas**: OpenRouter, OpenAI, Anthropic, com a sua própria chave.
+
+Com um LLM, respostas livres passam a ser avaliadas pelo modelo; sem ele, a avaliação usa uma rubrica determinística (aproximada, e o app avisa). A chave fica só no seu navegador e vai apenas ao provedor escolhido. O app roda só no navegador, então não há login de conta/assinatura (ex.: planos de chat): o acesso é por chave de API ou servidor local.
+
+Em **/config** também dá para baixar e restaurar uma cópia dos seus dados (a chave de LLM não entra no arquivo).
 
 ## Scripts
 

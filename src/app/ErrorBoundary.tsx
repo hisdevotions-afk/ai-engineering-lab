@@ -1,5 +1,7 @@
 import { Component, type ErrorInfo, type ReactNode } from 'react';
 
+import { downloadBackup } from '@/store/backup';
+
 /** Remove todos os dados locais do app (chaves `ael-*`) e recarrega. */
 export function resetLocalData() {
   try {
@@ -31,6 +33,12 @@ export class ErrorBoundary extends Component<{ children: ReactNode }, { error?: 
           você pode restaurá-los. Isso apaga seu progresso, seu grafo e a chave de LLM salvos.
         </p>
         <div className="flex flex-wrap gap-3">
+          <button
+            className="rounded-md border border-border px-4 py-2 font-medium"
+            onClick={downloadBackup}
+          >
+            Baixar cópia antes
+          </button>
           <button
             className="rounded-md bg-accent px-4 py-2 font-medium text-accent-fg"
             onClick={resetLocalData}

@@ -101,7 +101,7 @@ describe('learner store', () => {
     expect(migrateLearner(undefined, 0).completed).toEqual([]);
     expect(migrateLearner({ completed: ['embeddings'] }, 1).completed).toEqual(['embeddings']);
     expect(migrateSettings({ llm: { model: 'm' } }, 1).llm.model).toBe('m');
-    expect(migrateSettings('lixo', 1).llm.provider).toBe('openai');
+    expect(migrateSettings('lixo', 1).llm.provider).toBe('none');
   });
 });
 
@@ -173,7 +173,15 @@ describe('sanitizeSettings (localStorage corrompido)', () => {
       const { llm } = sanitizeSettings(raw);
       for (const k of ['provider', 'baseUrl', 'model', 'apiKey'] as const)
         expect(typeof llm[k]).toBe('string');
-      expect(['openai', 'ollama', 'lmstudio', 'openrouter', 'anthropic']).toContain(llm.provider);
+      expect([
+        'none',
+        'ollama',
+        'lmstudio',
+        'custom',
+        'openrouter',
+        'openai',
+        'anthropic',
+      ]).toContain(llm.provider);
       expect(() => llm.model.trim()).not.toThrow();
     });
   }

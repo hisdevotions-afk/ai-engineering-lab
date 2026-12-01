@@ -1,5 +1,5 @@
 import { useCallback, useMemo } from 'react';
-import { evaluateChoice, evaluateFree } from '@/engine/evaluate';
+import { evaluateChoice, evaluateDontKnow, evaluateFree } from '@/engine/evaluate';
 import type { DiagnosticItem, Evaluation } from '@/engine/types';
 import { makeJudge } from '@/llm/adapter';
 import { useSettings } from '@/store/settings';
@@ -10,10 +10,12 @@ export function useEvaluate() {
   const llm = useSettings((s) => s.llm);
   const judge = useMemo(() => makeJudge(llm), [llm]);
   return useCallback(
-    async (item: DiagnosticItem, s: Submission): Promise<Evaluation> =>
-      item.kind === 'choice'
+    async (item: DiagnosticItem, s: Submission): Promise<Evaluation> => {
+      if (s.dontKnow) return evaluateDontKnow(item);
+      return item.kind === 'choice'
         ? evaluateChoice(item, s.optionId ?? '')
-        : evaluateFree(item.prompt, s.answer, item.rubric, judge),
+        : evaluateFree(item.prompt, s.answer, item.rubric, judge);
+    },
     [judge],
   );
 }
