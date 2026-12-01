@@ -51,6 +51,17 @@ export function Feedback({ e }: { e: Evaluation }) {
       <Callout tone={ok ? 'ok' : 'warn'} title={ok ? 'Muito bem!' : 'Quase lá'}>
         <p>{e.feedback}</p>
         {e.source === 'llm' && <p className="mt-1 text-xs text-fg-muted">Avaliado pelo seu LLM.</p>}
+        {e.judgeFailed && (
+          <p className="mt-1 text-xs text-fg-muted">
+            Seu LLM não respondeu em formato válido; usei a avaliação por palavras-chave.
+          </p>
+        )}
+        {e.approximate && (
+          <p className="mt-1 text-xs text-fg-muted">
+            Avaliação aproximada por palavras-chave: uma resposta certa com outras palavras pode não
+            ser reconhecida. Configure um LLM em Configurações para uma avaliação mais fiel.
+          </p>
+        )}
       </Callout>
     </div>
   );

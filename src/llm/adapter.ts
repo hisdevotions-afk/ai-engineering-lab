@@ -41,7 +41,7 @@ export const PRESETS: Record<
   anthropic: {
     label: 'Anthropic',
     baseUrl: 'https://api.anthropic.com',
-    model: 'claude-haiku-4-5',
+    model: 'claude-haiku-5-5',
     needsKey: true,
   },
 };

@@ -78,6 +78,10 @@ export interface Evaluation {
   feedback: string;
   misconception?: string;
   source: 'rubric' | 'llm';
+  /** Texto livre avaliado por palavras-chave: pode reprovar uma resposta certa com outras palavras. */
+  approximate?: boolean;
+  /** Havia um LLM configurado, mas ele falhou ou devolveu formato inválido; valeu a rubrica. */
+  judgeFailed?: boolean;
 }
 
 export interface MasteryState {

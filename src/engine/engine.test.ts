@@ -323,8 +323,14 @@ describe('evaluate', () => {
       throw new Error('rede');
     });
     expect(failed.source).toBe('rubric');
+    expect(failed.judgeFailed).toBe(true);
+    expect(failed.approximate).toBe(true);
     const junk = await evaluateFree('q', 'vetor', rubric, async () => 'não é json');
     expect(junk.source).toBe('rubric');
+    expect(junk.judgeFailed).toBe(true);
+    const noJudge = await evaluateFree('q', 'vetor', rubric);
+    expect(noJudge.judgeFailed).toBeUndefined();
+    expect(noJudge.approximate).toBe(true);
   });
 });
 
