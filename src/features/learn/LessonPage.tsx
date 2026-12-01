@@ -3,6 +3,7 @@ import { Link, useParams } from 'react-router-dom';
 import { curriculum } from '@/content';
 import { isPassing } from '@/engine/evaluate';
 import { isMastered } from '@/engine/mastery';
+import { RagScene } from './scenes/RagScene';
 import { canContinue, currentStep, explainText, isLessonDone } from '@/engine/teach';
 import { cid, type Evaluation } from '@/engine/types';
 import { useLearner } from '@/store/learner';
@@ -154,6 +155,7 @@ export function LessonPage() {
                 Vamos ver a explicação de novo, de outro jeito, antes de tentar a verificação.
               </Callout>
             )}
+            {step.visual?.kind === 'scene' && <RagScene />}
             <Md text={explainText(step, state)} />
           </>
         )}

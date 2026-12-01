@@ -168,6 +168,7 @@ O RAG é o assistente que, a cada pergunta, vai à biblioteca, separa essas pouc
     // Passo 2: as duas fases
     {
       kind: 'explain',
+      visual: { kind: 'scene', id: 'rag-pipeline' },
       markdown: `Um RAG tem duas fases, e confundir as duas é a origem de muitos bugs.
 
 **Indexação** roda uma vez, e de novo quando os documentos mudam: dividir em chunks, gerar o embedding de cada chunk e guardar **vetor + texto + origem**.

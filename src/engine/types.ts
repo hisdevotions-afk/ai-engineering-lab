@@ -36,7 +36,11 @@ export type DiagnosticItem =
     }
   | { id: string; prompt: string; kind: 'free'; rubric: Rubric };
 
-export type VisualRef = { kind: 'lab'; labId: LabId } | { kind: 'image'; src: string; alt: string };
+export type VisualRef =
+  | { kind: 'lab'; labId: LabId }
+  | { kind: 'image'; src: string; alt: string }
+  /** cena animada desenhada pelo app (ver features/learn/scenes) */
+  | { kind: 'scene'; id: 'rag-pipeline' };
 
 export interface LabTask {
   labId: LabId;

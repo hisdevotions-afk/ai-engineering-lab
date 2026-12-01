@@ -122,6 +122,12 @@ a {
   border-radius: 6px;
 }
 
+@keyframes scene-draw {
+  from {
+    stroke-dashoffset: 1;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
