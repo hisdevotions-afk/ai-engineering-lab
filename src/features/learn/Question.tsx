@@ -60,12 +60,12 @@ export function Question({
     >
       <p className="text-lg font-medium">{item.prompt}</p>
       {item.kind === 'choice' ? (
-        <fieldset className="space-y-2">
+        <fieldset className="divide-y divide-border overflow-hidden rounded-lg border border-border">
           <legend className="sr-only">Alternativas</legend>
           {options.map((o) => (
             <label
               key={o.id}
-              className="flex cursor-pointer items-start gap-2 rounded-md border border-border p-3 has-[:checked]:border-accent has-[:checked]:bg-accent-soft"
+              className="flex cursor-pointer items-start gap-3 px-4 py-3 transition-colors hover:bg-surface-2 has-[:checked]:bg-accent-soft"
             >
               <input
                 type="radio"
@@ -96,20 +96,21 @@ export function Question({
       {withConfidence && (
         <fieldset>
           <legend className="font-medium">Quanta certeza você tem?</legend>
-          <div className="mt-2 flex flex-wrap gap-2">
+          <div className="mt-2 grid grid-cols-5 gap-1 rounded-lg bg-surface-2 p-1">
             {CONFIDENCE_LABELS.map((label, i) => (
               <label
                 key={label}
-                className="flex cursor-pointer items-center gap-1 rounded-md border border-border px-3 py-1 has-[:checked]:border-accent has-[:checked]:bg-accent-soft"
+                className="relative flex cursor-pointer flex-col items-center rounded-md px-1 py-1.5 text-center text-sm text-fg-muted transition-colors hover:text-fg has-[:checked]:bg-surface has-[:checked]:font-medium has-[:checked]:text-fg has-[:checked]:shadow-card has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-accent"
               >
                 <input
                   type="radio"
                   name={`${uid}-conf`}
                   checked={confidence === i + 1}
                   onChange={() => setConfidence(i + 1)}
+                  className="absolute inset-0 cursor-pointer opacity-0"
                 />
                 <span>
-                  {i + 1} · {label}
+                  {i + 1} · <span className="text-xs sm:text-sm">{label}</span>
                 </span>
               </label>
             ))}

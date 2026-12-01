@@ -75,8 +75,7 @@ export function ConceptMap({
               y1={a.y}
               x2={b.x}
               y2={b.y}
-              className="stroke-fg-muted"
-              strokeOpacity={0.45}
+              className="stroke-border-strong"
               strokeWidth={1}
               markerEnd="url(#seta)"
             />
@@ -110,7 +109,14 @@ export function ConceptMap({
               cx={x}
               cy={y}
               r={5}
-              className={`${done ? 'fill-ok' : isGoal ? 'fill-accent' : 'fill-fg'} transition-[r] group-hover:[r:7] group-focus:[r:7]`}
+              strokeWidth={1.5}
+              className={`${
+                done
+                  ? 'fill-ok stroke-ok'
+                  : isGoal
+                    ? 'fill-accent stroke-accent'
+                    : 'fill-bg stroke-fg-muted group-hover:stroke-fg'
+              } transition-[r] duration-200 group-hover:[r:7] group-focus:[r:7]`}
             />
             <text
               x={x}

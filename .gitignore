@@ -4,3 +4,8 @@ playwright-report
 test-results
 .env*
 *.log
+
+# artefatos locais do impeccable (capturas, rodadas de decisão)
+.impeccable/review/
+.impeccable/questions/
+.impeccable/mocks/

@@ -4,7 +4,7 @@ import { curriculum } from '@/content';
 import { isPassing } from '@/engine/evaluate';
 import { nextItem } from '@/engine/measure';
 import { useLearner } from '@/store/learner';
-import { btnGhost, Card, NeedGoal } from './parts';
+import { btnGhost, Card, NeedGoal, plural } from './parts';
 import { Question, type Submission } from './Question';
 import { useEvaluate } from './useEval';
 
@@ -45,19 +45,17 @@ export function MeasurePage() {
   return (
     <div className="space-y-4">
       <div>
-        <h1 className="text-2xl font-bold">Medir: o que você já sabe</h1>
+        <h1 className="text-2xl font-semibold tracking-tight">Medir: o que você já sabe</h1>
         <p className="text-fg-muted">
           Objetivo: <strong>{goalTitle}</strong>. Responda sem consultar nada; não vale nota. Dizer
           “chutei” ajuda o plano a ficar certo.
         </p>
-        <p className="text-sm text-fg-muted" aria-live="polite">
-          {answered} conceito(s) avaliado(s)
+        <p className="mt-1 text-sm text-fg-muted" aria-live="polite">
+          Tema atual: {curriculum.byId.get(next.conceptId)!.title} ·{' '}
+          {plural(answered, 'conceito avaliado', 'conceitos avaliados')}
         </p>
       </div>
       <Card>
-        <p className="mb-3 text-sm font-medium text-accent">
-          Tema: {curriculum.byId.get(next.conceptId)!.title}
-        </p>
         <Question
           key={next.item.id}
           item={next.item}

@@ -1,19 +1,19 @@
 import { Fragment, useEffect, useRef, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
+import { CircleCheck, Info, TriangleAlert } from 'lucide-react';
 import type { Evaluation } from '@/engine/types';
 
-export const btn =
-  'inline-flex items-center justify-center rounded-md bg-accent px-4 py-2 font-medium text-accent-fg hover:bg-accent-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-50';
-export const btnGhost =
-  'inline-flex items-center justify-center rounded-md border border-border bg-surface px-4 py-2 font-medium text-fg hover:bg-surface-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent';
+const btnBase =
+  'inline-flex min-h-10 items-center justify-center gap-2 rounded-md px-4 py-2 text-[15px] font-medium transition-[background-color,border-color,box-shadow] duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-50';
+export const btn = `${btnBase} bg-accent text-accent-fg shadow-card hover:bg-accent-hover`;
+export const btnGhost = `${btnBase} border border-border bg-surface text-fg hover:border-border-strong hover:bg-surface-2`;
+
+/** Singular/plural em PT-BR: plural(1, 'conceito avaliado', 'conceitos avaliados'). */
+export const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
 
 export function Card({ children, className = '' }: { children: ReactNode; className?: string }) {
   return (
-    <section
-      className={`rounded-lg border border-border bg-surface p-5 text-fg shadow-card ${className}`}
-    >
-      {children}
-    </section>
+    <section className={`border-t border-border pt-6 text-fg ${className}`}>{children}</section>
   );
 }
 
@@ -27,14 +27,18 @@ export function Callout({
   children: ReactNode;
 }) {
   const c = {
-    info: 'border-concept bg-concept-bg text-fg',
-    ok: 'border-ok bg-ok-bg text-fg',
-    warn: 'border-warn bg-warn-bg text-fg',
-  }[tone];
+    info: ['border border-border bg-surface-2', 'text-fg-muted', Info],
+    ok: ['bg-ok-bg', 'text-ok', CircleCheck],
+    warn: ['bg-warn-bg', 'text-warn', TriangleAlert],
+  } as const;
+  const [bg, ink, Icon] = c[tone];
   return (
-    <div role="status" className={`rounded-md border p-3 text-sm ${c}`}>
-      {title && <p className="font-semibold">{title}</p>}
-      <div>{children}</div>
+    <div role="status" className={`flex gap-3 rounded-md p-3.5 text-sm text-fg ${bg}`}>
+      <Icon aria-hidden size={18} strokeWidth={1.75} className={`mt-0.5 shrink-0 ${ink}`} />
+      <div className="min-w-0">
+        {title && <p className="font-semibold">{title}</p>}
+        <div>{children}</div>
+      </div>
     </div>
   );
 }
@@ -128,7 +132,7 @@ export function Md({ text }: { text: string }) {
 export function NeedGoal() {
   return (
     <Card>
-      <h1 className="text-xl font-bold">Escolha um objetivo primeiro</h1>
+      <h1 className="text-xl font-semibold tracking-tight">Escolha um objetivo primeiro</h1>
       <p className="mt-2">Para medir o que você já sabe, preciso saber aonde você quer chegar.</p>
       <Link to="/" className={`${btn} mt-4`}>
         Escolher objetivo

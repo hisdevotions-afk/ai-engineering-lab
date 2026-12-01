@@ -11,7 +11,7 @@ export function PlanPage() {
   if (!plan)
     return (
       <Card>
-        <h1 className="text-xl font-bold">Ainda sem plano</h1>
+        <h1 className="text-xl font-semibold tracking-tight">Ainda sem plano</h1>
         <p className="mt-2">Faça o diagnóstico para eu montar sua trilha.</p>
         <Link to="/aprender/medir" className={`${btn} mt-3`}>
           {measure ? 'Continuar o diagnóstico' : 'Começar o diagnóstico'}
@@ -26,7 +26,7 @@ export function PlanPage() {
 
   return (
     <div className="space-y-4">
-      <h1 className="text-2xl font-bold">Seu plano para “{goalTitle}”</h1>
+      <h1 className="text-2xl font-semibold tracking-tight">Seu plano para “{goalTitle}”</h1>
       {notice && (
         <Callout tone="warn" title="Plano atualizado">
           <p>{notice}</p>

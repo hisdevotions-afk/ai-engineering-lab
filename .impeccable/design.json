@@ -1,0 +1,417 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-01T18:54:38.398958+00:00",
+  "title": "Design System: AI Engineering Lab",
+  "extensions": {
+    "colorMeta": {
+      "accent": {
+        "role": "primary",
+        "displayName": "Violeta de Ação",
+        "canonical": "#5b47e0",
+        "tonalRamp": [
+          "oklch(15% 0.073 281)",
+          "oklch(25% 0.11 281)",
+          "oklch(38% 0.158 281)",
+          "oklch(50% 0.202 281)",
+          "oklch(62% 0.194 281)",
+          "oklch(74% 0.15 281)",
+          "oklch(86% 0.106 281)",
+          "oklch(95% 0.073 281)"
+        ]
+      },
+      "accent-dark": {
+        "role": "primary",
+        "displayName": "Violeta de Ação (escuro)",
+        "canonical": "#6e5bf0",
+        "tonalRamp": [
+          "oklch(15% 0.073 281)",
+          "oklch(25% 0.11 281)",
+          "oklch(38% 0.158 281)",
+          "oklch(50% 0.202 281)",
+          "oklch(62% 0.194 281)",
+          "oklch(74% 0.15 281)",
+          "oklch(86% 0.106 281)",
+          "oklch(95% 0.073 281)"
+        ]
+      },
+      "accent-soft": {
+        "role": "primary",
+        "displayName": "Violeta Suave",
+        "canonical": "#efecff"
+      },
+      "accent-text-dark": {
+        "role": "primary",
+        "displayName": "Violeta de Texto (escuro)",
+        "canonical": "#a99cff"
+      },
+      "bg": {
+        "role": "neutral",
+        "displayName": "Papel",
+        "canonical": "#fafafa",
+        "tonalRamp": [
+          "oklch(15% 0.004 285)",
+          "oklch(25% 0.006 285)",
+          "oklch(38% 0.009 285)",
+          "oklch(50% 0.011 285)",
+          "oklch(62% 0.011 285)",
+          "oklch(74% 0.008 285)",
+          "oklch(86% 0.006 285)",
+          "oklch(95% 0.004 285)"
+        ]
+      },
+      "bg-dark": {
+        "role": "neutral",
+        "displayName": "Papel (escuro)",
+        "canonical": "#0e0e11",
+        "tonalRamp": [
+          "oklch(15% 0.004 285)",
+          "oklch(25% 0.006 285)",
+          "oklch(38% 0.009 285)",
+          "oklch(50% 0.011 285)",
+          "oklch(62% 0.011 285)",
+          "oklch(74% 0.008 285)",
+          "oklch(86% 0.006 285)",
+          "oklch(95% 0.004 285)"
+        ]
+      },
+      "surface": {
+        "role": "neutral",
+        "displayName": "Folha",
+        "canonical": "#ffffff"
+      },
+      "surface-2": {
+        "role": "neutral",
+        "displayName": "Degrau",
+        "canonical": "#f1f1f4"
+      },
+      "surface-3": {
+        "role": "neutral",
+        "displayName": "Degrau Fundo",
+        "canonical": "#e8e8ed"
+      },
+      "border": {
+        "role": "neutral",
+        "displayName": "Fio",
+        "canonical": "#e3e3e8"
+      },
+      "border-strong": {
+        "role": "neutral",
+        "displayName": "Fio Firme",
+        "canonical": "#cdcdd6"
+      },
+      "fg": {
+        "role": "neutral",
+        "displayName": "Tinta",
+        "canonical": "#111113"
+      },
+      "fg-muted": {
+        "role": "neutral",
+        "displayName": "Tinta Calma",
+        "canonical": "#5f5f6e"
+      },
+      "ok": {
+        "role": "semantic",
+        "displayName": "Certo",
+        "canonical": "#137333",
+        "tonalRamp": [
+          "oklch(15% 0.047 150)",
+          "oklch(25% 0.07 150)",
+          "oklch(38% 0.1 150)",
+          "oklch(50% 0.128 150)",
+          "oklch(62% 0.124 150)",
+          "oklch(74% 0.096 150)",
+          "oklch(86% 0.068 150)",
+          "oklch(95% 0.047 150)"
+        ]
+      },
+      "warn": {
+        "role": "semantic",
+        "displayName": "Atenção",
+        "canonical": "#a16207",
+        "tonalRamp": [
+          "oklch(15% 0.047 75)",
+          "oklch(25% 0.07 75)",
+          "oklch(38% 0.1 75)",
+          "oklch(50% 0.128 75)",
+          "oklch(62% 0.124 75)",
+          "oklch(74% 0.096 75)",
+          "oklch(86% 0.068 75)",
+          "oklch(95% 0.047 75)"
+        ]
+      },
+      "danger": {
+        "role": "semantic",
+        "displayName": "Erro",
+        "canonical": "#c02626",
+        "tonalRamp": [
+          "oklch(15% 0.06 27)",
+          "oklch(25% 0.09 27)",
+          "oklch(38% 0.129 27)",
+          "oklch(50% 0.165 27)",
+          "oklch(62% 0.159 27)",
+          "oklch(74% 0.123 27)",
+          "oklch(86% 0.087 27)",
+          "oklch(95% 0.06 27)"
+        ]
+      },
+      "viz-1": {
+        "role": "data",
+        "displayName": "Dado 1 (Okabe-Ito)"
+      },
+      "viz-2": {
+        "role": "data",
+        "displayName": "Dado 2 (Okabe-Ito)"
+      },
+      "viz-3": {
+        "role": "data",
+        "displayName": "Dado 3 (Okabe-Ito)"
+      },
+      "viz-4": {
+        "role": "data",
+        "displayName": "Dado 4 (Okabe-Ito)"
+      },
+      "viz-5": {
+        "role": "data",
+        "displayName": "Dado 5 (Okabe-Ito)"
+      },
+      "viz-6": {
+        "role": "data",
+        "displayName": "Dado 6 (Okabe-Ito)"
+      }
+    },
+    "typographyMeta": {
+      "display": {
+        "displayName": "Display",
+        "purpose": "Pergunta do Início, uma por tela; 28px no mobile."
+      },
+      "headline": {
+        "displayName": "Headline",
+        "purpose": "Título de página nas telas internas e labs."
+      },
+      "title": {
+        "displayName": "Title",
+        "purpose": "Títulos de seção e de cartão; enunciado de questão em 500."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "Lição, explicações e composer."
+      },
+      "ui": {
+        "displayName": "UI",
+        "purpose": "Botões e itens de navegação."
+      },
+      "label": {
+        "displayName": "Label",
+        "purpose": "Legendas, chips, segmented."
+      },
+      "caption": {
+        "displayName": "Caption",
+        "purpose": "Dicas e notas secundárias."
+      },
+      "mono": {
+        "displayName": "Mono",
+        "purpose": "Dados, código e rótulos de nós; nunca interface."
+      }
+    },
+    "shadows": [
+      {
+        "name": "shadow-card",
+        "value": "0 1px 2px rgb(16 16 24 / 0.04), 0 2px 8px rgb(16 16 24 / 0.04)",
+        "dark": "0 1px 2px rgb(0 0 0 / 0.3)",
+        "purpose": "Repouso: botão primário, item selecionado, cartões de instrumento dos labs."
+      },
+      {
+        "name": "shadow-pop",
+        "value": "0 2px 6px rgb(16 16 24 / 0.06), 0 12px 32px rgb(16 16 24 / 0.08)",
+        "dark": "0 2px 6px rgb(0 0 0 / 0.3), 0 16px 40px rgb(0 0 0 / 0.45)",
+        "purpose": "Flutuante: composer e gaveta móvel."
+      }
+    ],
+    "motion": [
+      {
+        "name": "ease-out",
+        "value": "cubic-bezier(0.16, 1, 0.3, 1)",
+        "purpose": "Curva de saída declarada nos tokens."
+      },
+      {
+        "name": "duration-state",
+        "value": "150ms",
+        "purpose": "Trocas de cor e borda em botões, chips, linhas."
+      },
+      {
+        "name": "duration-composer",
+        "value": "200ms",
+        "purpose": "Borda e foco do composer."
+      },
+      {
+        "name": "reduced-motion",
+        "value": "0.01ms",
+        "purpose": "prefers-reduced-motion zera animações e transições."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "sm",
+        "value": "640px"
+      },
+      {
+        "name": "md",
+        "value": "768px",
+        "purpose": "Barra lateral fixa de 264px; abaixo, gaveta."
+      },
+      {
+        "name": "lg",
+        "value": "1024px",
+        "purpose": "Labs em duas colunas (controles 320px + resultado)."
+      }
+    ],
+    "focusRing": {
+      "value": "2px solid var(--color-accent)",
+      "offset": "2px",
+      "radius": "6px"
+    },
+    "theming": {
+      "mechanism": "classe .dark no html; color-scheme: dark; primeira visita segue prefers-color-scheme; escolha salva em localStorage (ael-theme)."
+    },
+    "provenance": {
+      "rasters": [],
+      "note": "Nenhum raster de produção foi gerado; não há entradas de proveniência."
+    }
+  },
+  "components": [
+    {
+      "name": "Botão primário",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "Ação principal do grupo; um por grupo.",
+      "html": "<button class=\"ds-btn-primary\">Responder</button>",
+      "css": ".ds-btn-primary{display:inline-flex;align-items:center;gap:8px;min-height:40px;padding:8px 16px;border:1px solid transparent;border-radius:10px;background:var(--color-accent,#5b47e0);color:var(--color-accent-fg,#fff);font:500 15px/1.5 'Inter Variable',system-ui,sans-serif;box-shadow:0 1px 2px rgb(16 16 24/.04),0 2px 8px rgb(16 16 24/.04);transition:background-color .15s;cursor:pointer}.ds-btn-primary:hover{background:var(--color-accent-hover,#4c39cc)}.ds-btn-primary:focus-visible{outline:2px solid var(--color-accent,#5b47e0);outline-offset:2px}"
+    },
+    {
+      "name": "Botão secundário",
+      "kind": "button",
+      "refersTo": "button-secondary",
+      "description": "Ação alternativa, como \"Não sei\".",
+      "html": "<button class=\"ds-btn-secondary\">Não sei</button>",
+      "css": ".ds-btn-secondary{display:inline-flex;align-items:center;gap:8px;min-height:40px;padding:8px 16px;border:1px solid var(--color-border,#e3e3e8);border-radius:10px;background:var(--color-surface,#fff);color:var(--color-fg,#111113);font:500 15px/1.5 'Inter Variable',system-ui,sans-serif;transition:background-color .15s,border-color .15s;cursor:pointer}.ds-btn-secondary:hover{background:var(--color-surface-2,#f1f1f4);border-color:var(--color-border-strong,#cdcdd6)}.ds-btn-secondary:focus-visible{outline:2px solid var(--color-accent,#5b47e0);outline-offset:2px}"
+    },
+    {
+      "name": "Composer",
+      "kind": "input",
+      "refersTo": "composer",
+      "description": "Pedido em texto livre no centro do Início; foco no contêiner.",
+      "html": "<form class=\"ds-composer\"><textarea class=\"ds-composer-input\" rows=\"2\" placeholder=\"Ex.: como dividir documentos para um RAG\"></textarea><div class=\"ds-composer-bar\"><div class=\"ds-mode\"><button type=\"button\" class=\"ds-mode-on\">Ensinar</button><button type=\"button\">Praticar</button></div><button type=\"submit\" class=\"ds-send\" aria-label=\"Começar\"><svg width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"m5 12 7-7 7 7\"/><path d=\"M12 19V5\"/></svg></button></div></form>",
+      "css": ".ds-composer{max-width:720px;padding:12px;border:1px solid var(--color-border,#e3e3e8);border-radius:20px;background:var(--color-surface,#fff);box-shadow:0 2px 6px rgb(16 16 24/.06),0 12px 32px rgb(16 16 24/.08);transition:border-color .2s}.ds-composer:focus-within{border-color:var(--color-border-strong,#cdcdd6);outline:2px solid var(--color-accent,#5b47e0);outline-offset:2px}.ds-composer-input{display:block;width:100%;min-height:56px;resize:none;border:0;background:transparent;padding:6px 8px;font:16px/1.6 'Inter Variable',system-ui,sans-serif;color:var(--color-fg,#111113);outline:none;caret-color:var(--color-accent,#5b47e0)}.ds-composer-bar{display:flex;align-items:center;gap:8px;margin-top:8px}.ds-mode{display:flex;padding:2px;border-radius:9999px;background:var(--color-surface-2,#f1f1f4)}.ds-mode button{border:0;background:transparent;padding:4px 12px;border-radius:9999px;font:14px 'Inter Variable',system-ui,sans-serif;color:var(--color-fg-muted,#5f5f6e);cursor:pointer}.ds-mode button:hover{color:var(--color-fg,#111113)}.ds-mode .ds-mode-on{background:var(--color-surface,#fff);color:var(--color-fg,#111113);font-weight:500;box-shadow:0 1px 2px rgb(16 16 24/.04),0 2px 8px rgb(16 16 24/.04)}.ds-send{margin-left:auto;display:grid;place-items:center;width:36px;height:36px;border:0;border-radius:9999px;background:var(--color-accent,#5b47e0);color:#fff;cursor:pointer}.ds-send:hover{background:var(--color-accent-hover,#4c39cc)}"
+    },
+    {
+      "name": "Chip de sugestão",
+      "kind": "chip",
+      "refersTo": "chip",
+      "description": "Conceito sugerido abaixo do composer.",
+      "html": "<button class=\"ds-chip\">Chunking</button>",
+      "css": ".ds-chip{display:inline-flex;align-items:center;gap:6px;white-space:nowrap;padding:6px 12px;border:1px solid var(--color-border,#e3e3e8);border-radius:9999px;background:var(--color-surface,#fff);color:var(--color-fg-muted,#5f5f6e);font:14px 'Inter Variable',system-ui,sans-serif;transition:background-color .15s,border-color .15s,color .15s;cursor:pointer}.ds-chip:hover{background:var(--color-surface-2,#f1f1f4);border-color:var(--color-border-strong,#cdcdd6);color:var(--color-fg,#111113)}.ds-chip:focus-visible{outline:2px solid var(--color-accent,#5b47e0);outline-offset:2px}"
+    },
+    {
+      "name": "Navegação lateral",
+      "kind": "nav",
+      "refersTo": "nav-item",
+      "description": "Links da barra lateral; ativo um degrau abaixo.",
+      "html": "<nav class=\"ds-nav\"><a class=\"ds-nav-item ds-nav-on\" href=\"#\"><svg width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M3 10a2 2 0 0 1 .7-1.5l7-6a2 2 0 0 1 2.6 0l7 6A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z\"/></svg>Início</a><a class=\"ds-nav-item\" href=\"#\"><svg width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M10 2v7.5L4.5 19A2 2 0 0 0 6.2 22h11.6a2 2 0 0 0 1.7-3L14 9.5V2\"/><path d=\"M8.5 2h7\"/></svg>Labs</a></nav>",
+      "css": ".ds-nav{display:flex;flex-direction:column;gap:2px;width:240px}.ds-nav-item{display:flex;align-items:center;gap:12px;padding:8px 12px;border-radius:10px;font:15px 'Inter Variable',system-ui,sans-serif;color:var(--color-fg-muted,#5f5f6e);text-decoration:none;transition:background-color .15s,color .15s}.ds-nav-item:hover{background:var(--color-surface-2,#f1f1f4);color:var(--color-fg,#111113)}.ds-nav-on{background:var(--color-surface-3,#e8e8ed);color:var(--color-fg,#111113);font-weight:500}.ds-nav-item:focus-visible{outline:2px solid var(--color-accent,#5b47e0);outline-offset:2px}"
+    },
+    {
+      "name": "Lista de opções",
+      "kind": "custom",
+      "refersTo": "option-row",
+      "description": "Alternativas em lista dividida; marcada em Violeta Suave.",
+      "html": "<fieldset class=\"ds-options\"><label class=\"ds-opt\"><input type=\"radio\" name=\"o\" checked> Dividir por parágrafos</label><label class=\"ds-opt\"><input type=\"radio\" name=\"o\"> Dividir a cada 10 caracteres</label></fieldset>",
+      "css": ".ds-options{margin:0;padding:0;border:1px solid var(--color-border,#e3e3e8);border-radius:14px;overflow:hidden}.ds-opt{display:flex;gap:12px;padding:12px 16px;font:16px/1.6 'Inter Variable',system-ui,sans-serif;color:var(--color-fg,#111113);cursor:pointer;transition:background-color .15s}.ds-opt+.ds-opt{border-top:1px solid var(--color-border,#e3e3e8)}.ds-opt:hover{background:var(--color-surface-2,#f1f1f4)}.ds-opt:has(:checked){background:var(--color-accent-soft,#efecff)}.ds-opt input{accent-color:var(--color-accent,#5b47e0)}"
+    },
+    {
+      "name": "Escala de confiança",
+      "kind": "custom",
+      "refersTo": "segmented-selected",
+      "description": "Segmented de cinco colunas, sem violeta.",
+      "html": "<div class=\"ds-conf\"><label><input type=\"radio\" name=\"c\">1</label><label><input type=\"radio\" name=\"c\">2</label><label><input type=\"radio\" name=\"c\" checked>3</label><label><input type=\"radio\" name=\"c\">4</label><label><input type=\"radio\" name=\"c\">5</label></div>",
+      "css": ".ds-conf{display:grid;grid-template-columns:repeat(5,1fr);gap:4px;padding:4px;border-radius:14px;background:var(--color-surface-2,#f1f1f4)}.ds-conf label{position:relative;text-align:center;padding:6px 4px;border-radius:10px;font:14px 'Inter Variable',system-ui,sans-serif;color:var(--color-fg-muted,#5f5f6e);cursor:pointer}.ds-conf label:hover{color:var(--color-fg,#111113)}.ds-conf input{position:absolute;inset:0;opacity:0;cursor:pointer}.ds-conf label:has(:checked){background:var(--color-surface,#fff);color:var(--color-fg,#111113);font-weight:500;box-shadow:0 1px 2px rgb(16 16 24/.04),0 2px 8px rgb(16 16 24/.04)}.ds-conf label:has(:focus-visible){outline:2px solid var(--color-accent,#5b47e0)}"
+    },
+    {
+      "name": "Callout neutro",
+      "kind": "card",
+      "refersTo": "callout-neutral",
+      "description": "Nota informativa; neutra, com ícone e título.",
+      "html": "<div class=\"ds-callout\"><svg width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><circle cx=\"12\" cy=\"12\" r=\"10\"/><path d=\"M12 16v-4\"/><path d=\"M12 8h.01\"/></svg><div><p class=\"ds-callout-t\">Avaliação aproximada</p><p>Configure um LLM para uma avaliação mais fiel.</p></div></div>",
+      "css": ".ds-callout{display:flex;gap:12px;padding:14px;border:1px solid var(--color-border,#e3e3e8);border-radius:10px;background:var(--color-surface-2,#f1f1f4);font:14px/1.6 'Inter Variable',system-ui,sans-serif;color:var(--color-fg,#111113)}.ds-callout svg{flex-shrink:0;margin-top:2px;color:var(--color-fg-muted,#5f5f6e)}.ds-callout p{margin:0}.ds-callout-t{font-weight:600}"
+    },
+    {
+      "name": "Selo de estado",
+      "kind": "chip",
+      "refersTo": "badge-ok",
+      "description": "Estado com ícone e texto.",
+      "html": "<span class=\"ds-badge\"><svg width=\"12\" height=\"12\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.5\"><path d=\"M20 6 9 17l-5-5\"/></svg>Dominado</span>",
+      "css": ".ds-badge{display:inline-flex;align-items:center;gap:4px;padding:2px 8px;border-radius:9999px;background:var(--color-ok-bg,#e8f6ec);color:var(--color-ok,#137333);font:500 12px 'Inter Variable',system-ui,sans-serif}"
+    }
+  ],
+  "narrative": {
+    "northStar": "O Composer Calmo",
+    "overview": "O AI Engineering Lab é o padrão da categoria de apps de IA executado com capricho, na régua de Claude.ai e ChatGPT: uma barra lateral de 264px, um composer no centro óptico e telas internas que leem como uma conversa calma, não como um painel de cartões. A convenção é escolhida de propósito e levada a sério, sem ironia e sem enfeite. O que diferencia é o acabamento: neutros quase pretos e quase brancos, superfícies que sobem um tom por vez, bordas de 1px, um único violeta que só aparece onde o aluno age ou escolhe.\n\nA densidade é de ferramenta de estudo: texto de corpo em 16px com entrelinha 1.6, interface em 15px, rótulos em 14px. Telas de aprendizado (Medir, Plano, Lição, Prática, Meu grafo) se organizam em seções separadas por um fio no topo, com listas divididas por linhas. Cartões com borda e sombra ficam para o que é objeto ou instrumento: o composer, o painel de controles dos labs, o menu móvel.\n\nClaro e escuro têm a mesma qualidade e os mesmos papéis; nada é pensado para um tema e \"convertido\" para o outro. Tudo funciona offline: Inter Variable e JetBrains Mono Variable são self-hosted, os ícones são Lucide em SVG.",
+    "keyCharacteristics": [
+      "Barra lateral + composer central como forma da casa.",
+      "Superfícies em degraus de um tom (bg → surface → surface-2 → surface-3), bordas de 1px.",
+      "Um acento violeta, raro, reservado a ação primária, seleção, objetivo atual e foco.",
+      "Seções com fio superior e listas divididas nas telas internas, não grades de cartões.",
+      "Inter para tudo que é interface; JetBrains Mono só para dados e código.",
+      "Ícones Lucide com traço 1.75."
+    ],
+    "rules": [
+      {
+        "name": "The One Violet Rule",
+        "body": "O violeta marca só ação primária, seleção, objetivo atual e foco. Marca, ícones de seção, callouts e títulos ficam neutros.",
+        "section": "colors"
+      },
+      {
+        "name": "The One Step Rule",
+        "body": "Profundidade é um tom de superfície por vez. Um elemento nunca pula de bg para surface-3 sem razão de estado.",
+        "section": "colors"
+      },
+      {
+        "name": "The Never Color Alone Rule",
+        "body": "Estado sempre vem com ícone e rótulo em texto; a cor nunca é o único sinal.",
+        "section": "colors"
+      },
+      {
+        "name": "The Sans For Interface Rule",
+        "body": "Inter carrega toda a interface. JetBrains Mono aparece só onde há dado, código ou identificador.",
+        "section": "typography"
+      },
+      {
+        "name": "The Tight Heading Rule",
+        "body": "Títulos h1–h3 usam `text-wrap: balance` e tracking negativo (-0.015em a -0.025em); corpo fica no espaçamento natural.",
+        "section": "typography"
+      },
+      {
+        "name": "The Two Heights Rule",
+        "body": "Há repouso e flutuante, nada além. Seções de telas internas não têm sombra; são separadas por fio.",
+        "section": "elevation"
+      }
+    ],
+    "dos": [
+      "**Do** reservar o Violeta de Ação para ação primária, seleção, objetivo atual e foco (The One Violet Rule).",
+      "**Do** organizar telas internas em seções com fio superior de 1px e listas divididas.",
+      "**Do** subir um degrau de superfície por estado: repouso, hover em surface-2, ativo em surface-3.",
+      "**Do** acompanhar toda cor de estado com ícone Lucide e rótulo em texto.",
+      "**Do** usar ícones Lucide com traço 1.75 em 16–18px.",
+      "**Do** desenhar cada tela nos dois temas e conferir contraste AA em ambos.",
+      "**Do** manter fontes, ícones e imagens locais; nada de CDN.",
+      "**Do** levar o contorno de foco ao contêiner quando o campo vive dentro de um cartão (composer)."
+    ],
+    "donts": [
+      "**Don't** montar telas internas como grade de cartões com borda e sombra; cartão é para instrumento e objeto flutuante.",
+      "**Don't** colocar rótulos-sobretítulo (eyebrows/kickers) acima de títulos.",
+      "**Don't** pintar marca, ícones de seção ou callouts informativos de violeta.",
+      "**Don't** usar sombra fora dos dois níveis (repouso e flutuante), nem sombra com deslocamento duro.",
+      "**Don't** usar JetBrains Mono como voz de título ou de interface.",
+      "**Don't** usar a cor como único sinal de estado."
+    ]
+  }
+}
