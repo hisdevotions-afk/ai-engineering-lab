@@ -9,7 +9,7 @@ import { cid, type Evaluation } from '@/engine/types';
 import { useLearner } from '@/store/learner';
 import { LabHost } from './LabHost';
 import { btn, btnGhost, Callout, Card, Feedback, Md } from './parts';
-import { Question, type Submission } from './Question';
+import { AnsweredChoice, Question, type Submission } from './Question';
 import { useEvaluate } from './useEval';
 
 export function LessonPage() {
@@ -161,14 +161,21 @@ export function LessonPage() {
         )}
         {step.kind === 'check' && (
           <>
-            <p className="text-sm font-medium text-accent-text">
-              Verificação: você só avança depois de passar
-            </p>
             {state.passed && feedback ? (
-              <>
-                <p className="text-lg font-medium">{step.item.prompt}</p>
-                <Feedback e={feedback} />
-              </>
+              step.item.kind === 'choice' ? (
+                <AnsweredChoice
+                  item={step.item}
+                  chosenText={state.checks.at(-1)?.answer}
+                  kind="Verificação"
+                >
+                  <Feedback e={feedback} />
+                </AnsweredChoice>
+              ) : (
+                <>
+                  <p className="text-lg font-medium">{step.item.prompt}</p>
+                  <Feedback e={feedback} />
+                </>
+              )
             ) : (
               <>
                 {feedback && <Feedback e={feedback} />}
@@ -179,6 +186,7 @@ export function LessonPage() {
                   onSubmit={onCheck}
                   busy={busy}
                   submitLabel="Verificar"
+                  kind="Verificação"
                 />
               </>
             )}
