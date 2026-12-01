@@ -152,22 +152,13 @@ export function Layout() {
         </div>
       )}
 
-      {pathname === '/' ? (
-        // a tela inicial é um palco de largura total
-        <main id="conteudo" className="min-w-0">
+      <main id="conteudo" className="min-w-0 px-4 py-6 md:px-10 md:py-10">
+        <div className="mx-auto max-w-4xl">
           <ErrorBoundary key={pathname}>
             <Outlet />
           </ErrorBoundary>
-        </main>
-      ) : (
-        <main id="conteudo" className="min-w-0 px-4 py-6 md:px-10 md:py-10">
-          <div className="mx-auto max-w-4xl">
-            <ErrorBoundary key={pathname}>
-              <Outlet />
-            </ErrorBoundary>
-          </div>
-        </main>
-      )}
+        </div>
+      </main>
     </div>
   );
 }
