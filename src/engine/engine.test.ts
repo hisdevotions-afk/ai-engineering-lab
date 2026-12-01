@@ -195,6 +195,21 @@ describe('teach', () => {
     });
     expect(gapSuspected(s)).toBe(true);
   });
+  it('falha logo após um lab aprovado não manda refazer o lab', () => {
+    const labStep = {
+      kind: 'lab' as const,
+      task: { labId: 'chunking' as const, instruction: 'x', check: () => ({ ok: true }) },
+    };
+    const check = c.lesson.find((x) => x.kind === 'check')!;
+    const lesson = [c.lesson[0]!, labStep, check];
+    const c2 = { ...c, lesson };
+    let s = startLesson(c2);
+    s = step(c2, step(c2, s, { type: 'predict', answer: 'x' }), { type: 'continue' });
+    s = step(c2, step(c2, s, { type: 'lab', ok: true }), { type: 'continue' });
+    s = step(c2, s, { type: 'check', answer: 'b', evaluation: { ...ok, score: 0 }, passed: false });
+    expect(s.index).toBe(2); // continua no check
+    expect(s.failures).toBe(1);
+  });
   it('lição precisa começar com predict', () => {
     expect(() => startLesson({ ...c, lesson: c.lesson.slice(1) })).toThrow();
   });
@@ -273,6 +288,10 @@ describe('evaluate', () => {
     const item = cur.byId.get(cid('a'))!.diagnostic[0]!;
     if (item.kind !== 'choice') throw new Error();
     expect(evaluateChoice(item, 'b').misconception).toBe('erro comum');
+    // o aluno lê uma frase, não a etiqueta interna
+    expect(evaluateChoice(item, 'b').feedback).toBe(
+      'Essa escolha parte de uma ideia comum, mas errada: “erro comum”.',
+    );
     expect(evaluateChoice(item, 'a').score).toBe(1);
   });
   it('palavra-chave só vale no início de uma palavra ("norma" não casa "anormal")', () => {

@@ -53,6 +53,8 @@ describe('learner store', () => {
     expect(st.mastery[id]!.nextReview).toBeGreaterThan(Date.now());
     expect(st.mastery[id]!.nextReview - Date.now()).toBeLessThanOrEqual(86_400_000);
     expect(st.graph.nodes.some((n) => n.kind === 'claim' && n.conceptId === id)).toBe(true);
+    // a previsão ('palpite') pode estar errada: não vira afirmação do aluno
+    expect(st.graph.nodes.some((n) => n.label.includes('palpite'))).toBe(false);
     expect(st.completed).toContain(id);
   });
   it('duas falhas no check revelam lacuna e recalculam o plano', () => {

@@ -1,5 +1,6 @@
 import { Fragment, useEffect, useRef, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
+import { CodeBlock } from '@/ui/CodeBlock';
 import { CircleCheck, Info, TriangleAlert } from 'lucide-react';
 import type { Evaluation } from '@/engine/types';
 
@@ -85,7 +86,25 @@ function inline(text: string): ReactNode[] {
   });
 }
 
+/** Markdown mínimo + blocos de código cercados (```lang ... ```), que podem ter linhas em branco. */
 export function Md({ text }: { text: string }) {
+  const parts = text.trim().split(/```(\w*)\n([\s\S]*?)```/g);
+  const out: ReactNode[] = [];
+  for (let i = 0; i < parts.length; i += 3) {
+    if (parts[i]!.trim()) out.push(<MdText key={i} text={parts[i]!} />);
+    if (i + 2 < parts.length)
+      out.push(
+        <CodeBlock
+          key={`c${i}`}
+          code={parts[i + 2]!.replace(/\n$/, '')}
+          language={parts[i + 1] || 'text'}
+        />,
+      );
+  }
+  return <div className="space-y-3 leading-relaxed">{out}</div>;
+}
+
+function MdText({ text }: { text: string }) {
   const blocks = text.trim().split(/\n{2,}/);
   return (
     <div className="space-y-3 leading-relaxed">

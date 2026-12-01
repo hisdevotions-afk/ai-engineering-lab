@@ -168,14 +168,17 @@ export function LessonPage() {
                 <Feedback e={feedback} />
               </>
             ) : (
-              <Question
-                key={`${step.item.id}-${state.failures}`}
-                item={step.item}
-                withConfidence={false}
-                onSubmit={onCheck}
-                busy={busy}
-                submitLabel="Verificar"
-              />
+              <>
+                {feedback && <Feedback e={feedback} />}
+                <Question
+                  key={`${step.item.id}-${state.failures}`}
+                  item={step.item}
+                  withConfidence={false}
+                  onSubmit={onCheck}
+                  busy={busy}
+                  submitLabel="Verificar"
+                />
+              </>
             )}
           </>
         )}

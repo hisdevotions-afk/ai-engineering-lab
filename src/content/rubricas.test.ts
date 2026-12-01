@@ -110,6 +110,30 @@ const AMOSTRAS: [string, 'OK' | 'NO', string][] = [
   ],
   ['rag-d4', 'NO', 'Porque usa uma busca e uma base de dados.'],
   [
+    'rag-c-naosei',
+    'OK',
+    'Sem essa saída, quando a busca não traz a resposta, o modelo inventa algo de memória em vez de admitir que o contexto recuperado não cobre a pergunta.',
+  ],
+  [
+    'rag-c-naosei',
+    'OK',
+    'Para ele não alucinar: se os documentos recuperados não têm a informação, é melhor avisar do que chutar.',
+  ],
+  ['rag-c-naosei', 'NO', 'Para a resposta ficar mais educada e curta.'],
+  ['rag-c-naosei', 'NO', 'Porque assim o modelo nunca erra.'],
+  [
+    'rag-p5',
+    'OK',
+    'Dividir os PDFs e gerar os embeddings é indexação: deve rodar uma vez, ou quando os documentos mudarem. Fazer isso a cada pergunta é lento e caro; na consulta basta o embedding da pergunta.',
+  ],
+  [
+    'rag-p5',
+    'OK',
+    'Os vetores dos documentos deveriam ser calculados antes e guardados no banco; recalcular tudo por pergunta desperdiça tempo e custo.',
+  ],
+  ['rag-p5', 'NO', 'O problema é que ele usa PDF; deveria usar texto puro.'],
+  ['rag-p5', 'NO', 'Está certo, sempre é bom ter os dados atualizados.'],
+  [
     'rr-d4',
     'OK',
     'O reranker é mais caro e lento, então só roda nos poucos candidatos que a primeira busca trouxe.',

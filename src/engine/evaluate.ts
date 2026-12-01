@@ -83,7 +83,9 @@ export function evaluateChoice(
     missed: ok ? [] : ['Alternativa correta'],
     feedback: ok
       ? (item.explanation ?? 'Correto.')
-      : (opt?.misconception ?? item.explanation ?? 'Não é essa. Releia o enunciado com calma.'),
+      : opt?.misconception
+        ? `Essa escolha parte de uma ideia comum, mas errada: “${opt.misconception}”.`
+        : 'Não é essa. Releia o enunciado com calma.',
     misconception: ok ? undefined : opt?.misconception,
     source: 'rubric',
   };

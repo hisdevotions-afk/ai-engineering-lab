@@ -109,22 +109,26 @@ export function PracticePage() {
         <p className="text-sm font-medium text-accent-text">Contexto: {practice.context}</p>
         {practice.item.kind === 'lab' ? (
           <LabHost
+            practice
             key={practice.id}
             task={practice.item.task}
             onOk={() => {
               setLabDone(true);
               setLastCorrect(true);
               setLastConfidence(4);
-              setLastClaim(
-                `Resolvi no lab: ${practice.item.kind === 'lab' ? practice.item.task.instruction : ''}`,
-              );
-              setLastReasoning('Tarefa de laboratório cumprida.');
+              setLastClaim(practice.item.kind === 'lab' ? practice.item.task.insight : undefined);
+              setLastReasoning('Demonstrado no laboratório.');
             }}
           />
         ) : answered && feedback ? (
           <>
             <p className="text-lg font-medium">{practice.item.prompt}</p>
             <Feedback e={feedback} />
+            {practice.item.kind === 'choice' &&
+              practice.item.explanation &&
+              !isPassing(feedback) && (
+                <Callout title="Por quê">{practice.item.explanation}</Callout>
+              )}
           </>
         ) : (
           <Question

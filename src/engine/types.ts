@@ -44,6 +44,8 @@ export interface LabTask {
   initialState?: unknown;
   /** Recebe o estado exposto pelo lab via onStateChange. */
   check: (state: unknown) => { ok: boolean; hint?: string };
+  /** O que cumprir a tarefa demonstra; vira afirmação no grafo do aluno. Sem isto, nada é gravado. */
+  insight?: string;
 }
 
 export type LessonStep =

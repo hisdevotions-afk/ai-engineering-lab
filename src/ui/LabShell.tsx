@@ -1,6 +1,9 @@
-import type { ReactNode } from 'react';
+import { createContext, useContext, type ReactNode } from 'react';
 import { Callout } from './Callout';
 import { Card } from './Card';
+
+/** 'practice' esconde a apresentação do lab, que entregaria o conceito do problema. */
+export const LabModeContext = createContext<'lesson' | 'practice' | 'free'>('free');
 
 export interface LabShellProps {
   intro: ReactNode;
@@ -22,13 +25,16 @@ export function LabShell({
   reading,
   footer,
 }: LabShellProps) {
+  const mode = useContext(LabModeContext);
   return (
     <div className="flex flex-col gap-4">
-      <Callout kind="concept" title="Ideia do lab">
-        {intro}
-      </Callout>
+      {mode !== 'practice' && (
+        <Callout kind="concept" title="Ideia do lab">
+          {intro}
+        </Callout>
+      )}
       {taskInstruction && (
-        <Callout kind="tip" title="Sua tarefa">
+        <Callout kind="tip" title={mode === 'practice' ? 'Desafio' : 'Sua tarefa'}>
           {taskInstruction}
         </Callout>
       )}
