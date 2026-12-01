@@ -86,6 +86,10 @@ export function ConfigPage() {
             A chave fica apenas no <code>localStorage</code> deste navegador. Ela é enviada somente
             ao provedor escolhido, direto do seu navegador, e nunca a nenhum outro servidor.
           </p>
+          <p className="mt-1 text-sm text-fg-muted">
+            Risco: qualquer script malicioso rodando nesta página (XSS) conseguiria ler a chave. Use
+            uma chave própria para este projeto, com limite de gasto, e nunca a de produção.
+          </p>
         </div>
         <div className="flex flex-wrap gap-3">
           <button className={btn} onClick={run} disabled={!active || busy}>

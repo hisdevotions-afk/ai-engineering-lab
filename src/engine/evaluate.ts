@@ -67,6 +67,7 @@ export function evaluateRubric(answer: string, rubric: Rubric): Evaluation {
     feedback,
     misconception: mis?.feedback,
     source: 'rubric',
+    approximate: true,
   };
 }
 
@@ -121,7 +122,8 @@ export async function evaluateFree(
       feedback?: unknown;
       misconception?: unknown;
     };
-    if (!Array.isArray(json.met) || typeof json.feedback !== 'string') return base;
+    if (!Array.isArray(json.met) || typeof json.feedback !== 'string')
+      return { ...base, judgeFailed: true };
     const ids = new Set(json.met.filter((x): x is string => typeof x === 'string'));
     const total = rubric.criteria.reduce((s, c) => s + c.weight, 0);
     const got = rubric.criteria.filter((c) => ids.has(c.id)).reduce((s, c) => s + c.weight, 0);
@@ -142,6 +144,6 @@ export async function evaluateFree(
       source: 'llm',
     };
   } catch {
-    return base;
+    return { ...base, judgeFailed: true };
   }
 }
