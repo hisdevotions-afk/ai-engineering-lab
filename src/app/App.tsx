@@ -5,7 +5,6 @@ import { LessonPage } from '@/features/learn/LessonPage';
 import { MeasurePage } from '@/features/learn/MeasurePage';
 import { PlanPage } from '@/features/learn/PlanPage';
 import { PracticePage } from '@/features/learn/PracticePage';
-import { LabPage, LabsPage } from '@/features/labs/LabPages';
 import { ConfigPage } from '@/llm/ConfigPage';
 import { Layout } from './Layout';
 import { Stub } from './Stub';
@@ -33,8 +32,6 @@ export function App() {
               </Suspense>
             }
           />
-          <Route path="labs" element={<LabsPage />} />
-          <Route path="labs/:labId" element={<LabPage />} />
           <Route path="config" element={<ConfigPage />} />
           <Route path="*" element={<Stub title="Página não encontrada" />} />
         </Route>
