@@ -6,7 +6,7 @@ import { cid, type Evaluation } from '@/engine/types';
 import { useLearner } from '@/store/learner';
 import { LabHost } from './LabHost';
 import { btn, btnGhost, Callout, Card, Feedback, plural } from './parts';
-import { Question, type Submission } from './Question';
+import { AnsweredChoice, Question, type Submission } from './Question';
 import { useEvaluate } from './useEval';
 
 export function PracticePage() {
@@ -120,6 +120,13 @@ export function PracticePage() {
               setLastReasoning('Demonstrado no laboratório.');
             }}
           />
+        ) : answered && feedback && practice.item.kind === 'choice' ? (
+          <AnsweredChoice item={practice.item} chosenText={lastClaim} kind="Problema">
+            <Feedback e={feedback} />
+            {practice.item.explanation && !isPassing(feedback) && (
+              <Callout title="Por quê">{practice.item.explanation}</Callout>
+            )}
+          </AnsweredChoice>
         ) : answered && feedback ? (
           <>
             <p className="text-lg font-medium">{practice.item.prompt}</p>
@@ -138,6 +145,7 @@ export function PracticePage() {
             onSubmit={submit}
             busy={busy}
             submitLabel="Responder"
+            kind="Problema"
           />
         )}
         {(answered || labDone) && (
