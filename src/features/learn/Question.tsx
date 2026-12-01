@@ -1,5 +1,5 @@
 import { useId, useMemo, useState } from 'react';
-import { Check, ChevronDown, X } from 'lucide-react';
+import { Check, ChevronRight, X } from 'lucide-react';
 import type { DiagnosticItem } from '@/engine/types';
 import { btn, btnGhost } from './parts';
 import { CONFIDENCE_LABELS, shuffled } from './util';
@@ -146,11 +146,11 @@ export function Question({
         <details className="group">
           <summary className="flex w-fit cursor-pointer list-none items-center gap-1.5 border-l-2 border-border-strong pl-3 font-mono text-[11px] tracking-wider text-fg-muted uppercase hover:text-fg">
             Seu raciocínio <span className="normal-case tracking-normal">(opcional)</span>
-            <ChevronDown
+            <ChevronRight
               aria-hidden
               size={14}
               strokeWidth={1.75}
-              className="transition-transform group-open:rotate-180"
+              className="transition-transform duration-150 group-open:rotate-90"
             />
           </summary>
           <label htmlFor={`${uid}-just`} className="sr-only">
