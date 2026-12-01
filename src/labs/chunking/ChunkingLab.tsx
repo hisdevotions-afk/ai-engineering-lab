@@ -43,6 +43,7 @@ export function ChunkingLab({ task, onStateChange }: LabProps) {
       chunks: ev.chunks.length,
       retrievedChunkContains: ev.contains,
       questionId,
+      hits: compare.find((c) => c.s === strategy)!.hits,
     },
     onStateChange,
   );

@@ -70,9 +70,15 @@ export function step(concept: Concept, s: LessonState, e: LessonEvent): LessonSt
       if (cur.kind !== 'check' || s.passed) return s;
       const checks = [...s.checks, { index: s.index, answer: e.answer, evaluation: e.evaluation }];
       if (e.passed) return { ...s, passed: true, checks };
-      // falhou: volta ao último explain antes deste check; não avança
+      // falhou: volta ao último explain antes deste check, mas nunca para trás de um check ou lab
+      // já aprovado (refazer o que passou é atrito, não aprendizado). Sem explain no caminho, fica aqui.
       let back = s.index - 1;
-      while (back > 0 && concept.lesson[back]?.kind !== 'explain') back--;
+      while (back > 0 && concept.lesson[back]?.kind !== 'explain') {
+        const k = concept.lesson[back]?.kind;
+        if (k === 'check' || k === 'lab')
+          return { ...s, passed: false, failures: s.failures + 1, checks };
+        back--;
+      }
       return {
         ...s,
         index: Math.max(back, 0),

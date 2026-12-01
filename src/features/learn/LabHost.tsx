@@ -1,11 +1,21 @@
 import { useEffect, useRef, useState } from 'react';
 import type { LabTask } from '@/engine/types';
 import { LABS } from '@/labs/registry';
+import { LabModeContext } from '@/ui/LabShell';
 import { Callout } from './parts';
 
 /** Renderiza o lab do registry e verifica a tarefa sobre o estado que ele expõe. */
-export function LabHost({ task, onOk }: { task: LabTask; onOk: () => void }) {
-  const { Component, title } = LABS[task.labId];
+export function LabHost({
+  task,
+  onOk,
+  practice = false,
+}: {
+  task: LabTask;
+  onOk: () => void;
+  /** na prática, o lab não se apresenta: reconhecer o conceito faz parte do exercício */
+  practice?: boolean;
+}) {
+  const { Component } = LABS[task.labId];
   const [result, setResult] = useState<{ ok: boolean; hint?: string }>({ ok: false });
   const done = useRef(false);
   const onOkRef = useRef(onOk);
@@ -29,10 +39,11 @@ export function LabHost({ task, onOk }: { task: LabTask; onOk: () => void }) {
 
   return (
     <div className="space-y-3">
-      <Callout title={`Laboratório: ${title}`}>{task.instruction}</Callout>
-      <div data-testid="lab-host">
-        <Component task={task} onStateChange={handle} />
-      </div>
+      <LabModeContext.Provider value={practice ? 'practice' : 'lesson'}>
+        <div data-testid="lab-host">
+          <Component task={task} onStateChange={handle} />
+        </div>
+      </LabModeContext.Provider>
       {result.ok ? (
         <Callout tone="ok" title="Tarefa cumprida!">
           O lab está no estado esperado.

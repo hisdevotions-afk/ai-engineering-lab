@@ -1,16 +1,32 @@
 import { choice, concept, free, labTask, practiceChoice, practiceLab } from '../helpers';
 
+// Lab de objetivo: achar um IVF que devolve exatamente os mesmos vizinhos da busca exata
+// gastando no máximo 1/3 das comparações. O padrão (6 clusters, visita 1) acerta com 21: é preciso
+// entender como nlist e nprobe trocam recall por custo.
+const MAX_COMP = 20;
 const task = labTask(
   'vector-search',
-  'No lab, mude a busca para IVF com k = 3 e compare o número de comparações com o modo brute-force.',
+  `Busca por “Como preparar uma massa de bolo?”. No modo aproximado (IVF), encontre os mesmos 3 vizinhos da busca exata (recall 100%) fazendo no máximo ${MAX_COMP} comparações, um terço da base.`,
   (s) => {
-    const results = Array.isArray(s.results) ? s.results : [];
-    if (s.mode !== 'ivf') return { ok: false, hint: 'Troque o modo para IVF (aproximado).' };
-    if (s.k !== 3) return { ok: false, hint: 'Ajuste k para 3.' };
-    return results.length === 3
-      ? { ok: true }
-      : { ok: false, hint: 'Execute a busca para ver os 3 vizinhos.' };
+    if (s.mode !== 'ivf')
+      return { ok: false, hint: 'Troque o algoritmo para o modo aproximado (IVF).' };
+    if (s.k !== 3) return { ok: false, hint: 'Mantenha k = 3.' };
+    const recall = typeof s.recallVsExact === 'number' ? s.recallVsExact : 0;
+    const comps = typeof s.comparisons === 'number' ? s.comparisons : Infinity;
+    if (recall < 1)
+      return {
+        ok: false,
+        hint: `Recall de ${Math.round(recall * 100)}%: algum vizinho verdadeiro ficou num cluster que não foi visitado. Visitar mais clusters ajuda, mas custa comparações.`,
+      };
+    if (comps > MAX_COMP)
+      return {
+        ok: false,
+        hint: `Recall 100%, mas com ${comps} comparações. Mude quantos clusters a base tem: clusters maiores ou menores mudam o custo de cada visita.`,
+      };
+    return { ok: true };
   },
+  { query: 'Como preparar uma massa de bolo?', k: 3, mode: 'brute' },
+  'No IVF, o número de clusters (nlist) e de clusters visitados (nprobe) decidem a troca: menos comparações arriscam perder vizinhos; dá para achar um ponto com recall total e bem menos custo.',
 );
 
 export const buscaVetorial = concept({
@@ -133,14 +149,22 @@ export const buscaVetorial = concept({
       'bv-p1',
       labTask(
         'vector-search',
-        'No lab, use a métrica de cosseno com k = 5 no modo brute-force e observe o número de comparações.',
+        'Uma busca por “Quem fez o gol decisivo no jogo?” precisa trazer os mesmos 5 resultados da busca exata, gastando menos comparações que ela.',
         (s) => {
-          if (s.mode !== 'brute') return { ok: false, hint: 'Use o modo brute-force.' };
-          if (s.k !== 5) return { ok: false, hint: 'Ajuste k para 5.' };
-          return s.metric === 'cosine'
+          if (s.k !== 5) return { ok: false, hint: 'São 5 resultados.' };
+          if (s.mode !== 'ivf')
+            return { ok: false, hint: 'A busca exata compara com todos. Existe outro jeito?' };
+          if (s.recallVsExact !== 1)
+            return { ok: false, hint: 'Ainda falta algum dos 5 vizinhos verdadeiros.' };
+          return typeof s.comparisons === 'number' && s.comparisons < 60
             ? { ok: true }
-            : { ok: false, hint: 'Selecione a métrica cosseno.' };
+            : {
+                ok: false,
+                hint: 'Visitando todos os clusters, você voltou ao custo da busca exata.',
+              };
         },
+        { query: 'Quem fez o gol decisivo no jogo?', k: 5, mode: 'brute' },
+        'Com k maior, a busca aproximada precisa visitar mais da base para não perder vizinhos: recall e custo andam juntos.',
       ),
       'Busca em catálogo de produtos',
       false,

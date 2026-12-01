@@ -48,8 +48,9 @@ export function labTask(
   instruction: string,
   check: (s: Record<string, unknown>) => { ok: boolean; hint?: string },
   initialState?: unknown,
+  insight?: string,
 ): LabTask {
-  return { labId, instruction, initialState, check: (state) => check(obj(state)) };
+  return { labId, instruction, initialState, insight, check: (state) => check(obj(state)) };
 }
 
 export const practiceChoice = (

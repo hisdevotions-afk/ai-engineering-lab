@@ -318,16 +318,6 @@ export const useLearner = create<LearnerState>()(
                   now,
                 });
               }
-              for (const p of next.predictions) {
-                graph = addClaim(graph, curriculum, {
-                  conceptId: id,
-                  label: `Minha previsão: ${excerpt(p.answer, 120)}`,
-                  reasoning: 'Previsão feita antes da explicação.',
-                  kind: 'contrasts',
-                  sessionId: s.sessionId,
-                  now,
-                });
-              }
               out.mastery = mastery;
               out.graph = graph;
               out.completed = [...s.completed, id];

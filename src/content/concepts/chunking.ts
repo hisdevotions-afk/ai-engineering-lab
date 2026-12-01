@@ -11,6 +11,7 @@ const task = labTask(
           hint: 'Teste outra estratégia, outro tamanho ou um overlap maior até o trecho certo ser recuperado.',
         },
   { strategy: 'fixed', size: 120, overlap: 0, questionId: 'c2' },
+  'Quando o corte parte a frase da resposta, a busca traz só metade dela; mudar a estratégia, o tamanho ou o overlap mantém a frase inteira num chunk.',
 );
 
 export const chunking = concept({
@@ -143,14 +144,20 @@ export const chunking = concept({
       'ch-p1',
       labTask(
         'chunking',
-        'No lab, escolha a estratégia recursiva e veja quantos chunks ela gera.',
+        'O índice do manual precisa responder às 4 perguntas de teste com chunks curtos, de no máximo 150 caracteres, para caber muitos no prompt.',
         (s) => {
-          if (s.strategy !== 'recursive')
-            return { ok: false, hint: 'Selecione a estratégia recursiva.' };
-          return typeof s.chunks === 'number' && s.chunks > 0
+          if (typeof s.size === 'number' && s.size > 150)
+            return { ok: false, hint: 'Os chunks passam de 150 caracteres.' };
+          const hits = typeof s.hits === 'number' ? s.hits : 0;
+          return hits === 4
             ? { ok: true }
-            : { ok: false, hint: 'Aplique o chunking para gerar chunks.' };
+            : {
+                ok: false,
+                hint: `Responde ${hits} de 4. Com chunks curtos, o corte cai no meio das frases: o que evita perder a frase inteira?`,
+              };
         },
+        { strategy: 'fixed', size: 120, overlap: 0 },
+        'Chunks curtos cortam frases ao meio; cortar respeitando sentenças ou repetir um pedaço do chunk anterior (overlap) mantém a frase inteira em algum chunk.',
       ),
       'Manual de produto',
       false,

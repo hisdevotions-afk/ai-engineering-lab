@@ -13,6 +13,8 @@ export interface ChunkingState {
   retrievedChunkContains: boolean;
   /** id da pergunta de teste ('c1'…'c4') */
   questionId: string;
+  /** quantas das 4 perguntas de teste esta configuração responde com o trecho certo */
+  hits: number;
 }
 export interface ChunkingInitial {
   strategy?: ChunkStrategy;

@@ -12,6 +12,8 @@ const task = labTask(
           hint: 'Digite uma frase para o lab calcular o embedding e listar os vizinhos.',
         };
   },
+  undefined,
+  'Cada frase vira um vetor, e os vizinhos mais próximos no espaço são os textos mais parecidos com ela.',
 );
 
 export const embeddings = concept({
