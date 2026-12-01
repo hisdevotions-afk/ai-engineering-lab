@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { NavLink, Outlet, useLocation } from 'react-router-dom';
 import {
-  FlaskConical,
+  Dumbbell,
   GraduationCap,
   Home,
   Menu,
@@ -20,9 +20,9 @@ import { ErrorBoundary } from './ErrorBoundary';
 
 const links: [string, string, LucideIcon][] = [
   ['/', 'Início', Home],
-  ['/aprender/medir', 'Aprender', GraduationCap],
+  ['/aprender/plano', 'Ensinar', GraduationCap],
+  ['/aprender/praticar', 'Praticar', Dumbbell],
   ['/meu-grafo', 'Meu grafo', Network],
-  ['/labs', 'Labs', FlaskConical],
 ];
 
 const item = ({ isActive }: { isActive: boolean }) =>
@@ -152,13 +152,22 @@ export function Layout() {
         </div>
       )}
 
-      <main id="conteudo" className="min-w-0 px-4 py-6 md:px-10 md:py-10">
-        <div className="mx-auto max-w-4xl">
+      {pathname === '/' ? (
+        // a tela inicial é um palco de largura total
+        <main id="conteudo" className="min-w-0">
           <ErrorBoundary key={pathname}>
             <Outlet />
           </ErrorBoundary>
-        </div>
-      </main>
+        </main>
+      ) : (
+        <main id="conteudo" className="min-w-0 px-4 py-6 md:px-10 md:py-10">
+          <div className="mx-auto max-w-4xl">
+            <ErrorBoundary key={pathname}>
+              <Outlet />
+            </ErrorBoundary>
+          </div>
+        </main>
+      )}
     </div>
   );
 }

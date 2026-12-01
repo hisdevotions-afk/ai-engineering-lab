@@ -9,7 +9,10 @@ import { tokenize } from '@/labs/core/text';
 import { PRESETS } from '@/llm/adapter';
 import { useLearner } from '@/store/learner';
 import { useSettings } from '@/store/settings';
-import { ConceptMap } from './ConceptMap';
+import maoHumano from './home/mao-humano.webp';
+import maoMaquina from './home/mao-maquina.webp';
+import { VoxelSpark } from './home/VoxelSpark';
+import './home/home.css';
 
 // ponytail: radical = 5 primeiras letras ("agentes"→"agent", "avaliar"/"avaliação"→"avali");
 // troque por um stemmer de verdade ou embeddings se o currículo crescer
@@ -62,31 +65,36 @@ export function HomePage() {
   };
 
   return (
-    <div className="flex min-h-[calc(100dvh-8rem)] flex-col justify-center md:min-h-[calc(100dvh-5rem)]">
+    <div className="home-stage relative flex min-h-[calc(100dvh-3.5rem)] flex-col overflow-x-clip md:min-h-dvh">
       <h1 className="sr-only">AI Engineering Lab</h1>
 
-      <div className="mx-auto w-full max-w-xl text-fg-muted">
-        <ConceptMap mastered={mastered} goal={goal} onPick={start} />
+      <div className="relative z-10 mx-auto w-full max-w-4xl px-5 pt-12 text-center md:pt-20">
+        <h2 className="text-[clamp(1.9rem,3.4vw,3rem)] leading-[1.1] font-light tracking-[-0.035em] text-balance">
+          <span>Do que você já entende</span> <span className="text-(--dim)">ao que você quer</span>{' '}
+          <span className="text-(--dim)">entender,</span> <span>um passo de cada vez</span>
+        </h2>
+        <p className="mx-auto mt-4 max-w-[62ch] font-mono text-[13px] leading-relaxed text-(--dim)">
+          um tutor mede o seu ponto de partida, monta o caminho até o objetivo e ensina um
+          raciocínio por vez
+        </p>
       </div>
 
-      <div className="mx-auto w-full max-w-[720px]">
-        <h2 className="text-center text-[28px] leading-tight font-semibold tracking-tight md:text-[32px]">
-          O que vamos aprender hoje?
-        </h2>
-        <p className="mx-auto mt-2 max-w-[52ch] text-center text-fg-muted">
-          Eu meço o que você já sabe e monto a trilha só com as lacunas. Tudo no seu navegador, sem
-          custo.
-        </p>
+      <div className="hands" aria-hidden>
+        <img src={maoMaquina} alt="" className="hand hand-left" width={990} height={360} />
+        <VoxelSpark />
+        <img src={maoHumano} alt="" className="hand hand-right" width={642} height={318} />
+      </div>
 
+      <div className="relative z-10 mx-auto w-full max-w-[720px] px-4 pb-10">
         <form
           onSubmit={(e) => {
             e.preventDefault();
             submit();
           }}
-          className="mt-7 rounded-xl border border-border bg-surface p-3 shadow-pop transition-[border-color,box-shadow] duration-200 focus-within:border-border-strong has-[textarea:focus-visible]:outline-2 has-[textarea:focus-visible]:outline-offset-2 has-[textarea:focus-visible]:outline-accent"
+          className="rounded-xl border border-white/12 bg-white/[0.04] p-3 shadow-[0_12px_40px_rgb(0_0_0/0.5)] backdrop-blur-md transition-[border-color] duration-200 focus-within:border-white/25 has-[textarea:focus-visible]:outline-2 has-[textarea:focus-visible]:outline-offset-2 has-[textarea:focus-visible]:outline-[#a99cff]"
         >
           <label htmlFor="pedido" className="sr-only">
-            O que você quer aprender?
+            O que você quer entender?
           </label>
           <textarea
             id="pedido"
@@ -103,14 +111,14 @@ export function HomePage() {
                 submit();
               }
             }}
-            placeholder="Ex.: como dividir documentos para um RAG"
-            className="block max-h-48 min-h-14 w-full resize-none bg-transparent px-2 py-1.5 text-[16px] text-fg outline-none placeholder:text-fg-muted focus-visible:outline-none"
+            placeholder="O que você quer entender? Ex.: como um RAG acha a resposta certa"
+            className="block max-h-48 min-h-14 w-full resize-none bg-transparent px-2 py-1.5 text-[16px] text-(--ink) caret-[#a99cff] outline-none placeholder:text-(--dim) focus-visible:outline-none"
           />
           <div className="mt-2 flex items-center gap-2">
             <div
               role="radiogroup"
               aria-label="Modo"
-              className="flex rounded-full bg-surface-2 p-0.5"
+              className="flex rounded-full bg-white/[0.06] p-0.5"
             >
               {MODES.map(([m, label, Icon]) => (
                 <button
@@ -121,8 +129,8 @@ export function HomePage() {
                   onClick={() => setMode(m)}
                   className={`flex items-center gap-1.5 rounded-full px-3 py-1 text-sm transition-colors ${
                     mode === m
-                      ? 'bg-surface font-medium text-fg shadow-card'
-                      : 'text-fg-muted hover:text-fg'
+                      ? 'bg-white/[0.12] font-medium text-(--ink)'
+                      : 'text-(--dim) hover:text-(--ink)'
                   }`}
                 >
                   <Icon aria-hidden size={14} strokeWidth={1.75} />
@@ -132,16 +140,16 @@ export function HomePage() {
             </div>
             <Link
               to="/config"
-              className="ml-auto hidden items-center gap-1.5 rounded-full px-2.5 py-1 text-sm text-fg-muted hover:bg-surface-2 hover:text-fg sm:flex"
+              className="ml-auto hidden items-center gap-1.5 rounded-full px-2.5 py-1 text-sm text-(--dim) hover:bg-white/[0.06] hover:text-(--ink) sm:flex"
             >
               {llmLabel}
-              <ChevronDown aria-hidden size={14} />
+              <ChevronDown aria-hidden size={14} strokeWidth={1.75} />
               <span className="sr-only">(trocar modelo)</span>
             </Link>
             <button
               type="submit"
               disabled={!text.trim()}
-              className="ml-auto grid size-9 shrink-0 place-items-center rounded-full bg-accent text-accent-fg transition-[background-color,opacity] hover:bg-accent-hover disabled:bg-surface-3 disabled:text-fg-muted sm:ml-0"
+              className="ml-auto grid size-9 shrink-0 place-items-center rounded-full bg-white text-black transition-opacity hover:bg-white/90 disabled:opacity-30 sm:ml-0"
             >
               <ArrowUp aria-hidden size={18} strokeWidth={1.75} />
               <span className="sr-only">Começar</span>
@@ -152,11 +160,11 @@ export function HomePage() {
         <div aria-live="polite" className="mt-3 min-h-6 text-center text-sm">
           {options && (
             <div className="flex flex-wrap items-center justify-center gap-2">
-              <span className="text-fg-muted">Você quis dizer:</span>
+              <span className="text-(--dim)">Você quis dizer:</span>
               {options.map((id) => (
                 <button
                   key={id}
-                  className={`${chip} border-accent/40 text-fg`}
+                  className={`${chip} border-white/30 text-(--ink)`}
                   onClick={() => start(id)}
                 >
                   {curriculum.byId.get(id)!.title}
@@ -165,7 +173,7 @@ export function HomePage() {
             </div>
           )}
           {notFound && (
-            <p className="text-fg-muted">
+            <p className="text-(--dim)">
               Esse tema ainda não está no currículo. Escolha um dos temas abaixo.
             </p>
           )}
@@ -173,12 +181,12 @@ export function HomePage() {
 
         <ul
           aria-label="Sugestões"
-          className="-mx-4 mt-2 flex gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none] md:mx-0 md:flex-wrap md:justify-center md:overflow-visible md:px-0"
+          className="-mx-4 mt-1 flex gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none] md:mx-0 md:flex-wrap md:justify-center md:overflow-visible md:px-0"
         >
           {CONCEPTS.map((c) => (
             <li key={c.id}>
               <button
-                className={`${chip} ${goal === c.id ? 'border-accent/60 text-fg' : ''}`}
+                className={`${chip} ${goal === c.id ? 'border-[#a99cff]/60 text-(--ink)' : ''}`}
                 title={c.summary}
                 onClick={() => start(c.id)}
               >
@@ -186,7 +194,7 @@ export function HomePage() {
                 {c.title}
                 {mastered.has(c.id) && (
                   <>
-                    <Check aria-hidden size={14} className="text-ok" />
+                    <Check aria-hidden size={14} strokeWidth={1.75} className="text-[#4ade80]" />
                     <span className="sr-only">(dominado)</span>
                   </>
                 )}
@@ -194,12 +202,6 @@ export function HomePage() {
             </li>
           ))}
         </ul>
-        <p className="mt-6 text-center text-sm text-fg-muted">
-          Prefere explorar sozinho?{' '}
-          <Link to="/labs" className="text-accent-text underline-offset-4 hover:underline">
-            Abra os laboratórios
-          </Link>
-        </p>
       </div>
     </div>
   );
@@ -211,7 +213,7 @@ const MODES: [Mode, string, LucideIcon][] = [
 ];
 
 const chip =
-  'inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border border-border bg-surface px-3 py-1.5 text-sm text-fg-muted transition-colors hover:border-border-strong hover:bg-surface-2 hover:text-fg';
+  'inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border border-white/12 bg-white/[0.03] px-3 py-1.5 text-sm text-(--dim) transition-colors hover:border-white/25 hover:text-(--ink)';
 
 function useLlmLabel() {
   const llm = useSettings((s) => s.llm);
