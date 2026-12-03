@@ -3,51 +3,29 @@ import { choice, concept, free, practiceChoice, practiceFree } from '../helpers'
 const rubricDef = {
   criteria: [
     {
-      id: 'pedaco',
-      description: 'diz que token é um pedaço de texto (palavra, parte de palavra ou símbolo)',
+      id: 'tokenizador',
+      description: 'diz que cada modelo tem seu próprio tokenizador/vocabulário',
       keywords: [
-        [
-          'pedac',
-          'parte',
-          'fragmento',
-          'subpalavra',
-          'peca',
-          'trecho',
-          'unidade',
-          'segmento',
-          'silaba',
-          'simbolo',
-          'bloco',
-          'porcao',
-          'sequencia',
-        ],
+        ['tokenizador', 'tokenizer', 'vocabulario', 'bpe', 'encoding'],
+        ['proprio', 'cada', 'diferent', 'distint', 'treinad', 'varia', 'outro'],
       ],
       weight: 1,
     },
     {
-      id: 'nao-palavra',
-      description: 'explica que não é o mesmo que palavra',
+      id: 'consequencia',
+      description: 'liga isso a custo, orçamento ou limite e a contar com o tokenizador certo',
       keywords: [
-        [
-          'nao',
-          'nem ',
-          'diferente',
-          'menor',
-          'dividid',
-          'quebr',
-          'parte',
-          'varios',
-          'varias',
-          'pode ser',
-        ],
+        ['custo', 'limite', 'janela', 'orcamento', 'dinheiro', 'preco', 'cobranc', 'gast'],
+        ['contar', 'medir', 'estimar', 'estimativa', 'margem', 'oficial', 'biblioteca', 'api'],
       ],
       weight: 1,
     },
   ],
   misconceptions: [
     {
-      pattern: ['token', 'sempre uma palavra'],
-      feedback: 'Nem sempre: palavras longas ou raras são quebradas em vários tokens.',
+      pattern: ['todos', 'mesmo tokenizador'],
+      feedback:
+        'Cada família de modelos treina o seu vocabulário. A mesma frase vira contagens diferentes em modelos diferentes.',
     },
   ],
 };
@@ -56,47 +34,50 @@ export const tokensEContexto = concept({
   id: 'tokens-e-contexto',
   title: 'Tokens e janela de contexto',
   summary:
-    'Modelos leem e escrevem tokens, não palavras. A janela de contexto limita quantos tokens cabem de uma vez.',
+    'Tokenização por subpalavras (BPE), contagem por modelo, orçamento de entrada e saída e como o histórico reenviado faz o custo crescer.',
   diagnostic: [
     choice(
       'tok-d1',
-      'Em um modelo de linguagem, o que é um token?',
+      'Seu app em português estima o custo de entrada com “caracteres ÷ 4” e a fatura real vem uns 30% acima. A causa mais provável é…',
       [
-        ['Sempre uma palavra inteira', 'token = palavra'],
-        'Um pedaço de texto: pode ser uma palavra, parte de palavra ou pontuação',
-        ['Um caractere, exatamente', 'token = caractere'],
-        'Uma instrução enviada ao modelo',
+        ['O provedor aplica uma sobretaxa por idioma', 'sobretaxa por idioma'],
+        'O tokenizador foi treinado com corpus majoritariamente inglês e fragmenta português em mais tokens; “÷ 4” é uma regra do inglês',
+        ['“÷ 4” vale para qualquer idioma; o erro está na API', 'regra universal de 4 caracteres'],
+        ['O tokenizador conta palavras, e português tem palavras mais longas', 'token = palavra'],
       ],
       1,
-      'Tokens são pedaços de texto definidos por um tokenizador. Palavras comuns costumam ser 1 token; palavras longas ou raras viram vários.',
+      'O vocabulário BPE reflete o corpus de treino. Em inglês dá cerca de 4 caracteres por token; em português costuma ser perto de 3, então a mesma contagem de caracteres vira mais tokens e mais custo.',
     ),
     choice(
       'tok-d2',
-      'A janela de contexto de um modelo é de 8.000 tokens. O que conta nesse limite?',
+      'A janela é de 128 mil tokens. Você envia 120 mil de entrada e configura max_tokens = 16 mil. O que esperar?',
       [
-        ['Só a pergunta do usuário', 'contexto = só a entrada'],
-        ['Só a resposta gerada', 'contexto = só a saída'],
-        'Entrada (instruções, histórico, documentos) e saída gerada, somadas',
-        ['Só o histórico da conversa', 'contexto = histórico'],
+        ['Funciona: só a entrada conta para a janela', 'janela só vale para a entrada'],
+        ['Funciona: a saída tem uma janela separada', 'saída tem janela própria'],
+        'Na maioria das APIs, é recusado ou a saída é limitada: entrada mais saída reservada precisam caber (136 mil > 128 mil)',
+        [
+          'O modelo descarta sozinho o início do prompt para caber',
+          'truncamento automático do prompt',
+        ],
       ],
       2,
-      'A janela cobre tudo que o modelo vê e escreve na mesma chamada: prompt, histórico, documentos e a resposta.',
+      'Entrada e saída dividem a mesma janela, e o max_tokens é uma reserva para a saída. 120 mil + 16 mil passa de 128 mil.',
     ),
     choice(
       'tok-d3',
-      'O mesmo texto em português costuma gerar, comparado ao inglês, em geral…',
+      'Um modelo com raciocínio estendido devolve a resposta cortada, mas o texto visível tem só 300 tokens e o max_tokens era 2.000. Qual é a explicação mais plausível?',
       [
-        'mais tokens, porque os tokenizadores são treinados com mais inglês',
-        ['menos tokens, porque português é mais compacto', 'português usa menos tokens'],
-        ['exatamente o mesmo número de tokens', 'tokens independem do idioma'],
-        'zero diferença de custo, só de qualidade',
+        'Os tokens de raciocínio contam como saída e consumiram o orçamento antes da resposta terminar',
+        ['O texto visível foi truncado por segurança', 'corte por filtro de segurança'],
+        ['Os tokens de raciocínio ficam numa janela separada e gratuita', 'raciocínio não conta'],
+        ['O tokenizador dobra a contagem de saída para idiomas latinos', 'saída dobra no idioma'],
       ],
       0,
-      'Tokenizadores treinados majoritariamente em inglês dividem texto em português em mais pedaços, o que aumenta custo e consumo de contexto.',
+      'O raciocínio é gerado como token de saída. Ele conta no max_tokens e na fatura, e pode esgotar o orçamento antes do fim da resposta.',
     ),
     free(
       'tok-d4',
-      'Explique com suas palavras o que é um token e se ele é igual a uma palavra.',
+      'Explique por que o mesmo texto vira quantidades diferentes de tokens em modelos diferentes e qual a consequência prática para custo ou limite de contexto.',
       rubricDef,
     ),
   ],
@@ -104,42 +85,82 @@ export const tokensEContexto = concept({
     {
       kind: 'predict',
       prompt:
-        'Quantos tokens você acha que a palavra “desconstitucionalização” ocupa: 1, 3 ou 8? Escolha antes de ler.',
+        'Você chama uma API com janela de 8.000 tokens, entrada de 7.800 e max_tokens = 1.000. Antes de ler: o que você espera que aconteça?',
       options: [
-        { id: 'a', text: '1 token' },
-        { id: 'b', text: 'cerca de 3 a 6 tokens' },
-        { id: 'c', text: 'cerca de 20 tokens' },
+        { id: 'a', text: 'Roda normal e a resposta sai com até 1.000 tokens' },
+        { id: 'b', text: 'A API recusa ou limita a saída, porque 7.800 + 1.000 passa de 8.000' },
+        { id: 'c', text: 'A janela se expande para acomodar a reserva' },
       ],
       reveal:
-        'Palavras longas e raras são partidas em pedaços menores. Costuma dar algo entre 3 e 6 tokens, dependendo do tokenizador.',
+        'O orçamento é entrada mais saída reservada, e 8.800 não cabe em 8.000. Dependendo da API, a chamada é recusada ou a saída é reduzida. Esta lição monta, passo a passo, o raciocínio que leva a esse orçamento.',
     },
     {
       kind: 'explain',
       markdown:
-        'Um **tokenizador** quebra o texto em **tokens**: pedaços que aparecem muito nos dados de treino. “casa” pode ser 1 token; “desconstitucionalização” vira vários.\n\nO modelo só enxerga números (ids de tokens). Por isso custo, velocidade e limites são medidos em tokens, não em palavras. Regra de bolso: 1 token ≈ 3 a 4 caracteres em inglês; em português costuma ser um pouco menos.',
+        'O modelo nunca vê letras nem palavras: vê **ids de tokens**. O tokenizador (em geral **BPE**) parte de bytes ou caracteres e funde, repetidamente, os pares mais frequentes do corpus de treino até chegar a um **vocabulário fixo** de dezenas de milhares de entradas. Depois do treino, esse vocabulário não muda.\n\nO efeito prático é que “casa” cabe em 1 token, enquanto números longos, código, URLs e palavras raras viram vários. Tarefas que dependem de letras, como contar caracteres ou inverter uma palavra, ficam difíceis porque a unidade que o modelo enxerga é a subpalavra.',
       altMarkdown:
-        'Pense em peças de Lego: o tokenizador tem um conjunto fixo de peças. Palavras comuns são uma peça só; palavras raras precisam ser montadas com várias peças pequenas. O modelo trabalha contando e combinando peças, nunca letras ou palavras soltas.',
-    },
-    {
-      kind: 'explain',
-      markdown:
-        'A **janela de contexto** é o máximo de tokens que o modelo processa de uma vez: **instruções + histórico + documentos + a resposta que ele vai gerar**. Passou do limite, algo precisa ser cortado ou resumido. Isso motiva o RAG: em vez de colar tudo, buscamos só os trechos relevantes.',
-      altMarkdown:
-        'Pense na janela como uma **mesa de trabalho**: instruções, histórico, documentos e a resposta que o modelo vai escrever precisam caber todos nela ao mesmo tempo. Se a mesa já está cheia com a sua entrada, não sobra espaço para a resposta. Por isso, em vez de empilhar documentos inteiros, o RAG traz só os trechos relevantes.',
+        'Pense no vocabulário como um conjunto fixo de peças. Sequências muito frequentes no treino viram uma peça só; sequências raras são montadas com várias peças pequenas. O modelo opera sobre as peças, nunca sobre as letras dentro de cada uma. Por isso “quantos r tem em strawberry” é uma pergunta sobre algo que ele não enxerga diretamente.',
     },
     {
       kind: 'check',
       item: choice(
         'tok-c1',
-        'Seu prompt tem 7.500 tokens e a janela é de 8.000. Você pede uma resposta longa. O que pode acontecer?',
+        'Um modelo resume bem um artigo de 3 mil palavras, mas erra ao contar quantos “r” há em “strawberry”. Qual é a melhor explicação?',
         [
-          'Nada, o limite só vale para a entrada',
-          'A resposta será cortada ou a chamada falhará, pois entrada e saída dividem a janela',
-          ['O modelo aumenta a janela automaticamente', 'janela é elástica'],
-          'O modelo ignora o início do prompt sem avisar, sempre',
+          ['Ele tem poucos parâmetros para tarefas simples', 'erro por falta de capacidade'],
+          'Ele opera sobre subpalavras, não sobre letras; a contagem de letras exige olhar dentro do token',
+          ['Ele só foi treinado em inglês e “strawberry” é rara', 'palavra rara demais'],
+          ['Contar é aritmética, e modelos de linguagem não fazem aritmética', 'LLM não faz conta'],
         ],
         1,
-        'Entrada e saída dividem a mesma janela. Com 500 tokens de folga, a resposta fica truncada ou a API recusa.',
+        'A unidade de entrada é o token. Resumir usa significado, que está nos tokens. Contar letras depende de uma estrutura que o tokenizador escondeu.',
+      ),
+    },
+    {
+      kind: 'explain',
+      markdown:
+        'Como o vocabulário vem do corpus de treino, **cada família de modelos tem o seu**. A mesma frase gera contagens diferentes entre provedores, e o idioma pesa: em inglês dá cerca de 4 caracteres por token, em português perto de 3, em código e em idiomas pouco representados costuma ser pior.\n\nPor isso a contagem para custo e limite deve usar o **contador do provedor** (ou uma biblioteca equivalente ao modelo exato) e, quando só há estimativa, uma **margem de segurança**. “Caracteres ÷ 4” é uma regra do inglês, não uma constante.',
+      altMarkdown:
+        'Dois tokenizadores são como dois dicionários de abreviações montados por equipes diferentes: as abreviações mais úteis para uma equipe não são as mesmas da outra. Medir o texto com o dicionário errado dá um número que parece razoável e erra o orçamento. Meça sempre com o dicionário do modelo que vai ler o texto.',
+    },
+    {
+      kind: 'check',
+      item: choice(
+        'tok-c2',
+        'Um documento em português tem 30.000 caracteres (≈ 3 caracteres por token). A janela é de 8.000 tokens; você precisa reservar 2.000 para a resposta e 500 para as instruções. Cabe?',
+        [
+          ['Cabe: 30.000 ÷ 4 = 7.500 tokens', 'aplicou a regra do inglês'],
+          ['Cabe, porque a resposta não conta na janela', 'saída fora da janela'],
+          'Não cabe: o documento tem ≈ 10.000 tokens e só restam 5.500 disponíveis',
+          ['Cabe se eu enviar o texto em maiúsculas', 'caixa muda a contagem'],
+        ],
+        2,
+        '30.000 ÷ 3 = 10.000 tokens. A janela de 8.000 menos 2.000 de saída e 500 de instruções deixa 5.500 para o documento, então é preciso dividir ou buscar trechos.',
+      ),
+    },
+    {
+      kind: 'explain',
+      markdown:
+        'A **janela de contexto** é o teto de tokens por chamada e cobre tudo: instruções, histórico, documentos, ferramentas, **raciocínio** e a **saída**. Reservar saída com `max_tokens` é parte do orçamento.\n\nE o custo não é só o teto. Uma API sem estado exige que você **reenvie o histórico inteiro a cada turno**, e todos esses tokens de entrada são cobrados de novo. Se cada turno acrescenta *k* tokens, o total de entrada em *N* turnos é *k·N(N+1)/2*: cresce de forma **quadrática** com a conversa, e a saída costuma custar mais por token que a entrada.',
+      altMarkdown:
+        'Imagine reler o livro inteiro desde a primeira página toda vez que quiser escrever uma nova linha. A linha nova é barata; a releitura é o que pesa, e cresce a cada linha. O histórico reenviado a cada turno é essa releitura: o último turno custa muito mais do que o primeiro, e a conta total cresce com o quadrado do número de turnos.',
+    },
+    {
+      kind: 'check',
+      item: choice(
+        'tok-c3',
+        'Um chatbot reenvia o histórico completo a cada turno e cada turno acrescenta 500 tokens. Em 20 turnos, quantos tokens de entrada são cobrados no total?',
+        [
+          ['≈ 10.000: 20 turnos × 500 tokens', 'custo linear no número de turnos'],
+          ['≈ 500: só o turno atual é cobrado', 'só o último turno conta'],
+          '≈ 105.000: 500 × (1 + 2 + … + 20), pois cada turno reenvia tudo o que veio antes',
+          [
+            '≈ 20.000: 500 de entrada mais 500 de saída por turno',
+            'soma simples de entrada e saída',
+          ],
+        ],
+        2,
+        'Turno n envia 500·n tokens. A soma de 1 a 20 é 210, e 500 × 210 = 105.000. O custo cresce com N², por isso resumir ou truncar o histórico e usar cache de prefixo importa.',
       ),
     },
   ],
@@ -147,15 +168,15 @@ export const tokensEContexto = concept({
     practiceChoice(
       choice(
         'tok-p1',
-        'Contexto: orçamento de API. Uma chatbot de suporte envia 2.000 tokens de histórico a cada mensagem e cobra por token. O que mais reduz o custo sem trocar de modelo?',
+        'Contexto: chatbot de suporte em português, com instruções fixas de 6 mil tokens e histórico que cresce a cada turno. A conta está alta. Qual combinação ataca a causa?',
         [
-          'Pedir ao modelo para “falar menos”, só isso',
-          'Resumir ou truncar o histórico antes de enviar',
-          ['Colocar o texto todo em maiúsculas', 'caixa muda o custo'],
-          ['Usar palavras mais curtas, pois custo é por palavra', 'custo por palavra'],
+          ['Pedir ao modelo para “falar menos” e manter o resto', 'só reduzir a saída resolve'],
+          'Resumir ou truncar o histórico antigo e deixar as instruções fixas como prefixo estável para aproveitar cache',
+          ['Escrever o prompt em maiúsculas para ocupar menos tokens', 'caixa muda o custo'],
+          ['Trocar para palavras mais curtas, já que o custo é por palavra', 'custo por palavra'],
         ],
         1,
-        'O custo cresce com os tokens enviados. Resumir o histórico reduz diretamente a entrada de cada chamada.',
+        'O custo vem da entrada reenviada: encolher o histórico reduz o que cresce, e um prefixo estável permite que o provedor reaproveite o processamento.',
       ),
       'Custo de uma API de chat',
       false,
@@ -163,33 +184,41 @@ export const tokensEContexto = concept({
     practiceFree(
       free(
         'tok-p2',
-        'Contexto: documentos jurídicos. Um contrato tem 120 mil tokens e o modelo aceita 32 mil. Explique por que não dá para colar o contrato inteiro e o que fazer.',
+        'Contexto: contratos. Um contrato tem 120 mil tokens, o modelo aceita 32 mil e você quer uma resposta de até 4 mil. Explique por que colar o contrato inteiro não funciona e como você montaria as chamadas.',
         {
           criteria: [
             {
               id: 'limite',
-              description: 'reconhece que o texto excede a janela de contexto',
+              description: 'reconhece que o contrato estoura o limite da janela',
+              keywords: [['janela', 'limite', 'cabe', 'excede', 'estoura', 'ultrapassa', 'maior']],
+              weight: 1,
+            },
+            {
+              id: 'saida',
+              description: 'considera que entrada e saída dividem o orçamento da janela',
               keywords: [
-                ['janela', 'limite', 'cabe', 'excede', 'estoura', 'ultrapassa', 'maior que'],
+                ['saida', 'resposta', 'gerad', 'geracao', 'max_tokens'],
+                ['reserv', 'sobra', 'divid', 'compart', 'soma', 'orcamento', 'entrada'],
               ],
               weight: 1,
             },
             {
               id: 'solucao',
-              description: 'propõe dividir, resumir ou buscar só trechos relevantes',
+              description: 'propõe dividir, resumir ou recuperar só os trechos relevantes',
               keywords: [
                 [
                   'dividir',
-                  'divida',
+                  'divido',
                   'resumir',
                   'resumo',
                   'trechos',
                   'partes',
-                  'buscar',
-                  'recuper',
                   'chunk',
                   'rag',
+                  'recuper',
                   'passagens',
+                  'buscar',
+                  'map-reduce',
                 ],
               ],
               weight: 1,
