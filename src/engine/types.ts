@@ -70,6 +70,24 @@ export interface PracticeItem {
   item: DiagnosticItem | { id: string; kind: 'lab'; task: LabTask };
 }
 
+/** Procedência de um conceito gerado por LLM (modo aberto). Conceitos do núcleo não têm origem. */
+export interface Origin {
+  kind: 'open';
+  topic: string;
+  model: string;
+  generatedAt: number;
+  /** Resultado da auditoria automática: `clean` sem ressalvas, `flagged` com ressalvas, `skipped` se falhou. */
+  audit: { status: 'clean' | 'flagged' | 'skipped'; notes: AuditNote[] };
+  /** Afirmações de que o próprio modelo não tinha certeza. */
+  uncertain: string[];
+}
+
+export interface AuditNote {
+  where: string;
+  severity: 'warn' | 'error';
+  text: string;
+}
+
 export interface Concept {
   id: ConceptId;
   title: string;
@@ -79,6 +97,7 @@ export interface Concept {
   lesson: LessonStep[];
   practice: PracticeItem[];
   labId?: LabId;
+  origin?: Origin;
 }
 
 export interface Evaluation {

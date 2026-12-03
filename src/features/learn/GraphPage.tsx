@@ -2,7 +2,7 @@ import '@xyflow/react/dist/style.css';
 import { Background, Controls, MarkerType, ReactFlow, type Edge, type Node } from '@xyflow/react';
 import { useMemo } from 'react';
 import { Link } from 'react-router-dom';
-import { curriculum } from '@/content';
+import { useCurriculum } from '@/content/registry';
 import { isMastered } from '@/engine/mastery';
 import { useLearner } from '@/store/learner';
 import { btn, Card } from './parts';
@@ -11,6 +11,7 @@ const COL = 290;
 const fmt = (t: number) => new Date(t).toLocaleDateString('pt-BR');
 
 export function GraphPage() {
+  const curriculum = useCurriculum();
   const { graph, mastery, goal } = useLearner();
   const claims = graph.nodes.filter((n) => n.kind === 'claim');
 
@@ -98,7 +99,7 @@ export function GraphPage() {
           : { stroke: 'var(--color-ok)', strokeDasharray: '4 3' },
     }));
     return { nodes: out, edges: e };
-  }, [graph, mastery, goal]);
+  }, [graph, mastery, goal, curriculum]);
 
   const reviews = Object.values(mastery).filter((m) => m.attempts > 0);
   if (graph.nodes.length === 0)

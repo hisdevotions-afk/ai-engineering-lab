@@ -1,8 +1,7 @@
 import '@xyflow/react/dist/style.css';
 import { Background, MarkerType, ReactFlow, type Edge } from '@xyflow/react';
 import { useMemo, useState, type ReactNode } from 'react';
-import { complete, isConfigured } from '@/llm/adapter';
-import { useSettings } from '@/store/settings';
+import { useEngine } from '@/llm/useEngine';
 import { Badge, Button, Callout, CodeBlock, Segmented, Select, Slider, TextField } from '@/ui';
 import { LabShell } from '@/ui/LabShell';
 import type { ChunkStrategy } from '../core/chunkers';
@@ -39,7 +38,7 @@ export function RagBuilderLab({ task, onStateChange }: LabProps) {
   const [llmAnswer, setLlmAnswer] = useState<{ key: string; text: string } | null>(null);
   const [llmBusy, setLlmBusy] = useState(false);
   const [llmError, setLlmError] = useState('');
-  const llm = useSettings((s) => s.llm);
+  const { completer } = useEngine();
 
   const cfg: RagConfig = useMemo(
     () => ({ ...DEFAULT_RAG, chunker, chunkSize, retriever, reranker, topK }),
@@ -167,7 +166,7 @@ export function RagBuilderLab({ task, onStateChange }: LabProps) {
     setLlmBusy(true);
     setLlmError('');
     try {
-      setLlmAnswer({ key, text: await complete(llm, trace.prompt) });
+      setLlmAnswer({ key, text: await completer!(trace.prompt) });
     } catch (e) {
       setLlmError((e as Error).message || 'Falha ao chamar o LLM.');
     } finally {
@@ -357,17 +356,12 @@ export function RagBuilderLab({ task, onStateChange }: LabProps) {
           <h3 className="mt-3 font-semibold">Detalhe: {current.title}</h3>
           <div className="mt-1">{detail[current.id]}</div>
           <div className="mt-3 flex flex-wrap items-center gap-2">
-            <Button
-              variant="secondary"
-              size="sm"
-              disabled={!isConfigured(llm) || llmBusy}
-              onClick={askLlm}
-            >
+            <Button variant="secondary" size="sm" disabled={!completer || llmBusy} onClick={askLlm}>
               {llmBusy ? 'Consultando…' : 'Gerar com LLM'}
             </Button>
-            {!isConfigured(llm) && (
+            {!completer && (
               <span className="text-xs text-fg-muted">
-                Opcional: configure um LLM em “Config” para usar no lugar do gerador mock.
+                Opcional: escolha um modelo em “Configurações” para usar no lugar do gerador mock.
               </span>
             )}
           </div>
