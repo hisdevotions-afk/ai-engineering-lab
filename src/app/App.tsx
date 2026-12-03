@@ -7,7 +7,7 @@ import { PlanPage } from '@/features/learn/PlanPage';
 import { PracticePage } from '@/features/learn/PracticePage';
 import { ConfigPage } from '@/llm/ConfigPage';
 import { Layout } from './Layout';
-import { Stub } from './Stub';
+import { NotFound } from './NotFound';
 
 // xyflow é pesado: só carrega ao abrir o grafo
 const GraphPage = lazy(() =>
@@ -33,7 +33,7 @@ export function App() {
             }
           />
           <Route path="config" element={<ConfigPage />} />
-          <Route path="*" element={<Stub title="Página não encontrada" />} />
+          <Route path="*" element={<NotFound />} />
         </Route>
       </Routes>
     </BrowserRouter>

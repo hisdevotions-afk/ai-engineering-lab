@@ -2,7 +2,7 @@ import { Fragment, useEffect, useRef, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { CodeBlock } from '@/ui/CodeBlock';
 import { CircleCheck, Info, TriangleAlert } from 'lucide-react';
-import type { Evaluation } from '@/engine/types';
+import type { Concept, Evaluation } from '@/engine/types';
 
 const btnBase =
   'inline-flex min-h-10 items-center justify-center gap-2 rounded-md px-4 py-2 text-[15px] font-medium transition-[background-color,border-color,box-shadow] duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:cursor-not-allowed disabled:opacity-50';
@@ -157,5 +157,47 @@ export function NeedGoal() {
         Escolher objetivo
       </Link>
     </Card>
+  );
+}
+
+/** Selo e ressalvas de um conceito gerado por IA (modo aberto). Não renderiza nada para o núcleo. */
+export function OriginNotice({ concept }: { concept: Concept }) {
+  const o = concept.origin;
+  if (!o) return null;
+  const notes = o.audit.notes;
+  const flagged = o.audit.status !== 'clean';
+  return (
+    <Callout tone={flagged ? 'warn' : 'info'} title="Gerado por IA · não revisado por humanos">
+      <p>
+        Este conteúdo foi escrito por {o.model || 'um modelo'} a partir do tema “{o.topic}”.{' '}
+        {o.audit.status === 'clean' && 'A revisão automática não apontou problemas.'}
+        {o.audit.status === 'flagged' &&
+          'A revisão automática apontou ressalvas; confira com outra fonte.'}
+        {o.audit.status === 'skipped' && 'A revisão automática não rodou; confira com outra fonte.'}
+      </p>
+      {(notes.length > 0 || o.uncertain.length > 0) && (
+        <details className="mt-2">
+          <summary className="cursor-pointer underline">Ver ressalvas e incertezas</summary>
+          <ul className="mt-1 list-disc space-y-1 pl-5">
+            {notes.map((n, i) => (
+              <li key={`n${i}`}>
+                <span className="font-medium">
+                  {n.severity === 'error' ? 'Erro provável' : 'Atenção'}
+                </span>
+                {' · '}
+                {n.where}: {n.text}
+              </li>
+            ))}
+            {o.uncertain.map((u, i) => (
+              <li key={`u${i}`}>
+                <span className="font-medium">O modelo não tinha certeza</span>
+                {' · '}
+                {u}
+              </li>
+            ))}
+          </ul>
+        </details>
+      )}
+    </Callout>
   );
 }

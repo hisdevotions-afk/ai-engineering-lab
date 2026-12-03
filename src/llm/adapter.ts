@@ -122,7 +122,7 @@ export const JUDGE_TIMEOUT_MS = 20_000;
 export async function complete(
   config: LlmConfig,
   prompt: string,
-  opts: { signal?: AbortSignal; fetchImpl?: Fetch; system?: string } = {},
+  opts: { signal?: AbortSignal; fetchImpl?: Fetch; system?: string; maxTokens?: number } = {},
 ): Promise<string> {
   if (config.provider === 'none') throw new LlmError('Nenhum LLM configurado.');
   const f = opts.fetchImpl ?? fetch;
@@ -146,7 +146,7 @@ export async function complete(
         },
         body: JSON.stringify({
           model: config.model,
-          max_tokens: 600,
+          max_tokens: opts.maxTokens ?? 600,
           ...(opts.system ? { system: opts.system } : {}),
           messages: [{ role: 'user', content: prompt }],
         }),
@@ -169,6 +169,7 @@ export async function complete(
       body: JSON.stringify({
         model: config.model,
         temperature: 0,
+        ...(opts.maxTokens ? { max_tokens: opts.maxTokens } : {}),
         messages: [
           ...(opts.system ? [{ role: 'system', content: opts.system }] : []),
           { role: 'user', content: prompt },
@@ -185,6 +186,31 @@ export async function complete(
     return text;
   } catch (e) {
     return fail(e);
+  }
+}
+
+/** Catálogo de modelos de um servidor OpenAI-compatível (Ollama, LM Studio…). Falha vira lista vazia. */
+export async function listModels(
+  config: LlmConfig,
+  opts: { fetchImpl?: Fetch; signal?: AbortSignal } = {},
+): Promise<string[]> {
+  if (config.provider === 'none' || config.provider === 'anthropic' || !config.baseUrl.trim())
+    return [];
+  try {
+    const base = trimSlash(config.baseUrl);
+    assertSafeBaseUrl(base, config.apiKey.trim().length > 0);
+    const res = await (opts.fetchImpl ?? fetch)(`${base}/models`, {
+      signal: opts.signal ?? timeoutSignal(3_000),
+      headers: config.apiKey.trim() ? { authorization: `Bearer ${config.apiKey}` } : {},
+    });
+    if (!res.ok) return [];
+    const j = (await res.json()) as { data?: { id?: unknown }[] };
+    return (j.data ?? [])
+      .map((m) => m.id)
+      .filter((x): x is string => typeof x === 'string')
+      .slice(0, 60);
+  } catch {
+    return [];
   }
 }
 

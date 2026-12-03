@@ -21,7 +21,7 @@ Referências: inspirado na estrutura pedagógica do LearnHarness. Nenhum código
 
 ## Restrições
 
-- **Roda sem backend e sem chave de API.** `npm install && npm run dev` tem que entregar a experiência completa offline.
+- **O núcleo roda sem backend e sem chave de API.** `npm install && npm run dev` entrega a experiência completa offline para os conceitos verificados. O **modo aberto** (temas livres gerados por LLM) é a única exceção: exige o servidor local e um provedor configurado, e está especificado no ADR-002 (`docs/MODO-ABERTO.md`).
 - O LLM é **opcional** (BYO key): melhora a avaliação de respostas livres e o tutor conversacional. Sem chave, o projeto cai em avaliação por rubrica determinística.
 - Dados do aluno ficam só no navegador (localStorage). Não há telemetria.
 - Todo o texto visível está em PT-BR. O código (identificadores) fica em inglês.
