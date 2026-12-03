@@ -83,7 +83,7 @@ export function HomePage() {
             e.preventDefault();
             submit();
           }}
-          className="mt-7 rounded-xl border border-border bg-surface p-3 shadow-pop transition-[border-color,box-shadow] duration-200 focus-within:border-border-strong has-[textarea:focus-visible]:outline-2 has-[textarea:focus-visible]:outline-offset-2 has-[textarea:focus-visible]:outline-accent"
+          className="composer mt-7 rounded-xl border border-border bg-surface p-3 shadow-pop transition-[border-color,box-shadow] duration-200"
         >
           <label htmlFor="pedido" className="sr-only">
             O que você quer aprender?
@@ -104,7 +104,7 @@ export function HomePage() {
               }
             }}
             placeholder="Ex.: como dividir documentos para um RAG"
-            className="block max-h-48 min-h-14 w-full resize-none bg-transparent px-2 py-1.5 text-[16px] text-fg outline-none placeholder:text-fg-muted focus-visible:outline-none"
+            className="block max-h-48 min-h-14 w-full resize-none bg-transparent px-2 py-1.5 text-[16px] text-fg outline-none placeholder:text-fg-muted"
           />
           <div className="mt-2 flex items-center gap-2">
             <div
