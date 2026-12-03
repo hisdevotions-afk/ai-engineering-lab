@@ -122,6 +122,19 @@ a {
   border-radius: 6px;
 }
 
+/* Composer: o foco é do cartão inteiro, num único indicador neutro (borda mais forte + halo
+   suave). Sem anel violeta nem anel duplicado no textarea. Contraste da borda ≥ 3:1. */
+.composer:focus-within {
+  border-color: var(--color-fg-muted);
+  box-shadow:
+    var(--shadow-pop),
+    0 0 0 3px color-mix(in oklab, var(--color-fg) 9%, transparent);
+}
+.composer textarea:focus-visible {
+  outline: none;
+  border-radius: 0;
+}
+
 @keyframes scene-draw {
   from {
     stroke-dashoffset: 1;

@@ -40,7 +40,7 @@ export const ragBasico = concept({
   title: 'RAG básico',
   summary:
     'Recuperar trechos relevantes e colocá-los no prompt para o modelo responder com base neles.',
-  prerequisites: ['busca-vetorial', 'chunking'],
+  prerequisites: ['busca-vetorial', 'chunking', 'engenharia-de-contexto'],
   labId: 'rag-builder',
   diagnostic: [
     choice(

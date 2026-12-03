@@ -1,4 +1,12 @@
-import { choice, concept, free, labTask, practiceFree, practiceLab } from '../helpers';
+import {
+  choice,
+  concept,
+  free,
+  labTask,
+  practiceChoice,
+  practiceFree,
+  practiceLab,
+} from '../helpers';
 
 const task = labTask(
   'embeddings',
@@ -20,33 +28,36 @@ export const embeddings = concept({
   id: 'embeddings',
   title: 'Embeddings',
   summary:
-    'Um embedding é um vetor numérico que representa o significado de um texto: textos parecidos ficam próximos.',
+    'Vetores que representam significado: contrato do modelo (consulta, documento, limite de entrada), custo de armazenamento e quantização, e onde falham (termos exatos).',
   prerequisites: ['tokens-e-contexto'],
   labId: 'embeddings',
   diagnostic: [
     choice(
       'emb-d1',
-      'O que é um embedding de texto?',
+      'O modelo de embeddings foi treinado com pares (consulta, passagem) e a documentação manda usar os prefixos “query: ” e “passage: ”. Você indexou sem prefixo, e o recall caiu. Qual é a explicação mais plausível?',
       [
-        'Uma lista de números (vetor) que representa o significado do texto',
-        ['Uma versão comprimida do arquivo, como um .zip', 'embedding = compressão'],
-        ['Um resumo do texto escrito pelo modelo', 'embedding = resumo'],
-        ['A contagem de palavras do texto', 'embedding = contagem'],
+        ['Os prefixos só servem para cobrar por token', 'prefixo é detalhe comercial'],
+        'O prefixo faz parte do contrato de treino: o modelo aprendeu a tratar consulta e passagem de forma assimétrica, e o uso fora do formato desloca os vetores',
+        [
+          'O modelo ignora qualquer texto antes da frase, então não pode ser isso',
+          'prefixos são ignorados',
+        ],
+        ['Consulta e documento sempre são embutidos do mesmo jeito', 'embedding é simétrico'],
       ],
-      0,
-      'Embedding é um vetor de números (centenas ou milhares de dimensões) gerado por um modelo, de modo que textos com sentido parecido tenham vetores próximos.',
+      1,
+      'Muitos modelos de recuperação são treinados com instruções ou prefixos distintos para consulta e documento. Usar o formato do treino é parte de usar o modelo corretamente.',
     ),
     choice(
       'emb-d2',
-      '“carro” e “automóvel” compartilham pouquíssimas letras. Com bons embeddings, os vetores deles ficam…',
+      'Você vai indexar 50 milhões de chunks com um modelo de 3.072 dimensões em float32. Qual é a ordem de grandeza só dos vetores e o que reduz?',
       [
-        'distantes, pois as palavras são diferentes',
-        'próximos, pois o significado é parecido',
-        ['idênticos', 'sinônimos têm vetores idênticos'],
-        ['impossíveis de comparar', 'só dá para comparar palavras iguais'],
+        ['≈ 150 GB, pois cada número ocupa 1 byte', 'float32 ocupa 1 byte'],
+        '≈ 600 GB (50 M × 3.072 × 4 bytes); reduzem menos dimensões, quantização (int8 ou binária) e índices em disco',
+        ['Poucos GB: o custo está no texto original, não nos vetores', 'o custo é do texto'],
+        ['Depende só do número de documentos, não da dimensão', 'dimensão não pesa'],
       ],
       1,
-      'O embedding captura significado, não ortografia. Sinônimos ficam próximos, mas raramente idênticos.',
+      '50 milhões × 3.072 × 4 bytes ≈ 614 GB. A dimensão e a precisão numérica multiplicam o custo, por isso truncar dimensões (modelos Matryoshka), quantizar e usar disco entram no projeto.',
     ),
     choice(
       'emb-d3',
@@ -62,42 +73,35 @@ export const embeddings = concept({
     ),
     free(
       'emb-d4',
-      'Explique por que busca por embeddings acha textos relacionados mesmo quando as palavras são diferentes.',
+      'Por que a busca por embeddings pode falhar em códigos de produto, siglas e identificadores exatos, e o que você faria a respeito?',
       {
         criteria: [
           {
-            id: 'vetor',
-            description: 'menciona que textos viram vetores/números',
-            keywords: [['vetor', 'vetores', 'numeros', 'coordenadas']],
-            weight: 1,
-          },
-          {
-            id: 'sentido',
-            description: 'liga proximidade ao significado/sentido',
+            id: 'semantico',
+            description: 'explica que o vetor representa significado aproximado, não o termo exato',
             keywords: [
-              [
-                'significado',
-                'sentido',
-                'semant',
-                'parecid',
-                'signific',
-                'mesma ideia',
-                'mesmo assunto',
-              ],
+              ['significado', 'sentido', 'semant', 'aproxim', 'parecid'],
+              ['exat', 'literal', 'lexical', 'sigla', 'codigo', 'identificador', 'sku'],
             ],
             weight: 1,
           },
-        ],
-        misconceptions: [
           {
-            pattern: ['mesmas palavras'],
-            feedback:
-              'Essa é a ideia da busca por palavras-chave. Embeddings comparam significado, não palavras idênticas.',
-          },
-          {
-            pattern: ['comprim'],
-            feedback:
-              'Embedding não é compressão do texto: é um vetor que representa o significado, e não dá para reconstruir o texto a partir dele.',
+            id: 'hibrida',
+            description: 'propõe combinar com busca lexical (BM25) ou híbrida',
+            keywords: [
+              [
+                'bm25',
+                'lexical',
+                'palavras-chave',
+                'palavra chave',
+                'palavras chave',
+                'hibrid',
+                'keyword',
+                'full-text',
+                'texto completo',
+              ],
+            ],
+            weight: 1,
           },
         ],
       },
@@ -107,36 +111,80 @@ export const embeddings = concept({
     {
       kind: 'predict',
       prompt:
-        'Se você desenhasse as frases “Como redefinir minha senha?” e “Esqueci a senha de acesso” num mapa 2D de embeddings, onde elas ficariam?',
+        'Um modelo de embeddings de 1.536 dimensões, em float32, para 10 milhões de chunks: quanta memória ocupam só os vetores?',
       options: [
-        { id: 'a', text: 'Bem longe, pois usam palavras diferentes' },
-        { id: 'b', text: 'Próximas, pois pedem a mesma coisa' },
-        { id: 'c', text: 'No mesmo ponto exato' },
+        { id: 'a', text: 'Cerca de 600 MB' },
+        { id: 'b', text: 'Cerca de 6 GB' },
+        { id: 'c', text: 'Cerca de 60 GB' },
       ],
       reveal:
-        'Ficam próximas: o modelo aprendeu que as duas expressam o mesmo pedido. Exatamente no mesmo ponto é improvável.',
+        'Cerca de 60 GB: 10 milhões × 1.536 × 4 bytes ≈ 61 GB. Antes de reduzir esse número, a lição monta o que um embedding é de fato e quais regras o modelo impõe.',
     },
     {
       kind: 'explain',
       markdown:
-        'Um **modelo de embeddings** transforma um texto em um **vetor** (por exemplo, 384 ou 1536 números). Ele foi treinado para que textos com **significado parecido** gerem vetores **próximos** no espaço.\n\nÉ isso que permite buscar por sentido: “redefinir senha” e “esqueci minha senha” ficam vizinhas, mesmo sem palavras em comum.',
+        'Um **modelo de embeddings** mapeia um texto a um **vetor** de dimensão fixa, treinado (em geral por aprendizado contrastivo) para que textos que se respondem ou significam o mesmo fiquem **próximos**. A proximidade é uma propriedade **do modelo**: cada um define o seu espaço, e os números só têm sentido entre vetores do **mesmo modelo**.\n\nUsar o modelo é seguir o seu **contrato**: o mesmo modelo e o mesmo pré-processamento para indexar e consultar, os **prefixos ou instruções** que ele espera para consulta e documento, e o **limite de entrada** em tokens. Trocar de modelo exige **reindexar tudo**.',
       altMarkdown:
-        'Imagine um mapa de uma cidade onde cada frase recebe um endereço. Frases sobre o mesmo assunto moram no mesmo bairro. O embedding é o endereço; “estar perto” significa “falar de coisa parecida”. Cada modelo desenha o seu próprio mapa, por isso endereços de mapas diferentes não se misturam.',
+        'Cada modelo desenha o seu próprio mapa e dá um endereço a cada texto. Frases sobre o mesmo assunto moram no mesmo bairro, mas só dentro daquele mapa: o endereço do modelo A não existe no mapa do modelo B. E o mapa foi desenhado seguindo regras de treino (prefixos, tamanho máximo); ignorá-las desloca os endereços.',
     },
     { kind: 'lab', task },
     {
       kind: 'check',
       item: choice(
         'emb-c1',
-        'Você trocou o modelo de embeddings da sua aplicação por outro, mas manteve os vetores antigos no banco. O que acontece com a busca?',
+        'Você trocou o modelo de embeddings da sua aplicação por outro de mesma dimensão, mas manteve os vetores antigos no banco. O que acontece com a busca?',
         [
-          'Continua funcionando igual',
+          ['Continua funcionando igual, pois a dimensão é a mesma', 'mesma dimensão basta'],
           'Fica incorreta: é preciso recalcular todos os vetores com o novo modelo',
           ['Funciona só para consultas curtas', 'tamanho da consulta'],
           ['Melhora automaticamente', 'melhora sozinha'],
         ],
         1,
-        'Cada modelo tem seu espaço. Misturar vetores de modelos diferentes produz similaridades sem sentido; reindexe tudo.',
+        'Cada modelo tem seu espaço. Misturar vetores de modelos diferentes produz similaridades sem sentido, mesmo com a mesma dimensão; reindexe tudo.',
+      ),
+    },
+    {
+      kind: 'explain',
+      markdown:
+        'O **limite de entrada** do modelo de embeddings (por exemplo, 512 tokens) é rígido: muitas APIs **truncam em silêncio** o que passa disso, e o vetor passa a representar só o começo do texto. A parte cortada fica **invisível à busca**, sem erro nenhum.\n\nPor isso o tamanho do chunk é dimensionado pelo limite do modelo (ver **tokens**, com o contador certo), e não pelo que parece razoável em caracteres. O mesmo vale para consultas muito longas.',
+      altMarkdown:
+        'Imagine um formulário com um campo de 512 caracteres: o sistema aceita um texto de 900 e guarda só os primeiros 512 sem avisar. O embedding é esse campo. O que cair depois do limite nunca foi lido pelo modelo, então nenhuma consulta vai encontrá-lo por ali.',
+    },
+    {
+      kind: 'check',
+      item: choice(
+        'emb-c2',
+        'Seus chunks têm ≈ 900 tokens e o modelo de embeddings aceita 512. A API não devolve erro. Qual é o efeito mais provável?',
+        [
+          ['Nenhum: o modelo comprime o texto até caber', 'o modelo comprime'],
+          'Só os primeiros ≈ 512 tokens entram no vetor; o resto não é encontrável pela busca',
+          ['O vetor fica maior, com mais dimensões', 'a dimensão cresce'],
+          ['A busca falha com erro explícito', 'erro explícito'],
+        ],
+        1,
+        'O texto excedente é descartado antes de virar vetor. O erro é silencioso e aparece como respostas que “não acham” trechos que estão no índice.',
+      ),
+    },
+    {
+      kind: 'explain',
+      markdown:
+        'Vetores têm **custo físico**: memória ≈ *N × dimensões × bytes por número*. Há três alavancas: **menos dimensões** (modelos Matryoshka permitem truncar o vetor com pouca perda), **menos bytes por número** (quantização: int8 divide por 4, binária por 32) e **estrutura** (índices em disco, reordenação dos melhores candidatos com o vetor completo).\n\nE o embedding tem um **ponto cego**: representa significado aproximado, e termos exatos, como SKUs, siglas e números de processo, ficam mal representados. Nesses casos a recuperação vetorial se combina com busca lexical.',
+      altMarkdown:
+        'O custo é uma multiplicação, então cada fator pode ser atacado: encolher o vetor, usar números menores ou guardar o pesado em disco. Já o ponto cego vem do que o vetor guarda: o sentido geral. “ZX-4410B” tem pouco sentido geral e muita identidade exata, e a identidade exata é o que a busca lexical sabe achar.',
+    },
+    {
+      kind: 'check',
+      item: choice(
+        'emb-c3',
+        'Para 50 milhões de vetores, você quer cerca de 4× menos memória com perda pequena de qualidade, sem reduzir o número de documentos. Qual é a opção mais direta?',
+        [
+          'Quantização para int8: 1 byte por dimensão em vez de 4',
+          ['Trocar float32 por float64 para ganhar precisão', 'float64 economiza'],
+          ['Descartar metade dos documentos ao acaso', 'cortar dados'],
+          ['Normalizar os vetores, o que encolhe o armazenamento', 'normalizar reduz bytes'],
+        ],
+        0,
+        'int8 usa 1 byte por número contra 4 do float32. Normalizar muda a escala, não o tamanho, e float64 dobra o custo.',
       ),
     },
   ],
@@ -192,6 +240,25 @@ export const embeddings = concept({
         },
       ),
       'Busca em documentos jurídicos',
+      true,
+    ),
+    practiceChoice(
+      choice(
+        'emb-p3',
+        'Contexto: e-commerce. A consulta “ZX-4410B” (um SKU) devolve produtos parecidos, mas não o item exato, que está no catálogo. Qual é a correção mais adequada?',
+        [
+          [
+            'Aumentar a dimensão dos embeddings para capturar o código',
+            'dimensão resolve termo exato',
+          ],
+          'Combinar a busca vetorial com busca lexical (BM25) e unir os resultados',
+          ['Trocar a métrica para distância euclidiana', 'trocar a métrica resolve'],
+          ['Normalizar os vetores do catálogo', 'normalizar resolve'],
+        ],
+        1,
+        'O SKU é identidade exata, e embeddings representam sentido aproximado. A busca lexical acha o código; a vetorial cobre as consultas em linguagem natural.',
+      ),
+      'Catálogo com SKUs',
       true,
     ),
   ],

@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { curriculum } from '@/content';
+import { useCurriculum } from '@/content/registry';
 import { isPassing } from '@/engine/evaluate';
 import { isMastered } from '@/engine/mastery';
 import { RagScene } from './scenes/RagScene';
@@ -8,11 +8,12 @@ import { canContinue, currentStep, explainText, isLessonDone } from '@/engine/te
 import { cid, type Evaluation } from '@/engine/types';
 import { useLearner } from '@/store/learner';
 import { LabHost } from './LabHost';
-import { btn, btnGhost, Callout, Card, Feedback, Md } from './parts';
+import { btn, btnGhost, Callout, Card, Feedback, Md, OriginNotice } from './parts';
 import { AnsweredChoice, Question, type Submission } from './Question';
 import { useEvaluate } from './useEval';
 
 export function LessonPage() {
+  const curriculum = useCurriculum();
   const { id = '' } = useParams();
   const concept = curriculum.byId.get(cid(id));
   const { lessons, beginLesson, lessonEvent, plan, mastery, completed } = useLearner();
@@ -90,6 +91,7 @@ export function LessonPage() {
         </p>
         <h1 className="text-2xl font-semibold tracking-tight">{concept.title}</h1>
       </div>
+      <OriginNotice concept={concept} />
       <Card className="space-y-4">
         {step.kind === 'predict' && (
           <>

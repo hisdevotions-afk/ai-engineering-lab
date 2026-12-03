@@ -1,0 +1,190 @@
+// Ponte para os CLIs de assinatura (Claude Code, Codex). O CLI cuida do login e da cobrança; este app
+// nunca lê nem guarda o token da conta. Cada chamada: sem shell, diretório vazio, prompt por stdin.
+import { spawn } from 'node:child_process';
+import { accessSync, constants } from 'node:fs';
+import { mkdtemp, readFile, rm } from 'node:fs/promises';
+import { homedir, tmpdir } from 'node:os';
+import { delimiter, join } from 'node:path';
+import { CLI_PROVIDERS, type CliProvider } from '@/open/providers';
+
+const STDOUT_LIMIT = 4 * 1024 * 1024;
+const STDERR_LIMIT = 4 * 1024;
+/** Variáveis que fariam o CLI cobrar por API em vez de usar a assinatura. */
+const BILLING_ENV = [
+  'ANTHROPIC_API_KEY',
+  'ANTHROPIC_AUTH_TOKEN',
+  'OPENAI_API_KEY',
+  'CODEX_API_KEY',
+];
+const MODEL = /^[A-Za-z0-9][A-Za-z0-9._:-]{0,79}$/;
+
+export const validCliModel = (m: string) => m === '' || MODEL.test(m);
+
+export function resolveBin(kind: CliProvider, env = process.env): string | undefined {
+  const name = CLI_PROVIDERS[kind].command;
+  const override = env[`AEL_${name.toUpperCase()}_BIN`];
+  if (override) return override;
+  for (const dir of [...(env.PATH ?? '').split(delimiter), join(homedir(), '.local', 'bin')]) {
+    if (!dir) continue;
+    const full = join(dir, name);
+    try {
+      accessSync(full, constants.X_OK);
+      return full;
+    } catch {
+      /* próximo diretório */
+    }
+  }
+  return undefined;
+}
+
+function childEnv(kind: CliProvider): NodeJS.ProcessEnv {
+  const env = { ...process.env };
+  for (const k of BILLING_ENV) delete env[k];
+  if (kind === 'claude-cli') env.CLAUDE_CODE_DISABLE_CLAUDE_MDS = '1';
+  return env;
+}
+
+interface RunOptions {
+  args: string[];
+  stdin: string;
+  timeoutMs: number;
+  signal?: AbortSignal;
+  cwd: string;
+}
+
+function run(
+  bin: string,
+  kind: CliProvider,
+  o: RunOptions,
+): Promise<{ stdout: string; code: number | null; stderr: string }> {
+  return new Promise((resolve, reject) => {
+    const child = spawn(bin, o.args, {
+      cwd: o.cwd,
+      env: childEnv(kind),
+      shell: false,
+      stdio: ['pipe', 'pipe', 'pipe'],
+    });
+    let stdout = '';
+    let stderr = '';
+    let failure: Error | undefined;
+    const kill = (e: Error) => {
+      failure ??= e;
+      child.kill('SIGKILL');
+    };
+    const timer = setTimeout(
+      () => kill(new Error('O CLI demorou demais e foi interrompido.')),
+      o.timeoutMs,
+    );
+    const onAbort = () => kill(new Error('Geração cancelada.'));
+    o.signal?.addEventListener('abort', onAbort, { once: true });
+    child.stdout.on('data', (d: Buffer) => {
+      stdout += d.toString('utf8');
+      if (stdout.length > STDOUT_LIMIT)
+        kill(new Error('A resposta do CLI passou do limite de tamanho.'));
+    });
+    child.stderr.on('data', (d: Buffer) => {
+      if (stderr.length < STDERR_LIMIT) stderr += d.toString('utf8');
+    });
+    child.on('error', (e) => {
+      clearTimeout(timer);
+      reject(new Error(`Não consegui executar o CLI: ${e.message}`));
+    });
+    child.on('close', (code) => {
+      clearTimeout(timer);
+      o.signal?.removeEventListener('abort', onAbort);
+      if (failure) reject(failure);
+      else resolve({ stdout, code, stderr });
+    });
+    child.stdin.on('error', () => {
+      /* o CLI pode fechar o stdin antes de ler tudo; o erro real vem no close */
+    });
+    child.stdin.end(o.stdin);
+  });
+}
+
+const tail = (s: string) => s.trim().split('\n').slice(-3).join(' ').slice(0, 300);
+
+export async function detectCli(
+  kind: CliProvider,
+): Promise<{ installed: boolean; version?: string }> {
+  const bin = resolveBin(kind);
+  if (!bin) return { installed: false };
+  const cwd = await mkdtemp(join(tmpdir(), 'ael-cli-'));
+  try {
+    const r = await run(bin, kind, { args: ['--version'], stdin: '', timeoutMs: 5_000, cwd });
+    return r.code === 0
+      ? { installed: true, version: r.stdout.trim().split('\n')[0]?.slice(0, 60) }
+      : { installed: false };
+  } catch {
+    return { installed: false };
+  } finally {
+    await rm(cwd, { recursive: true, force: true });
+  }
+}
+
+export async function completeCli(
+  kind: CliProvider,
+  req: { system: string; prompt: string; model: string; timeoutMs: number; signal?: AbortSignal },
+): Promise<string> {
+  const { label, hint } = CLI_PROVIDERS[kind];
+  const bin = resolveBin(kind);
+  if (!bin) throw new Error(`${label.split(' (')[0]} não encontrado neste computador. ${hint}`);
+  if (!validCliModel(req.model)) throw new Error('Nome de modelo inválido.');
+  const cwd = await mkdtemp(join(tmpdir(), 'ael-cli-'));
+  try {
+    if (kind === 'claude-cli') {
+      const args = [
+        '-p',
+        '--output-format',
+        'text',
+        '--no-session-persistence',
+        '--tools',
+        '',
+        '--disable-slash-commands',
+        '--strict-mcp-config',
+        '--setting-sources',
+        '',
+        '--system-prompt',
+        req.system,
+        ...(req.model ? ['--model', req.model] : []),
+      ];
+      const r = await run(bin, kind, {
+        args,
+        stdin: req.prompt,
+        timeoutMs: req.timeoutMs,
+        signal: req.signal,
+        cwd,
+      });
+      if (r.code !== 0)
+        throw new Error(`Claude Code falhou (código ${r.code}): ${tail(r.stderr || r.stdout)}`);
+      return r.stdout.trim();
+    }
+    const out = join(cwd, 'resposta.txt');
+    const args = [
+      'exec',
+      '--ephemeral',
+      '--skip-git-repo-check',
+      '-s',
+      'read-only',
+      '-C',
+      cwd,
+      '-o',
+      out,
+      ...(req.model ? ['-m', req.model] : []),
+      '-',
+    ];
+    const text = `${req.system}\n\nResponda apenas ao pedido abaixo, sem executar comandos nem ler arquivos.\n\n---\n\n${req.prompt}`;
+    const r = await run(bin, kind, {
+      args,
+      stdin: text,
+      timeoutMs: req.timeoutMs,
+      signal: req.signal,
+      cwd,
+    });
+    if (r.code !== 0)
+      throw new Error(`Codex falhou (código ${r.code}): ${tail(r.stderr || r.stdout)}`);
+    return (await readFile(out, 'utf8').catch(() => '')).trim();
+  } finally {
+    await rm(cwd, { recursive: true, force: true });
+  }
+}

@@ -1,11 +1,12 @@
-import { CONCEPTS } from '@/content';
-import type { ConceptId } from '@/engine/types';
+import { useMemo } from 'react';
+import { useCurriculum } from '@/content/registry';
+import type { Concept, ConceptId } from '@/engine/types';
 
 const W = 800;
 const H = 460;
 
 /** Camada = maior distância até um conceito sem pré-requisitos. */
-function layout() {
+function layout(CONCEPTS: readonly Concept[]) {
   const depth = new Map<string, number>();
   const d = (id: string): number => {
     if (depth.has(id)) return depth.get(id)!;
@@ -32,8 +33,6 @@ function layout() {
   return pos;
 }
 
-const pos = layout();
-
 /** Mapa dos conceitos e seus pré-requisitos. Clique num ponto para começar por ele. */
 export function ConceptMap({
   mastered,
@@ -44,6 +43,8 @@ export function ConceptMap({
   goal?: ConceptId;
   onPick: (id: ConceptId) => void;
 }) {
+  const CONCEPTS = useCurriculum().concepts;
+  const pos = useMemo(() => layout(CONCEPTS), [CONCEPTS]);
   return (
     <svg
       viewBox={`0 0 ${W} ${H}`}

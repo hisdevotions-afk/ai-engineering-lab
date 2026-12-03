@@ -109,6 +109,52 @@ describe('measure: casos de borda', () => {
   });
 });
 
+describe('measure: busca por nível dentro do conceito', () => {
+  const withLevel = (id: string, level: 1 | 2 | 3) => ({ ...mk(id).diagnostic[0]!, id, level });
+  const lv = buildCurriculum([
+    {
+      ...mk('z'),
+      diagnostic: [
+        withLevel('z-1', 1),
+        withLevel('z-3', 3),
+        withLevel('z-2', 2),
+        withLevel('z-3b', 3),
+      ],
+    },
+  ]);
+  const id = (s: MeasureState) => nextItem(lv, s)!.item.id;
+  it('começa pelo item mais difícil, não pelo primeiro escrito', () => {
+    expect(id(startMeasure(lv, cid('z')))).toBe('z-3');
+  });
+  it('acerto sobe para o mais difícil que resta', () => {
+    const s = submitAnswer(lv, startMeasure(lv, cid('z')), { correct: true, confidence: 4 });
+    expect(id(s)).toBe('z-3b');
+  });
+  it('erro desce para o mais fácil que resta', () => {
+    const s = submitAnswer(lv, startMeasure(lv, cid('z')), { correct: false, confidence: 4 });
+    expect(id(s)).toBe('z-1');
+  });
+  it('não repete item e acaba quando as respostas concordam', () => {
+    let s = startMeasure(lv, cid('z'));
+    const seen: string[] = [];
+    while (!isMeasureDone(lv, s)) {
+      seen.push(id(s));
+      s = submitAnswer(lv, s, { correct: true, confidence: 5 });
+    }
+    expect(seen).toEqual(['z-3', 'z-3b']);
+  });
+  it('estado salvo antes dos níveis (sem `served`) continua de onde parou', () => {
+    const start = startMeasure(lv, cid('z'));
+    const legacy: MeasureState = {
+      ...start,
+      current: { conceptId: cid('z'), outcomes: [{ correct: true, confidence: 4 }], p: 0.5 },
+    };
+    expect(id(legacy)).toBe('z-3');
+    const next = submitAnswer(lv, legacy, { correct: true, confidence: 4 });
+    expect(next.pKnown[cid('z')]).toBeGreaterThan(0);
+  });
+});
+
 describe('measure: domínio exige acertos sólidos', () => {
   const seq = (outs: [boolean, number][]) => {
     let s = startMeasure(cur, cid('b')); // mede 'a'

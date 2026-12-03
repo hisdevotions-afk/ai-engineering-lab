@@ -1,10 +1,11 @@
 import { Link, useNavigate } from 'react-router-dom';
-import { curriculum } from '@/content';
+import { useCurriculum } from '@/content/registry';
 import { isMastered } from '@/engine/mastery';
 import { useLearner } from '@/store/learner';
 import { btn, btnGhost, Callout, Card, NeedGoal } from './parts';
 
 export function PlanPage() {
+  const curriculum = useCurriculum();
   const nav = useNavigate();
   const { plan, goal, mastery, completed, accept, notice, dismissNotice, measure } = useLearner();
   if (!goal) return <NeedGoal />;
@@ -59,6 +60,11 @@ export function PlanPage() {
                       <h2 className="font-semibold">
                         {i + 1}. {c.title}
                         {done && ' ✓'}
+                        {c.origin && (
+                          <span className="ml-2 rounded-full border border-border px-2 py-0.5 align-middle text-xs font-normal text-fg-muted">
+                            Gerado por IA · não revisado
+                          </span>
+                        )}
                       </h2>
                       {!done && accepted && (
                         <Link className="underline" to={`/aprender/licao/${id}`}>

@@ -1,6 +1,6 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
-import { curriculum } from '@/content';
+import { getCurriculum } from '@/content/registry';
 import { getConcept } from '@/engine/curriculum';
 import { isPassing } from '@/engine/evaluate';
 import {
@@ -107,7 +107,7 @@ function withMastery(
 const isRecord = (x: unknown): x is Record<string, unknown> =>
   typeof x === 'object' && x !== null && !Array.isArray(x);
 const known = (id: unknown): id is ConceptId =>
-  typeof id === 'string' && curriculum.byId.has(id as ConceptId);
+  typeof id === 'string' && getCurriculum().byId.has(id as ConceptId);
 
 /**
  * Valida o que veio do localStorage contra o currículo atual. Conteúdo renomeado, removido ou
@@ -130,7 +130,7 @@ export function sanitizeLearner(raw: unknown): Data {
   if (isRecord(p.lessons))
     for (const [k, v] of Object.entries(p.lessons)) {
       if (!known(k) || !isRecord(v) || !Number.isInteger(v.index)) continue;
-      const total = getConcept(curriculum, k).lesson.length;
+      const total = getConcept(getCurriculum(), k).lesson.length;
       if ((v.index as number) < 0 || (v.index as number) > total) continue;
       lessons[k] = {
         ...(v as unknown as LessonState),
@@ -175,7 +175,7 @@ export function sanitizeLearner(raw: unknown): Data {
       isRecord(r) &&
       known(r.conceptId) &&
       typeof r.practiceId === 'string' &&
-      getConcept(curriculum, r.conceptId).practice.some((x) => x.id === r.practiceId),
+      getConcept(getCurriculum(), r.conceptId).practice.some((x) => x.id === r.practiceId),
   );
 
   const g: Record<string, unknown> = isRecord(p.graph) ? p.graph : {};
@@ -236,10 +236,10 @@ export const useLearner = create<LearnerState>()(
             now,
           );
         }
-        const plan = makePlan(curriculum, m.goal, knownOf(mastery));
+        const plan = makePlan(getCurriculum(), m.goal, knownOf(mastery));
         let graph = s.graph;
         for (const id of [...plan.steps, m.goal])
-          graph = ensureConcept(graph, curriculum, id, s.sessionId, now);
+          graph = ensureConcept(graph, getCurriculum(), id, s.sessionId, now);
         return { measure: undefined, mastery, plan, graph };
       };
 
@@ -249,13 +249,13 @@ export const useLearner = create<LearnerState>()(
           set((s) => ({
             goal,
             plan: undefined,
-            measure: startMeasure(curriculum, goal, knownOf(s.mastery)),
+            measure: startMeasure(getCurriculum(), goal, knownOf(s.mastery)),
           })),
         answerMeasure: (o) =>
           set((s) => {
             if (!s.measure) return s;
-            const next = submitAnswer(curriculum, s.measure, o);
-            return isMeasureDone(curriculum, next) ? finalize(s, next) : { measure: next };
+            const next = submitAnswer(getCurriculum(), s.measure, o);
+            return isMeasureDone(getCurriculum(), next) ? finalize(s, next) : { measure: next };
           }),
         finishMeasure: () => set((s) => (s.measure ? finalize(s, s.measure) : s)),
         accept: () => set((s) => (s.plan ? { plan: acceptPlan(s.plan, Date.now()) } : s)),
@@ -263,11 +263,11 @@ export const useLearner = create<LearnerState>()(
           set((s) =>
             s.lessons[id]
               ? s
-              : { lessons: { ...s.lessons, [id]: startLesson(getConcept(curriculum, id)) } },
+              : { lessons: { ...s.lessons, [id]: startLesson(getConcept(getCurriculum(), id)) } },
           ),
         lessonEvent: (id, e) =>
           set((s) => {
-            const concept = getConcept(curriculum, id);
+            const concept = getConcept(getCurriculum(), id);
             const prev = s.lessons[id] ?? startLesson(concept);
             const next = step(concept, prev, e);
             const out: Partial<Data> = { lessons: { ...s.lessons, [id]: next } };
@@ -281,14 +281,14 @@ export const useLearner = create<LearnerState>()(
                 (a, b) => (known[a] ?? 0) - (known[b] ?? 0),
               )[0];
               if (gap) {
-                out.plan = revealGap(curriculum, s.plan, known, gap);
+                out.plan = revealGap(getCurriculum(), s.plan, known, gap);
                 out.mastery = withMastery(
                   s.mastery,
                   gap,
                   (m) => ({ ...m, pKnown: Math.min(m.pKnown, 0.3) }),
                   now,
                 );
-                out.notice = `Percebi uma lacuna em “${getConcept(curriculum, gap).title}”. Atualizei o seu plano para revisitá-la antes.`;
+                out.notice = `Percebi uma lacuna em “${getConcept(getCurriculum(), gap).title}”. Atualizei o seu plano para revisitá-la antes.`;
               }
             }
 
@@ -307,9 +307,9 @@ export const useLearner = create<LearnerState>()(
                 },
                 now,
               );
-              let graph = ensureConcept(s.graph, curriculum, id, s.sessionId, now);
+              let graph = ensureConcept(s.graph, getCurriculum(), id, s.sessionId, now);
               for (const c of next.checks.filter((x) => isPassing(x.evaluation))) {
-                graph = addClaim(graph, curriculum, {
+                graph = addClaim(graph, getCurriculum(), {
                   conceptId: id,
                   label: excerpt(c.answer),
                   reasoning: c.evaluation.feedback,
@@ -323,7 +323,7 @@ export const useLearner = create<LearnerState>()(
               out.completed = [...s.completed, id];
               if (s.plan)
                 out.plan = {
-                  ...makePlan(curriculum, s.plan.goal, knownOf(mastery)),
+                  ...makePlan(getCurriculum(), s.plan.goal, knownOf(mastery)),
                   acceptedAt: s.plan.acceptedAt,
                 };
             }
@@ -336,7 +336,7 @@ export const useLearner = create<LearnerState>()(
                 ([k, m]) => m.attempts > 0 && (!focus || k === focus),
               ),
             );
-            const picks = pickPractice(curriculum, studied, {
+            const picks = pickPractice(getCurriculum(), studied, {
               now: Date.now(),
               count,
               seen: s.seenPractice,
@@ -352,7 +352,7 @@ export const useLearner = create<LearnerState>()(
           }),
         claim: ({ conceptId, label, reasoning }) =>
           set((s) => ({
-            graph: addClaim(s.graph, curriculum, {
+            graph: addClaim(s.graph, getCurriculum(), {
               conceptId,
               label: excerpt(label),
               reasoning,
@@ -372,7 +372,7 @@ export const useLearner = create<LearnerState>()(
             );
             const graph =
               claim && correct
-                ? addClaim(s.graph, curriculum, {
+                ? addClaim(s.graph, getCurriculum(), {
                     conceptId: ref.conceptId,
                     label: excerpt(claim),
                     reasoning,

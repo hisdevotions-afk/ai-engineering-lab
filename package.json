@@ -6,8 +6,9 @@
   "license": "MIT",
   "scripts": {
     "dev": "vite",
-    "build": "tsc --noEmit && vite build",
-    "preview": "vite preview --port 4173",
+    "build": "tsc --noEmit && vite build && vite build --ssr server/main.ts --outDir dist-server --emptyOutDir",
+    "start": "node dist-server/main.js",
+    "preview": "node dist-server/main.js",
     "lint": "eslint .",
     "format": "prettier --write .",
     "typecheck": "tsc --noEmit",

@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { curriculum } from '@/content';
+import { useCurriculum } from '@/content/registry';
 import { isPassing } from '@/engine/evaluate';
 import { cid, type Evaluation } from '@/engine/types';
 import { useLearner } from '@/store/learner';
@@ -10,8 +10,11 @@ import { AnsweredChoice, Question, type Submission } from './Question';
 import { useEvaluate } from './useEval';
 
 export function PracticePage() {
+  const curriculum = useCurriculum();
   const [params] = useSearchParams();
-  const focus = params.get('conceito') ? cid(params.get('conceito')!) : undefined;
+  const wanted = params.get('conceito') ? cid(params.get('conceito')!) : undefined;
+  // conceito desconhecido na URL é ignorado (vira prática geral)
+  const focus = wanted && curriculum.byId.has(wanted) ? wanted : undefined;
   const { practiceSet, practiceIndex, drawPractice, answerPractice, mastery } = useLearner();
   const evaluate = useEvaluate();
   const [feedback, setFeedback] = useState<Evaluation>();
@@ -35,6 +38,31 @@ export function PracticePage() {
         <Link to="/aprender/plano" className={`${btn} mt-3`}>
           Ir para o plano
         </Link>
+      </Card>
+    );
+
+  const focusConcept = focus ? curriculum.byId.get(focus) : undefined;
+  if (
+    focusConcept &&
+    !studied.some((m) => m.conceptId === focusConcept.id) &&
+    practiceSet.length === 0
+  )
+    return (
+      <Card className="space-y-3">
+        <h1 className="text-xl font-semibold tracking-tight">
+          Você ainda não estudou “{focusConcept.title}”
+        </h1>
+        <p>
+          A prática usa o que você já estudou. Faça a lição primeiro e depois volte para praticar.
+        </p>
+        <div className="flex flex-wrap gap-3">
+          <Link to={`/aprender/licao/${focusConcept.id}`} className={btn}>
+            Estudar a lição
+          </Link>
+          <Link to="/aprender/praticar" className={btnGhost}>
+            Praticar o que já estudei
+          </Link>
+        </div>
       </Card>
     );
 

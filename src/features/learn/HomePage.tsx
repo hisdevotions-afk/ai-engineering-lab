@@ -1,15 +1,16 @@
 import { useMemo, useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
-import { ArrowUp, BookOpen, Check, ChevronDown, Dumbbell, type LucideIcon } from 'lucide-react';
-import { CONCEPTS, curriculum } from '@/content';
+import { useNavigate } from 'react-router-dom';
+import { ArrowUp, BookOpen, Check, Dumbbell, type LucideIcon } from 'lucide-react';
+import { CONCEPTS } from '@/content';
+import { useCurriculum } from '@/content/registry';
 import { isMastered } from '@/engine/mastery';
-import type { ConceptId } from '@/engine/types';
+import type { Concept, ConceptId } from '@/engine/types';
 import { bm25Search, buildBm25 } from '@/labs/core/bm25';
 import { tokenize } from '@/labs/core/text';
-import { PRESETS } from '@/llm/adapter';
 import { useLearner } from '@/store/learner';
-import { useSettings } from '@/store/settings';
 import { ConceptMap } from './ConceptMap';
+import { ModelMenu } from './ModelMenu';
+import { OpenPrompt } from './OpenPrompt';
 
 // ponytail: radical = 5 primeiras letras ("agentes"→"agent", "avaliar"/"avaliação"→"avali");
 // troque por um stemmer de verdade ou embeddings se o currículo crescer
@@ -17,13 +18,24 @@ const stem = (text: string) =>
   tokenize(text)
     .map((w) => w.slice(0, 5))
     .join(' ');
-const index = buildBm25(
-  CONCEPTS.map((c) => ({ id: c.id, text: stem(`${c.title} ${c.title} ${c.summary}`) })),
-);
+const indexes = new WeakMap<readonly Concept[], ReturnType<typeof buildBm25>>();
+const indexOf = (concepts: readonly Concept[]) => {
+  let i = indexes.get(concepts);
+  if (!i) {
+    i = buildBm25(
+      concepts.map((c) => ({ id: c.id, text: stem(`${c.title} ${c.title} ${c.summary}`) })),
+    );
+    indexes.set(concepts, i);
+  }
+  return i;
+};
 
 /** Conceitos que casam com o pedido (BM25 sobre título + resumo), do mais ao menos provável. */
-export function matchConcepts(text: string): { id: ConceptId; score: number }[] {
-  return bm25Search(index, stem(text), 3)
+export function matchConcepts(
+  text: string,
+  concepts: readonly Concept[] = CONCEPTS,
+): { id: ConceptId; score: number }[] {
+  return bm25Search(indexOf(concepts), stem(text), 3)
     .filter((r) => r.score > 0)
     .map((r) => ({ id: r.id as ConceptId, score: r.score }));
 }
@@ -31,21 +43,28 @@ export function matchConcepts(text: string): { id: ConceptId; score: number }[] 
 type Mode = 'ensinar' | 'praticar';
 
 export function HomePage() {
+  const curriculum = useCurriculum();
   const nav = useNavigate();
-  const { goal, mastery, chooseGoal } = useLearner();
+  const { goal, mastery, chooseGoal, measure, plan } = useLearner();
   const [text, setText] = useState('');
   const [mode, setMode] = useState<Mode>('ensinar');
   const [options, setOptions] = useState<ConceptId[]>();
   const [notFound, setNotFound] = useState(false);
-  const llmLabel = useLlmLabel();
+  const [asked, setAsked] = useState('');
   const mastered = useMemo(
-    () => new Set(CONCEPTS.filter((c) => isMastered(mastery[c.id]?.pKnown ?? 0)).map((c) => c.id)),
-    [mastery],
+    () =>
+      new Set(
+        curriculum.concepts.filter((c) => isMastered(mastery[c.id]?.pKnown ?? 0)).map((c) => c.id),
+      ),
+    [mastery, curriculum],
   );
 
   const start = (id: ConceptId) => {
     // praticar não troca o objetivo: chooseGoal recomeça o diagnóstico e descarta o plano
     if (mode === 'praticar') return nav(`/aprender/praticar?conceito=${id}`);
+    // mesmo objetivo já em andamento: retoma em vez de apagar o diagnóstico ou o plano
+    if (goal === id && measure) return nav('/aprender/medir');
+    if (goal === id && plan) return nav('/aprender/plano');
     chooseGoal(id);
     nav('/aprender/medir');
   };
@@ -53,8 +72,9 @@ export function HomePage() {
   const submit = () => {
     const q = text.trim();
     if (!q) return;
-    const hits = matchConcepts(q);
+    const hits = matchConcepts(q, curriculum.concepts);
     setNotFound(hits.length === 0);
+    setAsked(q);
     // um vencedor claro vai direto; empate pede para o aluno escolher
     if (hits.length === 1 || (hits.length > 1 && hits[0]!.score >= hits[1]!.score * 1.5))
       start(hits[0]!.id);
@@ -74,8 +94,8 @@ export function HomePage() {
           O que vamos aprender hoje?
         </h2>
         <p className="mx-auto mt-2 max-w-[52ch] text-center text-fg-muted">
-          Eu meço o que você já sabe e monto a trilha só com as lacunas. Tudo no seu navegador, sem
-          custo.
+          Eu meço o que você já sabe e monto a trilha só com as lacunas. O núcleo roda no seu
+          navegador, sem custo; temas livres usam o seu provedor de LLM.
         </p>
 
         <form
@@ -83,7 +103,7 @@ export function HomePage() {
             e.preventDefault();
             submit();
           }}
-          className="mt-7 rounded-xl border border-border bg-surface p-3 shadow-pop transition-[border-color,box-shadow] duration-200 focus-within:border-border-strong has-[textarea:focus-visible]:outline-2 has-[textarea:focus-visible]:outline-offset-2 has-[textarea:focus-visible]:outline-accent"
+          className="composer mt-7 rounded-xl border border-border bg-surface p-3 shadow-pop transition-[border-color,box-shadow] duration-200"
         >
           <label htmlFor="pedido" className="sr-only">
             O que você quer aprender?
@@ -98,18 +118,35 @@ export function HomePage() {
               setNotFound(false);
             }}
             onKeyDown={(e) => {
-              if (e.key === 'Enter' && !e.shiftKey) {
+              if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) {
                 e.preventDefault();
                 submit();
               }
             }}
             placeholder="Ex.: como dividir documentos para um RAG"
-            className="block max-h-48 min-h-14 w-full resize-none bg-transparent px-2 py-1.5 text-[16px] text-fg outline-none placeholder:text-fg-muted focus-visible:outline-none"
+            className="block max-h-48 min-h-14 w-full resize-none bg-transparent px-2 py-1.5 text-[16px] text-fg outline-none placeholder:text-fg-muted"
           />
           <div className="mt-2 flex items-center gap-2">
             <div
               role="radiogroup"
               aria-label="Modo"
+              onKeyDown={(e) => {
+                // padrão de rádio: setas movem a escolha e o foco; só a opção ativa é parada de Tab
+                const dir =
+                  e.key === 'ArrowRight' || e.key === 'ArrowDown'
+                    ? 1
+                    : e.key === 'ArrowLeft' || e.key === 'ArrowUp'
+                      ? -1
+                      : 0;
+                if (!dir) return;
+                e.preventDefault();
+                const next =
+                  MODES[
+                    (MODES.findIndex(([m]) => m === mode) + dir + MODES.length) % MODES.length
+                  ]![0];
+                setMode(next);
+                e.currentTarget.querySelector<HTMLElement>(`[data-mode="${next}"]`)?.focus();
+              }}
               className="flex rounded-full bg-surface-2 p-0.5"
             >
               {MODES.map(([m, label, Icon]) => (
@@ -117,6 +154,8 @@ export function HomePage() {
                   key={m}
                   type="button"
                   role="radio"
+                  data-mode={m}
+                  tabIndex={mode === m ? 0 : -1}
                   aria-checked={mode === m}
                   onClick={() => setMode(m)}
                   className={`flex items-center gap-1.5 rounded-full px-3 py-1 text-sm transition-colors ${
@@ -130,18 +169,11 @@ export function HomePage() {
                 </button>
               ))}
             </div>
-            <Link
-              to="/config"
-              className="ml-auto hidden items-center gap-1.5 rounded-full px-2.5 py-1 text-sm text-fg-muted hover:bg-surface-2 hover:text-fg sm:flex"
-            >
-              {llmLabel}
-              <ChevronDown aria-hidden size={14} />
-              <span className="sr-only">(trocar modelo)</span>
-            </Link>
+            <ModelMenu />
             <button
               type="submit"
               disabled={!text.trim()}
-              className="ml-auto grid size-9 shrink-0 place-items-center rounded-full bg-accent text-accent-fg transition-[background-color,opacity] hover:bg-accent-hover disabled:bg-surface-3 disabled:text-fg-muted sm:ml-0"
+              className="grid size-9 shrink-0 place-items-center rounded-full bg-accent text-accent-fg transition-[background-color,opacity] hover:bg-accent-hover disabled:bg-surface-3 disabled:text-fg-muted sm:ml-0"
             >
               <ArrowUp aria-hidden size={18} strokeWidth={1.75} />
               <span className="sr-only">Começar</span>
@@ -164,18 +196,14 @@ export function HomePage() {
               ))}
             </div>
           )}
-          {notFound && (
-            <p className="text-fg-muted">
-              Esse tema ainda não está no currículo. Escolha um dos temas abaixo.
-            </p>
-          )}
+          {notFound && <OpenPrompt key={asked} topic={asked} onReady={start} />}
         </div>
 
         <ul
           aria-label="Sugestões"
-          className="-mx-4 mt-2 flex gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none] md:mx-0 md:flex-wrap md:justify-center md:overflow-visible md:px-0"
+          className="relative -mx-4 mt-2 flex gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none] md:mx-0 md:flex-wrap md:justify-center md:overflow-visible md:px-0"
         >
-          {CONCEPTS.map((c) => (
+          {curriculum.concepts.map((c) => (
             <li key={c.id}>
               <button
                 className={`${chip} ${goal === c.id ? 'border-accent/60 text-fg' : ''}`}
@@ -206,8 +234,3 @@ const MODES: [Mode, string, LucideIcon][] = [
 
 const chip =
   'inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border border-border bg-surface px-3 py-1.5 text-sm text-fg-muted transition-colors hover:border-border-strong hover:bg-surface-2 hover:text-fg';
-
-function useLlmLabel() {
-  const llm = useSettings((s) => s.llm);
-  return llm.provider === 'none' ? 'Rubrica local' : llm.model || PRESETS[llm.provider].label;
-}
