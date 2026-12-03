@@ -18,7 +18,7 @@ export const agentesEFerramentas = concept({
   title: 'Agentes e ferramentas (loop ReAct)',
   summary:
     'Um agente alterna raciocínio, ação com uma ferramenta e observação até chegar a uma resposta.',
-  prerequisites: ['rag-basico', 'tokens-e-contexto'],
+  prerequisites: ['rag-basico', 'engenharia-de-contexto'],
   labId: 'agents-eval',
   diagnostic: [
     choice(

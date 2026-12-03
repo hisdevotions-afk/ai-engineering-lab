@@ -21,7 +21,17 @@ npm ci
 npm run dev        # http://localhost:5173
 ```
 
-Funciona **sem backend e sem chave de API**. Os seus dados ficam só no `localStorage` do navegador; não há telemetria.
+O núcleo funciona **sem backend e sem chave de API**. Os seus dados ficam só no `localStorage` do navegador; não há telemetria.
+
+### Modo aberto: qualquer tema de engenharia
+
+Para perguntar sobre temas fora do currículo (por exemplo, MCP), rode o app com o servidor local e configure um provedor de LLM em **Configurações → Modo aberto**:
+
+```bash
+npm run build && npm start   # http://localhost:4173, só em 127.0.0.1
+```
+
+O servidor gera uma trilha (escopo → conteúdo → revisão automática), valida e entrega ao mesmo motor Medir → Planejar → Ensinar. O conteúdo vem marcado como **gerado por IA, não revisado**, com as ressalvas da revisão. A chave fica em `data/config.json` (permissão 0600) e nunca volta para a tela. Se você tem **Claude Pro/Max** ou **ChatGPT Plus/Pro**, pode usar a assinatura em vez de API paga por uso: instale e faça login no Claude Code (`claude auth login`) ou no Codex CLI (`codex login`) e escolha-o em Configurações. O app só chama o CLI; ele nunca vê o token da sua conta. Detalhes e decisões: [`docs/MODO-ABERTO.md`](docs/MODO-ABERTO.md).
 
 ### LLM opcional
 
@@ -37,20 +47,21 @@ Em **/config** também dá para baixar e restaurar uma cópia dos seus dados (a 
 
 ## Scripts
 
-| Comando             | O que faz                                                                                 |
-| ------------------- | ----------------------------------------------------------------------------------------- |
-| `npm run dev`       | servidor de desenvolvimento                                                               |
-| `npm run build`     | typecheck + build de produção                                                             |
-| `npm run lint`      | ESLint                                                                                    |
-| `npm run typecheck` | `tsc --noEmit`                                                                            |
-| `npm test`          | testes unitários (Vitest)                                                                 |
-| `npm run e2e`       | testes ponta a ponta (Playwright; rode `npx playwright install chromium` na primeira vez) |
+| Comando             | O que faz                                                                                   |
+| ------------------- | ------------------------------------------------------------------------------------------- |
+| `npm run dev`       | servidor de desenvolvimento                                                                 |
+| `npm run build`     | typecheck + build de produção (app e servidor local)                                        |
+| `npm start`         | servidor local com o app e a API do modo aberto (porta `AEL_PORT`, dados em `AEL_DATA_DIR`) |
+| `npm run lint`      | ESLint                                                                                      |
+| `npm run typecheck` | `tsc --noEmit`                                                                              |
+| `npm test`          | testes unitários (Vitest)                                                                   |
+| `npm run e2e`       | testes ponta a ponta (Playwright; rode `npx playwright install chromium` na primeira vez)   |
 
 ## Estrutura
 
 ```
 src/engine/    motor pedagógico (TS puro, sem React): measure, mastery, plan, teach, practice, evaluate, knowledge
-src/content/   currículo em PT-BR (10 conceitos)
+src/content/   currículo em PT-BR (11 conceitos)
 src/llm/       adapter opcional de LLM e tela /config
 src/store/     estado do aluno e configurações (Zustand, persistido e versionado)
 src/features/  telas do agente

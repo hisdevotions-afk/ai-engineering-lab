@@ -1,5 +1,9 @@
 node_modules
 dist
+dist-server
+data
+.e2e-data
+.e2e-bin
 playwright-report
 test-results
 .env*

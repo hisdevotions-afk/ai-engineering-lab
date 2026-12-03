@@ -16,7 +16,7 @@ Ensinar AI Engineering em PT-BR com um agente pedagógico (Medir → Planejar �
 
 ## Positioning
 
-O harness não custa nada: é open-source (MIT), roda inteiro no navegador, sem conta e sem servidor próprio. O único custo possível é o do provedor de IA que o aluno já usa, conectado com a própria chave ou um modelo local, e só para melhorar a avaliação das respostas. Sem LLM, tudo continua funcionando com rubrica determinística. A pedagogia segue a linha do LearnHarness (referência de ideias, sem código copiado).
+O harness não custa nada: é open-source (MIT), roda no navegador, sem conta e sem servidor próprio na nuvem. Para temas livres (modo aberto), roda também um servidor local na máquina do aluno, que chama o provedor com a chave dele. O único custo possível é o do provedor de IA que o aluno já usa, conectado com a própria chave ou um modelo local, e só para melhorar a avaliação das respostas. Sem LLM, tudo continua funcionando com rubrica determinística. A pedagogia segue a linha do LearnHarness (referência de ideias, sem código copiado).
 
 ## Operating Context
 
@@ -26,7 +26,7 @@ O harness não custa nada: é open-source (MIT), roda inteiro no navegador, sem 
 
 ## Capabilities and Constraints
 
-- SPA Vite + React 19 + Tailwind v4, sem backend; dados no localStorage, com backup em JSON.
+- SPA Vite + React 19 + Tailwind v4; dados no localStorage, com backup em JSON. Servidor local Node opcional (`server/`) só para o modo aberto, escutando em 127.0.0.1.
 - Todo texto visível em PT-BR.
 - Leve e offline: sem fontes, imagens ou scripts de CDN; bundle enxuto.
 - Não há histórico de sessões nem tutor conversacional ainda.
@@ -39,13 +39,13 @@ O harness não custa nada: é open-source (MIT), roda inteiro no navegador, sem 
 
 ## Evidence on Hand
 
-- Currículo real de 10 conceitos em `src/content/concepts/`.
+- Currículo real de 11 conceitos em `src/content/concepts/`.
 - Corpus com vetores reais pré-computados em `src/labs/core/data/corpus.json`.
 - Não há depoimentos, números de uso nem clientes: não inventar.
 
 ## Product Principles
 
-1. Custo zero de harness: nunca exigir conta, servidor ou chave.
+1. Custo zero de harness: nunca exigir conta, servidor na nuvem ou chave para o núcleo. O modo aberto é opt-in e usa só a chave do próprio aluno.
 2. Ensinar o porquê: raciocínio acima de acerto.
 3. Prática verificável: o lab prova, não o aluno se autodeclara.
 4. Honestidade sobre limites: avaliação aproximada é sinalizada como aproximada.

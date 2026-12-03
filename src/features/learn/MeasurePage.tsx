@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Navigate, useNavigate } from 'react-router-dom';
-import { curriculum } from '@/content';
+import { useCurriculum } from '@/content/registry';
 import { isPassing } from '@/engine/evaluate';
 import { nextItem } from '@/engine/measure';
 import { useLearner } from '@/store/learner';
@@ -9,6 +9,7 @@ import { Question, type Submission } from './Question';
 import { useEvaluate } from './useEval';
 
 export function MeasurePage() {
+  const curriculum = useCurriculum();
   const nav = useNavigate();
   const { goal, measure, plan, answerMeasure, finishMeasure, claim } = useLearner();
   const evaluate = useEvaluate();

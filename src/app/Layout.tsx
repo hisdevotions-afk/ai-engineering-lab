@@ -11,9 +11,9 @@ import {
   X,
   type LucideIcon,
 } from 'lucide-react';
-import { curriculum } from '@/content';
-import { PRESETS } from '@/llm/adapter';
+import { useCurriculum } from '@/content/registry';
 import { useLearner } from '@/store/learner';
+import { effectiveEngine, engineLabel } from '@/llm/engine';
 import { useSettings } from '@/store/settings';
 import { ThemeToggle } from '@/ui';
 import { ErrorBoundary } from './ErrorBoundary';
@@ -31,12 +31,14 @@ const item = ({ isActive }: { isActive: boolean }) =>
   }`;
 
 function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
+  const curriculum = useCurriculum();
   const goal = useLearner((s) => s.goal);
   const plan = useLearner((s) => s.plan);
   const llm = useSettings((s) => s.llm);
+  const stored = useSettings((s) => s.engine);
+  const cliModels = useSettings((s) => s.cliModels);
   const goalTitle = goal ? curriculum.byId.get(goal)?.title : undefined;
-  const model =
-    llm.provider === 'none' ? 'Rubrica local' : llm.model || PRESETS[llm.provider].label;
+  const model = engineLabel(effectiveEngine(stored, llm), llm, cliModels);
   return (
     <div className="flex h-full flex-col gap-1 p-3">
       <NavLink
