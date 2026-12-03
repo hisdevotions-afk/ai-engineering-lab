@@ -11,7 +11,8 @@ export interface Outcome {
 export interface MeasureState {
   goal: ConceptId;
   queue: ConceptId[];
-  current?: { conceptId: ConceptId; outcomes: Outcome[]; p: number };
+  /** `served`: ids já feitos, na ordem; ausente em estados salvos antes da busca por nível. */
+  current?: { conceptId: ConceptId; outcomes: Outcome[]; p: number; served?: string[] };
   /** pKnown estimado dos conceitos já avaliados ou inferidos. */
   pKnown: Partial<Record<ConceptId, number>>;
   assessed: ConceptId[];
@@ -51,13 +52,33 @@ export function startMeasure(
   return ensureGoal(cur, { goal, queue, pKnown: { ...prior }, assessed: [] });
 }
 
+const levelOf = (i: DiagnosticItem) => i.level ?? 2;
+
+/**
+ * Busca binária pelo limite do aluno dentro do conceito: começa pelo item mais difícil;
+ * acerto sobe (mais difícil que resta), erro desce (mais fácil que resta). Empate: ordem de autoria.
+ */
+function pickItem(items: DiagnosticItem[], served: string[], lastCorrect?: boolean) {
+  return items
+    .filter((i) => !served.includes(i.id))
+    .reduce<DiagnosticItem | undefined>((best, i) => {
+      if (!best) return i;
+      const better =
+        lastCorrect === false ? levelOf(i) < levelOf(best) : levelOf(i) > levelOf(best);
+      return better ? i : best;
+    }, undefined);
+}
+
 export function nextItem(
   cur: Curriculum,
   s: MeasureState,
 ): { conceptId: ConceptId; item: DiagnosticItem } | null {
   const conceptId = s.current?.conceptId ?? s.queue.find((c) => hasItems(cur, c));
   if (!conceptId) return null;
-  const item = getConcept(cur, conceptId).diagnostic[s.current?.outcomes.length ?? 0];
+  const items = getConcept(cur, conceptId).diagnostic;
+  const outcomes = s.current?.outcomes ?? [];
+  const served = s.current?.served ?? items.slice(0, outcomes.length).map((i) => i.id);
+  const item = pickItem(items, served, outcomes.at(-1)?.correct);
   return item ? { conceptId, item } : null;
 }
 
@@ -72,10 +93,15 @@ function concluded(outcomes: Outcome[], total: number): boolean {
 }
 
 export function submitAnswer(cur: Curriculum, s: MeasureState, o: Outcome): MeasureState {
-  const conceptId = nextItem(cur, s)?.conceptId;
-  if (!conceptId) return s;
+  const next = nextItem(cur, s);
+  if (!next) return s;
+  const conceptId = next.conceptId;
   const concept = getConcept(cur, conceptId);
   const prev = s.current ?? { conceptId, outcomes: [], p: s.pKnown[conceptId] ?? 0.2 };
+  const served = [
+    ...(prev.served ?? concept.diagnostic.slice(0, prev.outcomes.length).map((i) => i.id)),
+    next.item.id,
+  ];
   const cleanQueue = withoutEmpty(
     cur,
     s.queue.filter((c) => c !== conceptId),
@@ -83,7 +109,11 @@ export function submitAnswer(cur: Curriculum, s: MeasureState, o: Outcome): Meas
   const outcomes = [...prev.outcomes, o];
   const pRaw = updateKnown(prev.p, o.correct, o.confidence);
   if (!concluded(outcomes, concept.diagnostic.length)) {
-    return { ...s, queue: withoutEmpty(cur, s.queue), current: { conceptId, outcomes, p: pRaw } };
+    return {
+      ...s,
+      queue: withoutEmpty(cur, s.queue),
+      current: { conceptId, outcomes, p: pRaw, served },
+    };
   }
   // Domínio no diagnóstico exige 2+ acertos com confiança ≥ 3 e nenhum erro: o BKT credita
   // aprendizado a cada resposta, e errado→certo→certo chegava a 0,83 sem o aluno saber o conceito.

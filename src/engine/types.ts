@@ -25,16 +25,20 @@ export interface Rubric {
   misconceptions?: { pattern: string[]; feedback: string }[];
 }
 
+/** Dificuldade do item de diagnóstico: 1 reconhecer/definir, 2 aplicar a um caso, 3 diagnosticar ou ponderar trade-offs. */
+export type Level = 1 | 2 | 3;
+
 export type DiagnosticItem =
   | {
       id: string;
+      level?: Level;
       prompt: string;
       kind: 'choice';
       options: Option[];
       correct: string;
       explanation?: string;
     }
-  | { id: string; prompt: string; kind: 'free'; rubric: Rubric };
+  | { id: string; level?: Level; prompt: string; kind: 'free'; rubric: Rubric };
 
 export type VisualRef =
   | { kind: 'lab'; labId: LabId }

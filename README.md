@@ -50,7 +50,7 @@ Em **/config** também dá para baixar e restaurar uma cópia dos seus dados (a 
 
 ```
 src/engine/    motor pedagógico (TS puro, sem React): measure, mastery, plan, teach, practice, evaluate, knowledge
-src/content/   currículo em PT-BR (10 conceitos)
+src/content/   currículo em PT-BR (11 conceitos)
 src/llm/       adapter opcional de LLM e tela /config
 src/store/     estado do aluno e configurações (Zustand, persistido e versionado)
 src/features/  telas do agente

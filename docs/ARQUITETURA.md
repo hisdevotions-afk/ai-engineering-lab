@@ -152,9 +152,15 @@ Regras do motor:
 - **Praticar:** intercala conceitos, não diz qual conceito o problema usa e agenda revisões (intervalos 1, 3, 7, 14 dias).
 - **Grafo de conhecimento:** ao fim de cada lição, as afirmações-chave e o raciocínio do aluno viram nós `claim` ligados aos conceitos. O grafo mostra **o que foi construído**, não notas. Ele persiste entre sessões.
 
-## Currículo inicial (MVP) — 10 conceitos
+## Currículo inicial (MVP) — 11 conceitos
 
-tokens-e-contexto → embeddings → similaridade-vetorial → busca-vetorial (k-NN, ANN/IVF) → chunking → rag-basico → rerank-e-busca-hibrida → avaliacao-de-rag (precision@k, recall@k, fidelidade) → agentes-e-ferramentas (loop ReAct) → avaliacao-de-agentes
+tokens-e-contexto → engenharia-de-contexto (prompt caching, janela efetiva, compactação) → embeddings → similaridade-vetorial → busca-vetorial (k-NN, ANN/IVF) → chunking → rag-basico → rerank-e-busca-hibrida → avaliacao-de-rag (precision@k, recall@k, fidelidade) → agentes-e-ferramentas (loop ReAct) → avaliacao-de-agentes
+
+Nível: o currículo é para quem já programa e usa LLMs. Tokens, janela de contexto e embeddings entram no nível de decisão de engenharia (contagem por provedor, orçamento de entrada e saída, custo de armazenamento, calibração de limiar), não de definição.
+
+Diagnóstico: cada item tem `level` (1 reconhecer, 2 aplicar, 3 diagnosticar), definido em `src/content/levels.ts`. O motor começa pelo item mais difícil de cada conceito; acerto sobe, erro desce (busca binária pelo limite do aluno, como o prober do LearnHarness). Item sem nível quebra o carregamento.
+
+Lição: cada passo de explicação termina em uma verificação aplicada (um passo de raciocínio, uma checagem).
 
 Cada conceito tem no mínimo: 3 itens de diagnóstico, uma lição com predict/explain/check (+ lab quando houver), 2 práticas e a rubrica dos itens livres.
 
@@ -173,5 +179,5 @@ Cada lab exporta: `LabComponent({ task?, onStateChange })` e funções puras em 
 - `npm ci && npm run dev`: a experiência completa funciona sem chave. `npm run build` passa sem erros.
 - Lint, typecheck, Vitest e Playwright passam no CI.
 - O e2e cobre: diagnóstico → aceitar plano → lição com previsão e verificação → prática que usa um lab → o grafo mostra os novos nós depois de recarregar a página.
-- Os 10 conceitos e os 5 labs funcionam, todos em PT-BR. O layout é responsivo e acessível (teclado, contraste AA).
+- Os 11 conceitos e os 5 labs funcionam, todos em PT-BR. O layout é responsivo e acessível (teclado, contraste AA).
 - README em PT-BR com o propósito, como rodar e como contribuir com conteúdo (CONTRIBUTING.md).

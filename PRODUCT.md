@@ -39,7 +39,7 @@ O harness não custa nada: é open-source (MIT), roda inteiro no navegador, sem 
 
 ## Evidence on Hand
 
-- Currículo real de 10 conceitos em `src/content/concepts/`.
+- Currículo real de 11 conceitos em `src/content/concepts/`.
 - Corpus com vetores reais pré-computados em `src/labs/core/data/corpus.json`.
 - Não há depoimentos, números de uso nem clientes: não inventar.
 

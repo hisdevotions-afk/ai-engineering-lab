@@ -19,7 +19,7 @@ test('diagnóstico → plano → lição (previsão + verificação) → prátic
 
   // diagnóstico: erra de propósito (alternativas erradas conhecidas) com confiança média
   const wrongs =
-    /Sempre uma palavra inteira|Só a pergunta do usuário|menos tokens, porque português é mais compacto/;
+    /O provedor aplica uma sobretaxa|Funciona: só a entrada conta|O texto visível foi truncado/;
   for (let i = 0; i < 4 && /aprender\/medir/.test(page.url()); i++) {
     await page.getByRole('radio', { name: wrongs }).check();
     await confidence(page, 3);
@@ -35,19 +35,30 @@ test('diagnóstico → plano → lição (previsão + verificação) → prátic
 
   // lição 1: previsão obrigatória antes de qualquer coisa
   await expect(page.getByRole('button', { name: 'Continuar' })).toHaveCount(0);
-  await page.getByRole('button', { name: /cerca de 3 a 6 tokens/ }).click();
+  await page.getByRole('button', { name: /A API recusa ou limita a saída/ }).click();
   await expect(page.getByText('O que acontece de verdade')).toBeVisible();
   await page.getByRole('button', { name: 'Continuar' }).click(); // → explain 1
-  await page.getByRole('button', { name: 'Continuar' }).click(); // → explain 2
-  await page.getByRole('button', { name: 'Continuar' }).click(); // → check
+  await page.getByRole('button', { name: 'Continuar' }).click(); // → check 1
 
   // verificação: errar não avança e volta à explicação por outro ângulo
-  await choose(page, 'Nada, o limite só vale para a entrada');
+  await choose(page, /Ele tem poucos parâmetros/);
   await page.getByRole('button', { name: 'Verificar' }).click();
   await expect(page.getByText('Outro ângulo').first()).toBeVisible();
-  await expect(page.getByText(/mesa de trabalho/).first()).toBeVisible();
+  await expect(page.getByText(/conjunto fixo de peças/).first()).toBeVisible();
   await page.getByRole('button', { name: 'Continuar' }).click();
-  await choose(page, /A resposta será cortada ou a chamada falhará/);
+  await choose(page, /Ele opera sobre subpalavras, não sobre letras/);
+  await page.getByRole('button', { name: 'Verificar' }).click();
+  await expect(page.getByText('Muito bem!')).toBeVisible();
+
+  // passos 2 e 3: cada explicação termina numa verificação aplicada
+  await page.getByRole('button', { name: 'Continuar' }).click(); // → explain 2
+  await page.getByRole('button', { name: 'Continuar' }).click(); // → check 2
+  await choose(page, /Não cabe: o documento tem ≈ 10\.000 tokens/);
+  await page.getByRole('button', { name: 'Verificar' }).click();
+  await expect(page.getByText('Muito bem!')).toBeVisible();
+  await page.getByRole('button', { name: 'Continuar' }).click(); // → explain 3
+  await page.getByRole('button', { name: 'Continuar' }).click(); // → check 3
+  await choose(page, /≈ 105\.000/);
   await page.getByRole('button', { name: 'Verificar' }).click();
   await expect(page.getByText('Muito bem!')).toBeVisible();
   await page.getByRole('button', { name: 'Continuar' }).click();
@@ -55,15 +66,23 @@ test('diagnóstico → plano → lição (previsão + verificação) → prátic
 
   // lição 2 (Embeddings), que inclui um passo de lab
   await page.getByRole('link', { name: /Próxima lição: Embeddings/ }).click();
-  await page.getByRole('button', { name: /Próximas, pois pedem a mesma coisa/ }).click();
+  await page.getByRole('button', { name: /Cerca de 60 GB/ }).click();
   await page.getByRole('button', { name: 'Continuar' }).click(); // → explain
-  // passo lab: dirige o lab real pelo textbox
   await page.getByRole('button', { name: 'Continuar' }).click(); // → lab
+  // passo lab: dirige o lab real pelo textbox
   const lab = page.getByTestId('lab-host');
   await lab.getByRole('textbox').first().fill('Como faço para trocar minha senha?');
   await expect(page.getByText('Tarefa cumprida!')).toBeVisible();
-  await page.getByRole('button', { name: 'Continuar' }).click();
+  await page.getByRole('button', { name: 'Continuar' }).click(); // → check 1
   await choose(page, /Fica incorreta/);
+  await page.getByRole('button', { name: 'Verificar' }).click();
+  await page.getByRole('button', { name: 'Continuar' }).click(); // → explain 2
+  await page.getByRole('button', { name: 'Continuar' }).click(); // → check 2
+  await choose(page, /Só os primeiros ≈ 512 tokens entram no vetor/);
+  await page.getByRole('button', { name: 'Verificar' }).click();
+  await page.getByRole('button', { name: 'Continuar' }).click(); // → explain 3
+  await page.getByRole('button', { name: 'Continuar' }).click(); // → check 3
+  await choose(page, /Quantização para int8/);
   await page.getByRole('button', { name: 'Verificar' }).click();
   await page.getByRole('button', { name: 'Continuar' }).click();
   await expect(page.getByRole('heading', { name: /Lição concluída: Embeddings/ })).toBeVisible();
@@ -71,7 +90,8 @@ test('diagnóstico → plano → lição (previsão + verificação) → prátic
   // prática do conceito, com o lab
   await page.getByRole('link', { name: 'Praticar este conceito' }).click();
   await page.getByRole('button', { name: 'Começar prática' }).click();
-  for (let i = 0; i < 2; i++) {
+  for (let i = 0; i < 6; i++) {
+    if (await page.getByText('Rodada concluída').count()) break;
     const labHost = page.getByTestId('lab-host');
     if (await labHost.count()) {
       await labHost.getByRole('textbox').first().fill('Quero devolver um produto defeituoso');
