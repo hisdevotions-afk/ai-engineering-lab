@@ -85,22 +85,20 @@ test.describe('configurações', () => {
     await expect(page.getByRole('radio', { name: /Rubrica local/ })).toBeChecked();
     const api = page.getByRole('radio', { name: /API com chave/ });
     await expect(api).toBeDisabled();
-    await expect(
-      page.getByText('Configure um provedor de API em Configurações.').first(),
-    ).toBeVisible();
+    await expect(page.getByText('Nenhuma chave de API configurada ainda.')).toBeVisible();
     await page.getByRole('radio', { name: /Codex CLI/ }).click();
     await expect(page.getByRole('radio', { name: /Codex CLI/ })).toBeChecked();
     await expect(page.getByText(/Motor ativo: Codex/).first()).toBeVisible();
     await page.getByRole('radio', { name: /Rubrica local/ }).click();
-    await expect(page.getByText('Funcionando sem LLM')).toBeVisible();
+    await expect(page.getByText(/Motor ativo: Rubrica local/)).toBeVisible();
   });
   test('"Testar" só habilita com motor e usa o servidor para assinatura', async ({ page }) => {
     await page.goto('/config');
-    await expect(page.getByRole('button', { name: /Testar o motor ativo/ })).toBeDisabled();
-    await expect(page.getByText(/Escolha um motor acima/)).toBeVisible();
+    await expect(page.getByRole('button', { name: /Testar conexão/ })).toBeDisabled();
+    await expect(page.getByText(/não há conexão para testar/)).toBeVisible();
     await page.getByRole('radio', { name: /Claude Code/ }).click();
     await expect(page.getByText(/Motor ativo: Claude Code/).first()).toBeVisible();
-    await page.getByRole('button', { name: /Testar o motor ativo/ }).click();
+    await page.getByRole('button', { name: /Testar conexão/ }).click();
     await expect(page.getByText(/Conexão funcionou/)).toBeVisible();
   });
 });
@@ -181,7 +179,7 @@ test.describe('teclado e estados', () => {
     const before = await page.evaluate(() =>
       JSON.stringify(JSON.parse(localStorage.getItem('ael-learner')!).state.measure),
     );
-    await page.getByRole('link', { name: 'Início' }).click();
+    await page.getByRole('link', { name: 'Novo objetivo' }).click();
     await page.getByRole('button', { name: /Quero aprender: Embeddings/ }).click();
     await expect(page).toHaveURL(/aprender\/medir/);
     const after = await page.evaluate(() =>

@@ -3,7 +3,6 @@ import { NavLink, Outlet, useLocation } from 'react-router-dom';
 import {
   Dumbbell,
   GraduationCap,
-  Home,
   Menu,
   Network,
   PanelLeftClose,
@@ -21,7 +20,6 @@ import { ThemeToggle } from '@/ui';
 import { ErrorBoundary } from './ErrorBoundary';
 
 const links: [string, string, LucideIcon][] = [
-  ['/', 'Início', Home],
   ['/aprender/plano', 'Ensinar', GraduationCap],
   ['/aprender/praticar', 'Praticar', Dumbbell],
   ['/meu-grafo', 'Meu grafo', Network],
@@ -91,9 +89,11 @@ function Sidebar({
         end
         onClick={onNavigate}
         title={collapsed ? 'Novo objetivo' : undefined}
-        className={`mb-1 flex items-center gap-3 rounded-md py-2 text-[15px] font-medium text-fg transition-colors hover:bg-surface-2 ${
-          collapsed ? 'justify-center' : 'px-3'
-        }`}
+        className={({ isActive }) =>
+          `mb-1 flex items-center gap-3 rounded-md py-2 text-[15px] font-medium text-fg transition-colors ${
+            isActive ? 'bg-surface-3' : 'hover:bg-surface-2'
+          } ${collapsed ? 'justify-center' : 'px-3'}`
+        }
       >
         <span
           aria-hidden
@@ -109,7 +109,6 @@ function Sidebar({
           <NavLink
             key={to}
             to={to}
-            end={to === '/'}
             className={cls}
             onClick={onNavigate}
             title={collapsed ? text : undefined}
