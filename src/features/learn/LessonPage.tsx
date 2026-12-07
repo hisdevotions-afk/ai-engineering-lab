@@ -4,7 +4,16 @@ import { useCurriculum } from '@/content/registry';
 import { isPassing } from '@/engine/evaluate';
 import { isMastered } from '@/engine/mastery';
 import { RagScene } from './scenes/RagScene';
-import { canContinue, currentStep, explainText, isLessonDone } from '@/engine/teach';
+import { nextToLearn } from '@/engine/plan';
+import {
+  canContinue,
+  canSkip,
+  currentStep,
+  explainText,
+  isLessonDone,
+  readingsBefore,
+} from '@/engine/teach';
+import { knownOf } from '@/store/learner';
 import { cid, type Evaluation } from '@/engine/types';
 import { useLearner } from '@/store/learner';
 import { LabHost } from './LabHost';
@@ -21,6 +30,7 @@ export function LessonPage() {
   const [feedback, setFeedback] = useState<Evaluation>();
   const [busy, setBusy] = useState(false);
   const [predText, setPredText] = useState('');
+  const [reading, setReading] = useState('');
   const state = lessons[id];
 
   useEffect(() => {
@@ -39,13 +49,30 @@ export function LessonPage() {
   if (!state) return null;
 
   if (isLessonDone(concept, state)) {
-    const next = plan?.steps.find(
-      (s) => s !== concept.id && !completed.includes(s) && !isMastered(mastery[s]?.pKnown ?? 0),
-    );
+    // plano primeiro; acabou o plano, segue pelo currículo: o aprendizado não para no objetivo
+    const next =
+      plan?.steps.find(
+        (s) => s !== concept.id && !completed.includes(s) && !isMastered(mastery[s]?.pKnown ?? 0),
+      ) ?? nextToLearn(curriculum, knownOf(mastery), completed, concept.id);
     return (
       <Card className="space-y-3">
         <h1 className="text-2xl font-semibold tracking-tight">Lição concluída: {concept.title}</h1>
-        <p>As suas afirmações e o seu raciocínio entraram no seu grafo de conhecimento.</p>
+        <p>
+          As ideias desta lição e como elas derivam umas das outras entraram no seu grafo de
+          conhecimento.
+        </p>
+        {(state.skipped ?? 0) > 0 && (
+          <Callout title="Revisão marcada">
+            Você pulou {state.skipped === 1 ? 'um passo' : `${state.skipped} passos`}. Esse conceito
+            volta na prática de amanhã para firmar.
+          </Callout>
+        )}
+        {!next && (
+          <p className="text-fg-muted">
+            Você passou por todo o currículo. Para ir além, pergunte qualquer tema na tela inicial
+            (modo aberto) ou continue praticando.
+          </p>
+        )}
         <div className="flex flex-wrap gap-3">
           {next && (
             <Link to={`/aprender/licao/${next}`} className={btn}>
@@ -70,13 +97,14 @@ export function LessonPage() {
   const go = () => {
     setFeedback(undefined);
     setPredText('');
-    lessonEvent(concept.id, { type: 'continue' });
+    setReading('');
+    lessonEvent(concept.id, { type: 'continue', reading });
   };
 
   const onCheck = async (s: Submission) => {
     if (step.kind !== 'check') return;
     setBusy(true);
-    const ev = await evaluate(step.item, s);
+    const ev = await evaluate(step.item, s, readingsBefore(concept, state, state.index));
     const passed = isPassing(ev);
     setFeedback(ev);
     lessonEvent(concept.id, { type: 'check', answer: s.answer, evaluation: ev, passed });
@@ -159,6 +187,12 @@ export function LessonPage() {
             )}
             {step.visual?.kind === 'scene' && <RagScene />}
             <Md text={explainText(step, state)} />
+            <ReadingField
+              key={`${concept.id}-${state.index}-${state.failures}`}
+              value={reading}
+              onChange={setReading}
+              before={state.readings?.filter((r) => r.index === state.index).at(-1)?.text}
+            />
           </>
         )}
         {step.kind === 'check' && (
@@ -201,12 +235,63 @@ export function LessonPage() {
             onOk={() => lessonEvent(concept.id, { type: 'lab', ok: true })}
           />
         )}
-        {canContinue(concept, state) && (
-          <button className={btn} onClick={go}>
-            Continuar
-          </button>
+        {(canContinue(concept, state) || canSkip(concept, state)) && (
+          <div className="flex flex-wrap gap-3">
+            {canContinue(concept, state) && (
+              <button className={btn} onClick={go}>
+                Continuar
+              </button>
+            )}
+            {canSkip(concept, state) && (
+              <button
+                className={btnGhost}
+                onClick={() => {
+                  setFeedback(undefined);
+                  lessonEvent(concept.id, { type: 'skip' });
+                }}
+              >
+                {step.kind === 'lab' ? 'Pular o laboratório' : 'Seguir sem acertar'}
+              </button>
+            )}
+          </div>
         )}
       </Card>
+    </div>
+  );
+}
+
+/**
+ * Pensar em voz alta enquanto lê: o que fez sentido, onde estranhou, o que lembrou. Opcional e sem
+ * nota; ajuda a corrigir a leitura quando a verificação falha.
+ */
+function ReadingField({
+  value,
+  onChange,
+  before,
+}: {
+  value: string;
+  onChange: (v: string) => void;
+  before?: string;
+}) {
+  return (
+    <div className="space-y-2 border-t border-border pt-3">
+      {before && (
+        <p className="text-sm text-fg-muted">
+          Na leitura anterior você escreveu: <em>“{before}”</em>. Onde isso desvia do texto?
+        </p>
+      )}
+      <label htmlFor="reading" className="block text-sm font-medium">
+        O que passou pela sua cabeça lendo isto?{' '}
+        <span className="font-normal text-fg-muted">(opcional)</span>
+      </label>
+      <textarea
+        id="reading"
+        rows={2}
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        placeholder="O que fez sentido, onde estranhou, o que isso te lembrou…"
+        className="w-full rounded-md border border-border bg-surface p-2 text-sm text-fg placeholder:text-fg-muted"
+      />
     </div>
   );
 }

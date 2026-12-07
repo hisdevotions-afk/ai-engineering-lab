@@ -8,10 +8,13 @@ import {
   ensureConcept,
   emptyGraph,
   excerpt,
+  learnConcept,
   type KnowledgeGraph,
+  type Learned,
 } from '@/engine/knowledge';
-import { newMastery, observe } from '@/engine/mastery';
+import { fromLegacyConfidence, newMastery, observe } from '@/engine/mastery';
 import {
+  type Finding,
   startMeasure,
   submitAnswer,
   isMeasureDone,
@@ -19,7 +22,7 @@ import {
   type Outcome,
 } from '@/engine/measure';
 import { acceptPlan, makePlan, revealGap } from '@/engine/plan';
-import { pickPractice, scheduleReview } from '@/engine/practice';
+import { pickPractice, practiceCredit, retestFor, scheduleReview } from '@/engine/practice';
 import {
   gapSuspected,
   isLessonDone,
@@ -31,11 +34,14 @@ import {
 import type { ConceptId, MasteryState, Plan } from '@/engine/types';
 import { storage } from './storage';
 
-export const LEARNER_VERSION = 1;
+/** v2: confiança passou de 1–5 para probabilidade 0–100. */
+export const LEARNER_VERSION = 2;
 
 export interface PracticeRef {
   conceptId: ConceptId;
   practiceId: string;
+  /** Reteste, no fim da rodada, de um problema que falhou ou saiu com dica. */
+  retest?: boolean;
 }
 
 interface Data {
@@ -43,6 +49,8 @@ interface Data {
   goal?: ConceptId;
   measure?: MeasureState;
   mastery: Record<string, MasteryState>;
+  /** O que o diagnóstico mostrou por conceito (piso, teto, concepções erradas, inferido). */
+  findings: Record<string, Finding>;
   plan?: Plan;
   lessons: Record<string, LessonState>;
   completed: string[];
@@ -66,6 +74,8 @@ interface Actions {
     ref: PracticeRef;
     correct: boolean;
     confidence: number;
+    /** Dicas abertas antes de responder. */
+    hintsUsed?: number;
     claim?: string;
     reasoning?: string;
   }) => void;
@@ -82,6 +92,7 @@ const newSession = () =>
 const fresh = (): Data => ({
   sessionId: newSession(),
   mastery: {},
+  findings: {},
   lessons: {},
   completed: [],
   seenPractice: [],
@@ -125,6 +136,12 @@ export function sanitizeLearner(raw: unknown): Data {
         continue;
       mastery[k] = { ...newMastery(k, 0), ...(v as unknown as MasteryState), conceptId: k };
     }
+
+  const findings: Record<string, Finding> = {};
+  if (isRecord(p.findings))
+    for (const [k, v] of Object.entries(p.findings))
+      if (known(k) && isRecord(v) && Array.isArray(v.misconceptions))
+        findings[k] = v as unknown as Finding;
 
   const lessons: Record<string, LessonState> = {};
   if (isRecord(p.lessons))
@@ -196,27 +213,53 @@ export function sanitizeLearner(raw: unknown): Data {
       ids.has(e.to),
   );
 
+  const completed = strings(p.completed).filter(known);
+  const ideas = new Set(
+    getCurriculum().concepts.flatMap((c) => (c.propositions ?? []).map((x) => x.id)),
+  );
+  // grafo salvo antes das ideias: deriva das lições já concluídas
+  const learned = Array.isArray(g.learned)
+    ? g.learned.filter(
+        (l): l is Learned =>
+          isRecord(l) && typeof l.id === 'string' && ideas.has(l.id) && known(l.conceptId),
+      )
+    : completed.reduce((acc, id) => learnConcept(acc, getCurriculum(), id, '', 0), {
+        nodes: [],
+        edges: [],
+        learned: [],
+      } as KnowledgeGraph).learned;
+
   return {
     sessionId: typeof p.sessionId === 'string' && p.sessionId ? p.sessionId : base.sessionId,
     goal,
     measure,
     mastery,
+    findings,
     plan,
     lessons,
-    completed: strings(p.completed).filter(known),
+    completed,
     seenPractice: strings(p.seenPractice),
     practiceSet,
     practiceIndex:
       typeof p.practiceIndex === 'number' && p.practiceIndex >= 0 && practiceSet.length
         ? Math.floor(p.practiceIndex)
         : 0,
-    graph: { nodes, edges },
+    graph: { nodes, edges, learned },
     notice: typeof p.notice === 'string' ? p.notice : undefined,
   };
 }
 
 export function migrateLearner(persisted: unknown, version: number): Data {
   if (version < 1) return fresh();
+  if (version < 2 && isRecord(persisted)) {
+    const m = persisted.measure;
+    if (isRecord(m) && isRecord(m.current) && Array.isArray(m.current.outcomes))
+      m.current.outcomes = m.current.outcomes.map((o: unknown) =>
+        isRecord(o) && typeof o.confidence === 'number'
+          ? { ...o, confidence: fromLegacyConfidence(o.confidence) }
+          : o,
+      );
+  }
   return sanitizeLearner(persisted);
 }
 
@@ -236,11 +279,12 @@ export const useLearner = create<LearnerState>()(
             now,
           );
         }
-        const plan = makePlan(getCurriculum(), m.goal, knownOf(mastery));
+        const findings = { ...s.findings, ...(m.findings as Record<string, Finding>) };
+        const plan = makePlan(getCurriculum(), m.goal, knownOf(mastery), findings);
         let graph = s.graph;
         for (const id of [...plan.steps, m.goal])
           graph = ensureConcept(graph, getCurriculum(), id, s.sessionId, now);
-        return { measure: undefined, mastery, plan, graph };
+        return { measure: undefined, mastery, findings, plan, graph };
       };
 
       return {
@@ -281,7 +325,9 @@ export const useLearner = create<LearnerState>()(
                 (a, b) => (known[a] ?? 0) - (known[b] ?? 0),
               )[0];
               if (gap) {
-                out.plan = revealGap(getCurriculum(), s.plan, known, gap);
+                out.plan = revealGap(getCurriculum(), s.plan, known, gap, s.findings);
+                if (s.findings[gap]?.inferred)
+                  out.findings = { ...s.findings, [gap]: { ...s.findings[gap]!, inferred: false } };
                 out.mastery = withMastery(
                   s.mastery,
                   gap,
@@ -293,21 +339,34 @@ export const useLearner = create<LearnerState>()(
             }
 
             // lição concluída: domínio, revisão espaçada e afirmações no grafo
-            if (e.type === 'continue' && isLessonDone(concept, next) && !s.completed.includes(id)) {
+            if (
+              (e.type === 'continue' || e.type === 'skip') &&
+              isLessonDone(concept, next) &&
+              !s.completed.includes(id)
+            ) {
+              // sem erro e sem pulo: domínio firme; com pulo, a revisão volta em 1 dia
+              const ok = !next.skipped;
+              const clean = ok && next.checks.every((c) => isPassing(c.evaluation));
               const mastery = withMastery(
                 s.mastery,
                 id,
                 (m) => {
-                  const o = observe(m, true, next.failures === 0 ? 4 : 3, now);
+                  const o = observe(m, ok, clean ? 90 : 50, now);
                   return scheduleReview(
-                    { ...o, pKnown: Math.min(0.99, o.pKnown + (next.failures === 0 ? 0.1 : 0)) },
-                    true,
+                    { ...o, pKnown: Math.min(0.99, o.pKnown + (clean ? 0.1 : 0)) },
+                    ok,
                     now,
                   );
                 },
                 now,
               );
-              let graph = ensureConcept(s.graph, getCurriculum(), id, s.sessionId, now);
+              let graph = learnConcept(
+                ensureConcept(s.graph, getCurriculum(), id, s.sessionId, now),
+                getCurriculum(),
+                id,
+                s.sessionId,
+                now,
+              );
               for (const c of next.checks.filter((x) => isPassing(x.evaluation))) {
                 graph = addClaim(graph, getCurriculum(), {
                   conceptId: id,
@@ -323,7 +382,7 @@ export const useLearner = create<LearnerState>()(
               out.completed = [...s.completed, id];
               if (s.plan)
                 out.plan = {
-                  ...makePlan(getCurriculum(), s.plan.goal, knownOf(mastery)),
+                  ...makePlan(getCurriculum(), s.plan.goal, knownOf(mastery), s.findings),
                   acceptedAt: s.plan.acceptedAt,
                 };
             }
@@ -361,15 +420,30 @@ export const useLearner = create<LearnerState>()(
               now: Date.now(),
             }),
           })),
-        answerPractice: ({ ref, correct, confidence, claim, reasoning }) =>
+        answerPractice: ({ ref, correct, confidence, hintsUsed = 0, claim, reasoning }) =>
           set((s) => {
             const now = Date.now();
+            const credit = practiceCredit(correct, confidence, hintsUsed);
             const mastery = withMastery(
               s.mastery,
               ref.conceptId,
-              (m) => scheduleReview(observe(m, correct, confidence, now), correct, now),
+              (m) =>
+                scheduleReview(observe(m, correct, credit.confidence, now), credit.success, now),
               now,
             );
+            // nada que falhou termina a rodada sem reteste, e o reteste é em outro problema
+            const retestId =
+              credit.success || ref.retest
+                ? undefined
+                : retestFor(
+                    getCurriculum(),
+                    ref.conceptId,
+                    ref.practiceId,
+                    s.practiceSet.map((r) => r.practiceId),
+                  );
+            const practiceSet = retestId
+              ? [...s.practiceSet, { conceptId: ref.conceptId, practiceId: retestId, retest: true }]
+              : s.practiceSet;
             const graph =
               claim && correct
                 ? addClaim(s.graph, getCurriculum(), {
@@ -384,6 +458,7 @@ export const useLearner = create<LearnerState>()(
             return {
               mastery,
               graph,
+              practiceSet,
               seenPractice: s.seenPractice.includes(ref.practiceId)
                 ? s.seenPractice
                 : [...s.seenPractice, ref.practiceId],
@@ -403,6 +478,7 @@ export const useLearner = create<LearnerState>()(
         goal: s.goal,
         measure: s.measure,
         mastery: s.mastery,
+        findings: s.findings,
         plan: s.plan,
         lessons: s.lessons,
         completed: s.completed,

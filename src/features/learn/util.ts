@@ -18,10 +18,12 @@ export function shuffled(options: Option[], seed: string): Option[] {
   return out;
 }
 
+/** Rótulo de cada parada de CONFIDENCE_STOPS (0, 30, 50, 70, 90, 100). */
 export const CONFIDENCE_LABELS = [
-  'Chutei',
+  'Acho que errei',
   'Pouca certeza',
-  'Mais ou menos',
+  'Cara ou coroa',
+  'Provável',
   'Bastante certeza',
   'Tenho certeza',
 ] as const;

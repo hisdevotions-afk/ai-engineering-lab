@@ -110,11 +110,12 @@ export async function generateTopic(rawTopic: string, deps: GenerateDeps): Promi
     // 2. geração, com um reparo guiado pelos erros do validador
     const known = [...deps.core, ...deps.previous];
     const knownIds = new Set(known.map((c) => c.id as string));
+    const knownProps = new Set(known.flatMap((c) => (c.propositions ?? []).map((q) => q.id)));
     const base = generatePrompt(topic, [...deps.core, ...deps.previous]);
     const build = (bundle: WireBundle, audit: Origin['audit']) =>
       toConcepts(bundle, { topic, model: deps.model, now: now(), audit, core: known });
     const validate = (text: string): { bundle?: WireBundle; errors: string[] } => {
-      const parsed = parseBundle(jsonOf(text), knownIds);
+      const parsed = parseBundle(jsonOf(text), knownIds, knownProps);
       if (!parsed.ok) return { errors: parsed.errors };
       try {
         build(parsed.value, { status: 'skipped', notes: [] });

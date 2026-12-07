@@ -5,7 +5,7 @@ async function choose(page: Page, text: string | RegExp) {
   await page.getByRole('radio', { name: text }).check();
 }
 async function confidence(page: Page, n: number) {
-  await page.getByRole('radio', { name: new RegExp(`^${n} ·`) }).check();
+  await page.getByRole('radio', { name: new RegExp(`^${n}% ·`) }).check();
 }
 
 test('diagnóstico → plano → lição (previsão + verificação) → prática com lab → grafo persiste', async ({
@@ -22,7 +22,7 @@ test('diagnóstico → plano → lição (previsão + verificação) → prátic
     /O provedor aplica uma sobretaxa|Funciona: só a entrada conta|O texto visível foi truncado/;
   for (let i = 0; i < 4 && /aprender\/medir/.test(page.url()); i++) {
     await page.getByRole('radio', { name: wrongs }).check();
-    await confidence(page, 3);
+    await confidence(page, 50);
     await page.getByRole('button', { name: /Responder e continuar/ }).click();
   }
   await expect(page).toHaveURL(/aprender\/plano/);
@@ -97,13 +97,13 @@ test('diagnóstico → plano → lição (previsão + verificação) → prátic
       await labHost.getByRole('textbox').first().fill('Quero devolver um produto defeituoso');
     } else if ((await page.getByRole('textbox', { name: 'Sua resposta' }).count()) === 0) {
       await page.locator('fieldset').first().getByRole('radio').first().check();
-      await confidence(page, 4);
+      await confidence(page, 90);
       await page.getByRole('button', { name: 'Responder' }).click();
     } else {
       await page
         .getByRole('textbox', { name: 'Sua resposta' })
         .fill('vetor com significado próximo');
-      await confidence(page, 4);
+      await confidence(page, 90);
       await page.getByRole('button', { name: 'Responder' }).click();
     }
     await expect(page.getByText(/Este problema usava/)).toBeVisible();

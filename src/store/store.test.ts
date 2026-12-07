@@ -19,7 +19,7 @@ describe('learner store', () => {
       const m = useLearner.getState().measure!;
       const n = nextItem(curriculum, m);
       if (!n) break;
-      useLearner.getState().answerMeasure({ correct: false, confidence: 3 });
+      useLearner.getState().answerMeasure({ correct: false, confidence: 70 });
     }
     const plan = useLearner.getState().plan!;
     expect(plan.goal).toBe('rag-basico');
@@ -153,7 +153,7 @@ describe('persistência: estado antigo ou corrompido não derruba o app', () => 
     for (const lixo of [null, 7, 'x', [], { mastery: null, graph: 3, completed: 'a' }]) {
       const s = sanitizeLearner(lixo);
       expect(s.mastery).toEqual({});
-      expect(s.graph).toEqual({ nodes: [], edges: [] });
+      expect(s.graph).toEqual({ nodes: [], edges: [], learned: [] });
       expect(s.completed).toEqual([]);
     }
   });
@@ -201,5 +201,103 @@ describe('sanitizeSettings (localStorage corrompido)', () => {
     await useSettings.persist.rehydrate();
     expect(useSettings.getState().llm.model).toBe('gpt-4o-mini');
     expect(useSettings.getState().llm.model.trim()).toBeTruthy();
+  });
+});
+
+describe('store: confiança v2, achados e reteste', () => {
+  it('v1 → v2 converte a confiança de um diagnóstico em andamento', () => {
+    const m = {
+      goal: 'rag-basico',
+      queue: [],
+      pKnown: {},
+      assessed: [],
+      current: {
+        conceptId: 'tokens-e-contexto',
+        outcomes: [{ correct: true, confidence: 4 }],
+        p: 0.5,
+      },
+    };
+    const out = migrateLearner({ goal: 'rag-basico', measure: m }, 1);
+    expect(out.measure!.current!.outcomes[0]!.confidence).toBe(90);
+  });
+
+  it('diagnóstico guarda concepções erradas e o plano as usa', () => {
+    useLearner.getState().chooseGoal(cid('embeddings'));
+    let guard = 0;
+    while (useLearner.getState().measure && guard++ < 60)
+      useLearner
+        .getState()
+        .answerMeasure({ correct: false, confidence: 90, misconception: 'maior é melhor' });
+    const { findings, plan } = useLearner.getState();
+    expect(Object.values(findings).some((f) => f.misconceptions.includes('maior é melhor'))).toBe(
+      true,
+    );
+    expect(Object.values(plan!.rationale).join(' ')).toContain('“maior é melhor”');
+  });
+
+  it('erro na prática ganha reteste em outro problema no fim; reteste não gera outro', () => {
+    const id = cid('tokens-e-contexto');
+    const [p1] = getConcept(curriculum, id).practice;
+    useLearner.setState({ practiceSet: [{ conceptId: id, practiceId: p1!.id }], practiceIndex: 0 });
+    useLearner.getState().answerPractice({
+      ref: { conceptId: id, practiceId: p1!.id },
+      correct: false,
+      confidence: 50,
+    });
+    const set = useLearner.getState().practiceSet;
+    expect(set).toHaveLength(2);
+    expect(set[1]).toMatchObject({ conceptId: id, retest: true });
+    expect(set[1]!.practiceId).not.toBe(p1!.id);
+
+    useLearner.getState().answerPractice({ ref: set[1]!, correct: false, confidence: 50 });
+    expect(useLearner.getState().practiceSet).toHaveLength(2);
+  });
+
+  it('acerto que precisou do nome do conceito também volta para reteste', () => {
+    const id = cid('tokens-e-contexto');
+    const [p1] = getConcept(curriculum, id).practice;
+    const ref = { conceptId: id, practiceId: p1!.id };
+    useLearner.setState({ practiceSet: [ref], practiceIndex: 0 });
+    useLearner.getState().answerPractice({ ref, correct: true, confidence: 90, hintsUsed: 2 });
+    expect(useLearner.getState().practiceSet).toHaveLength(2);
+    expect(useLearner.getState().mastery[id]!.reviewStage).toBe(0);
+  });
+});
+
+describe('store: grafo de ideias e leitura', () => {
+  it('concluir uma lição registra as ideias dela no grafo', () => {
+    const id = cid('tokens-e-contexto');
+    const c = getConcept(curriculum, id);
+    const L = useLearner.getState();
+    L.beginLesson(id);
+    for (const stp of c.lesson) {
+      if (stp.kind === 'predict') L.lessonEvent(id, { type: 'predict', answer: 'palpite' });
+      if (stp.kind === 'check' && stp.item.kind === 'choice')
+        L.lessonEvent(id, {
+          type: 'check',
+          answer: 'x',
+          evaluation: evaluateChoice(stp.item, stp.item.correct),
+          passed: true,
+        });
+      if (stp.kind === 'lab') L.lessonEvent(id, { type: 'lab', ok: true });
+      L.lessonEvent(id, { type: 'continue', reading: stp.kind === 'explain' ? 'li' : undefined });
+    }
+    const s = useLearner.getState();
+    expect(s.completed).toContain(id);
+    expect(s.graph.learned.map((l) => l.id)).toEqual(c.propositions!.map((p) => p.id));
+    expect(s.lessons[id]!.readings!.length).toBe(
+      c.lesson.filter((x) => x.kind === 'explain').length,
+    );
+  });
+
+  it('grafo salvo antes das ideias deriva das lições concluídas', async () => {
+    const { sanitizeLearner } = await import('./learner');
+    const s = sanitizeLearner({
+      completed: ['tokens-e-contexto'],
+      graph: { nodes: [], edges: [] },
+    });
+    expect(s.graph.learned.map((l) => l.id)).toContain('tok-janela');
+    const lixo = sanitizeLearner({ graph: { nodes: [], edges: [], learned: [{ id: 'nada' }, 3] } });
+    expect(lixo.graph.learned).toEqual([]);
   });
 });

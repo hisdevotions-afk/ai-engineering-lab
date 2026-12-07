@@ -1,12 +1,67 @@
-import type { Curriculum } from './curriculum';
-import type { ConceptId, KnowledgeEdge, KnowledgeNode } from './types';
+import { derivationDepth, type Curriculum } from './curriculum';
+import type { Chain, ConceptId, KnowledgeEdge, KnowledgeNode, Proposition } from './types';
+
+/** Procedência de uma ideia no grafo: a lição que a ensinou. */
+export interface Learned {
+  id: string;
+  conceptId: ConceptId;
+  sessionId: string;
+  at: number;
+}
 
 export interface KnowledgeGraph {
   nodes: KnowledgeNode[];
   edges: KnowledgeEdge[];
+  /** Ideias já ensinadas; o texto vive no currículo, aqui só a procedência. */
+  learned: Learned[];
 }
 
-export const emptyGraph = (): KnowledgeGraph => ({ nodes: [], edges: [] });
+export const emptyGraph = (): KnowledgeGraph => ({ nodes: [], edges: [], learned: [] });
+
+/** Registra as ideias que a lição do conceito ensina. Idempotente. */
+export function learnConcept(
+  g: KnowledgeGraph,
+  cur: Curriculum,
+  conceptId: ConceptId,
+  sessionId: string,
+  now: number,
+): KnowledgeGraph {
+  const have = new Set(g.learned.map((l) => l.id));
+  const fresh = (cur.byId.get(conceptId)?.propositions ?? [])
+    .filter((p) => !have.has(p.id))
+    .map((p) => ({ id: p.id, conceptId, sessionId, at: now }));
+  return fresh.length ? { ...g, learned: [...g.learned, ...fresh] } : g;
+}
+
+export interface IdeaView {
+  ideas: (Proposition & Learned & { depth: number })[];
+  /** Só as cadeias cujas premissas e conclusão já foram ensinadas. */
+  chains: (Chain & { conceptId: ConceptId })[];
+}
+
+/**
+ * Projeção das ideias ensinadas para leitura: texto do currículo, procedência do aluno e a
+ * profundidade de derivação dentro do que ele já tem (fundamentos em 0).
+ */
+export function ideaView(cur: Curriculum, g: KnowledgeGraph): IdeaView {
+  const text = new Map<string, Proposition>();
+  for (const c of cur.concepts) for (const p of c.propositions ?? []) text.set(p.id, p);
+  const learned = g.learned.filter((l) => text.has(l.id));
+  const have = new Set(learned.map((l) => l.id));
+  const chains = cur.concepts.flatMap((c) =>
+    (c.chains ?? [])
+      .filter((ch) => have.has(ch.conclusion) && ch.premises.every((p) => have.has(p)))
+      .map((ch) => ({ ...ch, conceptId: c.id })),
+  );
+  const premisesOf = new Map<string, string[]>();
+  for (const ch of chains)
+    premisesOf.set(ch.conclusion, [...(premisesOf.get(ch.conclusion) ?? []), ...ch.premises]);
+  const depth = derivationDepth(premisesOf, [...have]);
+  return {
+    ideas: learned.map((l) => ({ ...text.get(l.id)!, ...l, depth: depth.get(l.id) ?? 0 })),
+    chains,
+  };
+}
 export const conceptNodeId = (id: ConceptId) => `concept:${id}`;
 
 /** Garante o nó do conceito (e, se já existir no currículo, arestas de pré-requisito). */
@@ -75,6 +130,7 @@ export function addClaim(g: KnowledgeGraph, cur: Curriculum, c: ClaimInput): Kno
     return base;
   const id = `claim:${c.conceptId}:${base.nodes.filter((n) => n.kind === 'claim').length + 1}`;
   return {
+    ...base,
     nodes: [
       ...base.nodes,
       {

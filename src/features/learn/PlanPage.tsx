@@ -1,7 +1,8 @@
 import { Link, useNavigate } from 'react-router-dom';
 import { useCurriculum } from '@/content/registry';
 import { isMastered } from '@/engine/mastery';
-import { useLearner } from '@/store/learner';
+import { nextToLearn } from '@/engine/plan';
+import { knownOf, useLearner } from '@/store/learner';
 import { btn, btnGhost, Callout, Card, NeedGoal } from './parts';
 
 export function PlanPage() {
@@ -24,6 +25,22 @@ export function PlanPage() {
   const first = remaining[0];
   const accepted = plan.acceptedAt !== undefined;
   const goalTitle = curriculum.byId.get(plan.goal)!.title;
+  const beyond = first ? undefined : nextToLearn(curriculum, knownOf(mastery), completed);
+  const beyondLinks = (
+    <div className="mt-3 flex flex-wrap gap-3">
+      {beyond && (
+        <Link to={`/aprender/licao/${beyond}`} className={btn}>
+          Continuar aprendendo: {curriculum.byId.get(beyond)!.title}
+        </Link>
+      )}
+      <Link to="/aprender/praticar" className={beyond ? btnGhost : btn}>
+        Praticar
+      </Link>
+      <Link to="/" className={btnGhost}>
+        Escolher outro tema
+      </Link>
+    </div>
+  );
 
   return (
     <div className="space-y-4">
@@ -38,10 +55,8 @@ export function PlanPage() {
       )}
       {plan.steps.length === 0 ? (
         <Card>
-          <p>Você já domina tudo o que esse objetivo exige. Que tal consolidar com prática?</p>
-          <Link to="/aprender/praticar" className={`${btn} mt-3`}>
-            Ir para a prática
-          </Link>
+          <p>Você já domina tudo o que esse objetivo exige. Bora para o próximo passo?</p>
+          {beyondLinks}
         </Card>
       ) : (
         <>
@@ -78,6 +93,13 @@ export function PlanPage() {
               );
             })}
           </ol>
+          {plan.assumed && plan.assumed.length > 0 && (
+            <p className="text-sm text-fg-muted">
+              Dei como sabido, sem perguntar, porque você acertou o que depende disso:{' '}
+              {plan.assumed.map((id) => curriculum.byId.get(id)?.title ?? id).join(', ')}. Se algo
+              travar na lição, eu volto nele.
+            </p>
+          )}
           {!accepted ? (
             <div className="flex flex-wrap gap-3">
               <button
@@ -93,12 +115,15 @@ export function PlanPage() {
                 Trocar de objetivo
               </Link>
             </div>
+          ) : first ? (
+            <Link to={`/aprender/licao/${first}`} className={btn}>
+              Continuar: {curriculum.byId.get(first)!.title}
+            </Link>
           ) : (
-            first && (
-              <Link to={`/aprender/licao/${first}`} className={btn}>
-                Continuar: {curriculum.byId.get(first)!.title}
-              </Link>
-            )
+            <Card>
+              <p>Plano concluído. O aprendizado não para aqui:</p>
+              {beyondLinks}
+            </Card>
           )}
         </>
       )}
