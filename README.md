@@ -8,8 +8,8 @@ Um **agente de aprendizagem** guia você por laboratórios interativos de embedd
 
 1. **Medir:** diagnóstico adaptativo. Cada resposta vem com a sua confiança (1–5). Um acerto com baixa confiança vale como conhecimento _frágil_, não como domínio. Errou? O diagnóstico desce para os pré-requisitos.
 2. **Planejar:** a trilha contém só o que falta (pré-requisitos do objetivo menos o que você já domina), em ordem, com a justificativa de cada passo. Você aceita o plano. Se uma verificação revelar uma lacuna nova, o plano é recalculado.
-3. **Ensinar:** cada lição começa com uma **previsão** sua, depois vem a explicação (com um ângulo alternativo se você errar) e uma **verificação**. Você só avança depois de passar nela. Alguns passos pedem para você agir num laboratório.
-4. **Praticar:** problemas intercalados, sem dizer qual conceito usam, em contextos diferentes. As revisões são agendadas para 1, 3, 7 e 14 dias.
+3. **Ensinar:** cada lição começa com uma **previsão** sua, depois vem a explicação (com um ângulo alternativo se você errar) e uma **verificação**. Você só avança depois de passar nela. O feedback fica salvo no passo e, se o erro se repetir, o Lab indica um pré-requisito da trilha para revisar. Alguns passos pedem para você agir num laboratório.
+4. **Praticar:** problemas intercalados, sem dizer qual conceito usam, em contextos diferentes. As revisões são agendadas para 1, 3, 7 e 14 dias. A rodada guarda o resultado enquanto você lê a correção, inclusive após recarregar.
 5. **Meu grafo:** as afirmações e o raciocínio que você formulou viram nós ligados aos conceitos. O grafo mostra o que você **construiu**, e persiste entre sessões.
 
 ## Como rodar
@@ -31,7 +31,7 @@ Para perguntar sobre temas fora do currículo (por exemplo, MCP), rode o app com
 npm run build && npm start   # http://localhost:4173, só em 127.0.0.1
 ```
 
-O servidor gera uma trilha (escopo → conteúdo → revisão automática), valida e entrega ao mesmo motor Medir → Planejar → Ensinar. O conteúdo vem marcado como **gerado por IA, não revisado**, com as ressalvas da revisão. A chave fica em `data/config.json` (permissão 0600) e nunca volta para a tela. Se você tem **Claude Pro/Max** ou **ChatGPT Plus/Pro**, pode usar a assinatura em vez de API paga por uso: instale e faça login no Claude Code (`claude auth login`) ou no Codex CLI (`codex login`) e escolha-o em Configurações. O app só chama o CLI; ele nunca vê o token da sua conta. Detalhes e decisões: [`docs/MODO-ABERTO.md`](docs/MODO-ABERTO.md).
+O servidor gera uma trilha (escopo → conteúdo → revisão automática), valida e entrega ao mesmo motor Medir → Planejar → Ensinar. O conteúdo vem marcado como **gerado por IA, não revisado**, com as ressalvas da revisão. A chave fica em `data/config.json` (permissão 0600) e nunca volta para a tela. Para usar uma conta **ChatGPT** pelo Codex, instale o CLI oficial, execute `codex login` e escolha Codex em Configurações. A tela distingue login de conta, chave de API e ausência de login. O teste de conexão verifica se o modelo responde com a conta conectada. Os limites de uso são definidos pelo provedor. O Claude Code instalado segue a autenticação e a cobrança do próprio CLI. Detalhes e decisões: [`docs/MODO-ABERTO.md`](docs/MODO-ABERTO.md).
 
 ### LLM opcional
 
@@ -41,7 +41,7 @@ Em **/config** você escolhe o modelo, sem amarra a nenhuma empresa:
 - **Qualquer endpoint compatível com a API da OpenAI**: vLLM, llama.cpp, Groq, Together, Mistral, DeepSeek… (você informa URL, modelo e, se precisar, a chave).
 - **APIs de empresas**: OpenRouter, OpenAI, Anthropic, com a sua própria chave.
 
-Com um LLM, respostas livres passam a ser avaliadas pelo modelo; sem ele, a avaliação usa uma rubrica determinística (aproximada, e o app avisa). A chave fica só no seu navegador e vai apenas ao provedor escolhido. O app roda só no navegador, então não há login de conta/assinatura (ex.: planos de chat): o acesso é por chave de API ou servidor local.
+Com um LLM, respostas livres passam a ser avaliadas pelo modelo; sem ele, a avaliação usa uma rubrica determinística (aproximada, e o app avisa). A chave fica só no seu navegador e vai apenas ao provedor escolhido. Para usar o login do Codex, rode o servidor local descrito acima.
 
 Em **/config** também dá para baixar e restaurar uma cópia dos seus dados (a chave de LLM não entra no arquivo).
 
