@@ -82,7 +82,8 @@ test('tema livre: gerar trilha → diagnóstico → plano com selo → lição c
   for (let i = 0; i < 10 && /aprender\/medir/.test(page.url()); i++) {
     await page.getByRole('radio', { name: /Concepção errada A/ }).check();
     await page.getByRole('radio', { name: /^50% ·/ }).check();
-    await page.getByRole('button', { name: /Responder e continuar/ }).click();
+    await page.getByRole('button', { name: 'Responder', exact: true }).click();
+    await page.getByRole('button', { name: /Próxima pergunta|Ver meu plano/ }).click();
   }
   await expect(page).toHaveURL(/aprender\/plano/);
   await expect(page.getByText('Gerado por IA · não revisado').first()).toBeVisible();

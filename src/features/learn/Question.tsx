@@ -1,5 +1,5 @@
 import { useId, useMemo, useState } from 'react';
-import { Check, ChevronRight, X } from 'lucide-react';
+import { Check, ChevronRight, CircleCheck, CircleX, Info, X } from 'lucide-react';
 import { CONFIDENCE_STOPS, DEFAULT_CONFIDENCE } from '@/engine/mastery';
 import type { DiagnosticItem } from '@/engine/types';
 import { btn, btnGhost } from './parts';
@@ -222,7 +222,14 @@ function CardHead({ kind, result }: { kind: QuestionKind; result?: 'ok' | 'erro'
   );
 }
 
-/** A mesma pergunta depois de respondida: marca a certa e a escolhida, como uma prova corrigida. */
+const okRow = 'border-ok bg-ok-bg shadow-[inset_0_0_0_1px_var(--color-ok)]';
+const badRow = 'border-danger bg-danger-bg shadow-[inset_0_0_0_1px_var(--color-danger)]';
+
+/**
+ * A mesma pergunta depois de respondida, como uma prova corrigida: a escolhida ganha borda verde
+ * ou vermelha, a certa fica marcada e a explicação diz qual é a certa e por quê. As alternativas
+ * ficam na mesma ordem da pergunta, então só a cor muda de lugar.
+ */
 export function AnsweredChoice({
   item,
   chosenText,
@@ -237,6 +244,7 @@ export function AnsweredChoice({
   const options = shuffled(item.options, item.id);
   const chosen = options.find((o) => o.text === chosenText);
   const ok = chosen?.id === item.correct;
+  const correctIndex = options.findIndex((o) => o.id === item.correct);
   return (
     <div className={card}>
       <CardHead kind={kind} result={chosen ? (ok ? 'ok' : 'erro') : undefined} />
@@ -244,35 +252,105 @@ export function AnsweredChoice({
       <ul className="space-y-2" aria-label="Alternativas corrigidas">
         {options.map((o, i) => {
           const right = o.id === item.correct;
-          const wrongPick = o.id === chosen?.id && !right;
+          const picked = o.id === chosen?.id;
+          const cls = picked
+            ? `${right ? okRow : badRow} answer-reveal`
+            : right
+              ? `border-ok shadow-[inset_0_0_0_1px_var(--color-ok)] ${chosen ? 'answer-reveal-late' : 'answer-reveal'}`
+              : 'text-fg-muted';
           return (
-            <li
-              key={o.id}
-              className={`${row} ${wrongPick ? 'border-danger/40 bg-danger-bg' : right ? 'border-ok/40' : 'text-fg-muted'}`}
-            >
+            <li key={o.id} className={`${row} ${cls}`}>
               <Letter i={i} />
-              {right && (
+              {right ? (
                 <Check
-                  aria-label="alternativa correta"
+                  aria-label={picked ? 'sua escolha, correta' : 'alternativa correta'}
                   size={16}
-                  strokeWidth={2}
+                  strokeWidth={2.25}
                   className="mt-0.5 shrink-0 text-ok"
                 />
-              )}
-              {wrongPick && (
+              ) : picked ? (
                 <X
                   aria-label="sua escolha, incorreta"
                   size={16}
-                  strokeWidth={2}
+                  strokeWidth={2.25}
                   className="mt-0.5 shrink-0 text-danger"
                 />
-              )}
-              <span className={right || wrongPick ? 'text-fg' : ''}>{o.text}</span>
+              ) : null}
+              <span className={right || picked ? 'text-fg' : ''}>{o.text}</span>
             </li>
           );
         })}
       </ul>
+      <Verdict tone={ok ? 'ok' : chosen ? 'erro' : 'neutro'}>
+        {!ok && (
+          <p>
+            {chosen?.misconception && (
+              <>Essa escolha parte de uma ideia comum, mas errada: “{chosen.misconception}”. </>
+            )}
+            A certa é a <strong>{String.fromCharCode(65 + correctIndex)}</strong>:{' '}
+            {options[correctIndex]!.text}.
+          </p>
+        )}
+        {item.explanation && <p className={ok ? '' : 'mt-2'}>{item.explanation}</p>}
+      </Verdict>
       {children}
+    </div>
+  );
+}
+
+/** Resposta livre corrigida: o texto do aluno ganha a borda do resultado e o retorno vem abaixo. */
+export function AnsweredFree({
+  prompt,
+  answer,
+  ok,
+  kind = 'Pergunta',
+  children,
+}: {
+  prompt: string;
+  answer: string;
+  ok: boolean;
+  kind?: QuestionKind;
+  children?: React.ReactNode;
+}) {
+  return (
+    <div className={card}>
+      <CardHead kind={kind} result={answer ? (ok ? 'ok' : 'erro') : undefined} />
+      <p className="text-[17px] leading-snug font-medium">{prompt}</p>
+      {answer && (
+        <div className={`${row} answer-reveal ${ok ? okRow : badRow}`}>
+          <p className="sr-only">Sua resposta{ok ? ', aceita' : ', a revisar'}:</p>
+          <p className="whitespace-pre-wrap">{answer}</p>
+        </div>
+      )}
+      <div className="answer-panel">{children}</div>
+    </div>
+  );
+}
+
+/** Veredito com a explicação; role=status anuncia o resultado sem roubar o foco do botão de seguir. */
+function Verdict({
+  tone,
+  children,
+}: {
+  tone: 'ok' | 'erro' | 'neutro';
+  children: React.ReactNode;
+}) {
+  const look = {
+    ok: ['bg-ok-bg', 'text-ok', CircleCheck, 'Muito bem!'],
+    erro: ['bg-danger-bg', 'text-danger', CircleX, 'Quase lá'],
+    neutro: ['border border-border bg-surface-2', 'text-fg-muted', Info, 'Tudo bem não saber'],
+  } as const;
+  const [bg, ink, Icon, title] = look[tone];
+  return (
+    <div
+      role="status"
+      className={`answer-panel flex gap-3 rounded-md p-3.5 text-sm leading-relaxed text-fg ${bg}`}
+    >
+      <Icon aria-hidden size={18} strokeWidth={1.75} className={`mt-0.5 shrink-0 ${ink}`} />
+      <div className="min-w-0">
+        <p className="font-semibold">{title}</p>
+        <div className="mt-1">{children}</div>
+      </div>
     </div>
   );
 }

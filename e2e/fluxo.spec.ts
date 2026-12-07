@@ -23,7 +23,8 @@ test('diagnóstico → plano → lição (previsão + verificação) → prátic
   for (let i = 0; i < 4 && /aprender\/medir/.test(page.url()); i++) {
     await page.getByRole('radio', { name: wrongs }).check();
     await confidence(page, 50);
-    await page.getByRole('button', { name: /Responder e continuar/ }).click();
+    await page.getByRole('button', { name: 'Responder', exact: true }).click();
+    await page.getByRole('button', { name: /Próxima pergunta|Ver meu plano/ }).click();
   }
   await expect(page).toHaveURL(/aprender\/plano/);
   await expect(page.getByRole('heading', { name: /Seu plano para “Embeddings”/ })).toBeVisible();

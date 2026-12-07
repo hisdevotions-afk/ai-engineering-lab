@@ -175,7 +175,8 @@ test.describe('teclado e estados', () => {
     await expect(page).toHaveURL(/aprender\/medir/);
     await page.getByRole('radio').first().check();
     await page.getByRole('radio', { name: /^50% ·/ }).check();
-    await page.getByRole('button', { name: /Responder e continuar/ }).click();
+    await page.getByRole('button', { name: 'Responder', exact: true }).click();
+    await page.getByRole('button', { name: /Próxima pergunta|Ver meu plano/ }).click();
     const before = await page.evaluate(() =>
       JSON.stringify(JSON.parse(localStorage.getItem('ael-learner')!).state.measure),
     );

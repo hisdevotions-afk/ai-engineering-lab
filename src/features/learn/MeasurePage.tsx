@@ -2,10 +2,11 @@ import { useEffect, useState } from 'react';
 import { Navigate, useNavigate } from 'react-router-dom';
 import { useCurriculum } from '@/content/registry';
 import { isPassing } from '@/engine/evaluate';
-import { nextItem } from '@/engine/measure';
+import { isMeasureDone, nextItem, submitAnswer } from '@/engine/measure';
+import type { Evaluation } from '@/engine/types';
 import { useLearner } from '@/store/learner';
-import { btnGhost, Card, NeedGoal, plural } from './parts';
-import { Question, type Submission } from './Question';
+import { btnGhost, Card, Feedback, NeedGoal, NextButton, plural } from './parts';
+import { AnsweredChoice, AnsweredFree, Question, type Submission } from './Question';
 import { useEvaluate } from './useEval';
 
 export function MeasurePage() {
@@ -14,6 +15,8 @@ export function MeasurePage() {
   const { goal, measure, plan, answerMeasure, finishMeasure, claim } = useLearner();
   const evaluate = useEvaluate();
   const [busy, setBusy] = useState(false);
+  // resposta corrigida à espera do aluno: só vira medida quando ele segue para a próxima
+  const [review, setReview] = useState<{ itemId: string; s: Submission; ev: Evaluation }>();
 
   // fecha o diagnóstico quando não há mais itens (efeito, nunca durante o render)
   const exhausted = measure !== undefined && nextItem(curriculum, measure) === null;
@@ -29,18 +32,35 @@ export function MeasurePage() {
   const goalTitle = curriculum.byId.get(goal)!.title;
   const answered = measure.assessed.length;
 
+  const shown = review?.itemId === next.item.id ? review : undefined;
+  const outcome = (r: { s: Submission; ev: Evaluation }) => ({
+    correct: isPassing(r.ev),
+    confidence: r.s.confidence,
+    misconception: r.s.misconception,
+  });
+  const last = shown
+    ? isMeasureDone(curriculum, submitAnswer(curriculum, measure, outcome(shown)))
+    : false;
+
   const submit = async (s: Submission) => {
     setBusy(true);
     const ev = await evaluate(next.item, s);
-    const correct = isPassing(ev);
-    if (s.justification && correct)
+    setBusy(false);
+    setReview({ itemId: next.item.id, s, ev });
+  };
+
+  /** Grava a resposta corrigida e segue. */
+  const commit = () => {
+    if (!shown) return;
+    const o = outcome(shown);
+    if (shown.s.justification && o.correct)
       claim({
         conceptId: next.conceptId,
-        label: s.justification,
+        label: shown.s.justification,
         reasoning: 'Justificativa dada no diagnóstico.',
       });
-    answerMeasure({ correct, confidence: s.confidence, misconception: s.misconception });
-    setBusy(false);
+    setReview(undefined);
+    answerMeasure(o);
   };
 
   return (
@@ -57,24 +77,44 @@ export function MeasurePage() {
         </p>
       </div>
       <Card>
-        <Question
-          key={next.item.id}
-          item={next.item}
-          withConfidence
-          onSubmit={submit}
-          busy={busy}
-          submitLabel="Responder e continuar"
-        />
+        {shown ? (
+          <div className="space-y-4">
+            {next.item.kind === 'choice' ? (
+              <AnsweredChoice item={next.item} chosenText={shown.s.answer} />
+            ) : (
+              <AnsweredFree
+                prompt={next.item.prompt}
+                answer={shown.s.answer}
+                ok={isPassing(shown.ev)}
+              >
+                <Feedback e={shown.ev} showCriteria />
+              </AnsweredFree>
+            )}
+            <NextButton onClick={commit}>{last ? 'Ver meu plano' : 'Próxima pergunta'}</NextButton>
+          </div>
+        ) : (
+          <Question
+            key={next.item.id}
+            item={next.item}
+            withConfidence
+            onSubmit={submit}
+            busy={busy}
+            submitLabel="Responder"
+          />
+        )}
       </Card>
-      <button
-        className={btnGhost}
-        onClick={() => {
-          finishMeasure();
-          nav('/aprender/plano');
-        }}
-      >
-        Encerrar diagnóstico e ver o plano
-      </button>
+      {!last && (
+        <button
+          className={btnGhost}
+          onClick={() => {
+            commit();
+            finishMeasure();
+            nav('/aprender/plano');
+          }}
+        >
+          Encerrar diagnóstico e ver o plano
+        </button>
+      )}
     </div>
   );
 }
