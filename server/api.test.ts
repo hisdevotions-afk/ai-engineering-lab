@@ -281,7 +281,7 @@ describe('provedores de assinatura (CLI)', () => {
       baseUrl: '',
     });
     expect(st.cli.claude.installed).toBe(true);
-    expect(st.cli.codex.installed).toBe(true);
+    expect(st.cli.codex).toMatchObject({ installed: true, account: 'chatgpt' });
     expect(JSON.stringify(st)).not.toContain(KEY);
   });
   it('recusa modelo com cara de flag', async () => {
@@ -345,14 +345,33 @@ describe('POST /api/complete', () => {
     await boot();
     await json('PUT', '/api/config', { provider: 'claude-cli', model: 'sonnet' });
     process.env.FAKE_ECHO = '1';
-    const ok = await json('POST', '/api/complete', { prompt: 'PERGUNTA', system: 'SIS' });
+    const ok = await json('POST', '/api/complete', {
+      provider: 'claude-cli',
+      prompt: 'PERGUNTA',
+      system: 'SIS',
+    });
     expect(ok.status).toBe(200);
     const echoed = JSON.parse((await ok.json()).text);
     expect(echoed.stdin).toBe('PERGUNTA');
     expect(echoed.args[echoed.args.indexOf('--system-prompt') + 1]).toBe('SIS');
-    expect((await json('POST', '/api/complete', { prompt: '' })).status).toBe(400);
-    expect((await json('POST', '/api/complete', { prompt: 'x'.repeat(33_000) })).status).toBe(400);
-    expect((await json('POST', '/api/complete', { prompt: 'x', system: 5 })).status).toBe(400);
+    expect(
+      (await json('POST', '/api/complete', { provider: 'claude-cli', prompt: '' })).status,
+    ).toBe(400);
+    expect(
+      (await json('POST', '/api/complete', { provider: 'claude-cli', prompt: 'x'.repeat(33_000) }))
+        .status,
+    ).toBe(400);
+    expect(
+      (await json('POST', '/api/complete', { provider: 'claude-cli', prompt: 'x', system: 5 }))
+        .status,
+    ).toBe(400);
+  });
+  it('recusa um motor diferente da seleção que o navegador enviou', async () => {
+    await boot();
+    await json('PUT', '/api/config', { provider: 'claude-cli' });
+    const r = await json('POST', '/api/complete', { provider: 'codex-cli', prompt: 'oi' });
+    expect(r.status).toBe(409);
+    expect(await r.json()).toMatchObject({ code: 'not_configured' });
   });
   it('recusa Origin de outro site', async () => {
     await boot();

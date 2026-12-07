@@ -69,18 +69,28 @@ describe('completer e juiz', () => {
     const c = makeCompleter('claude-cli', none, f)!;
     expect(await c('pergunta', { system: 'sis' })).toBe('resposta');
     expect(sent?.url).toBe('/api/complete');
-    expect(JSON.parse(sent!.body)).toEqual({ prompt: 'pergunta', system: 'sis' });
+    expect(JSON.parse(sent!.body)).toEqual({
+      provider: 'claude-cli',
+      prompt: 'pergunta',
+      system: 'sis',
+    });
     expect(await makeEngineJudge('codex-cli', none, f)!('p')).toBe('resposta');
   });
   it('serverComplete traduz falhas em mensagens', async () => {
     await expect(
-      serverComplete('x', undefined, undefined, reply(409, { message: 'Escolha o Claude Code.' })),
+      serverComplete(
+        'codex-cli',
+        'x',
+        undefined,
+        undefined,
+        reply(409, { message: 'Escolha o Claude Code.' }),
+      ),
     ).rejects.toThrow(/Escolha o Claude Code/);
-    await expect(serverComplete('x', undefined, undefined, reply(500, 'nada'))).rejects.toThrow(
-      /respondeu 500/,
-    );
     await expect(
-      serverComplete('x', undefined, undefined, (async () =>
+      serverComplete('codex-cli', 'x', undefined, undefined, reply(500, 'nada')),
+    ).rejects.toThrow(/respondeu 500/);
+    await expect(
+      serverComplete('codex-cli', 'x', undefined, undefined, (async () =>
         Promise.reject(new Error('x'))) as typeof fetch),
     ).rejects.toThrow(/servidor local/);
   });

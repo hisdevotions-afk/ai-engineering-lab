@@ -15,7 +15,8 @@ export function scheduleReview(m: MasteryState, success: boolean, now: number): 
   return { ...m, reviewStage: stage, nextReview: now + REVIEW_DAYS[stage]! * DAY };
 }
 
-export const isDue = (m: MasteryState, now: number) => m.nextReview <= now;
+export const isDue = (m: MasteryState, now: number) =>
+  m.reviewStage !== undefined && m.nextReview <= now;
 
 export interface PracticePick {
   conceptId: ConceptId;
@@ -41,12 +42,12 @@ export function rng(seed: number) {
 export function pickPractice(
   cur: Curriculum,
   mastery: Record<string, MasteryState>,
-  opts: { now: number; count: number; seen?: string[]; seed?: number },
+  opts: { now: number; count: number; seen?: string[]; seed?: number; onlyDue?: boolean },
 ): PracticePick[] {
   const rand = rng(opts.seed ?? opts.now);
   const seen = new Set(opts.seen ?? []);
   const studied = Object.values(mastery)
-    .filter((m) => cur.byId.has(m.conceptId))
+    .filter((m) => cur.byId.has(m.conceptId) && (!opts.onlyDue || isDue(m, opts.now)))
     .sort(
       (a, b) =>
         Number(isDue(b, opts.now)) - Number(isDue(a, opts.now)) || a.nextReview - b.nextReview,

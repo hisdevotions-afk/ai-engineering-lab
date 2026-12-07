@@ -45,10 +45,16 @@ test('diagnóstico → plano → lição (previsão + verificação) → prátic
   await page.getByRole('button', { name: 'Verificar' }).click();
   await expect(page.getByText('Outro ângulo').first()).toBeVisible();
   await expect(page.getByText(/conjunto fixo de peças/).first()).toBeVisible();
+  await page.reload();
+  await expect(page.getByText('Quase lá')).toBeVisible();
+  await expect(page.getByText('Outro ângulo').first()).toBeVisible();
   await page.getByRole('button', { name: 'Continuar' }).click();
   await choose(page, /Ele opera sobre subpalavras, não sobre letras/);
   await page.getByRole('button', { name: 'Verificar' }).click();
   await expect(page.getByText('Muito bem!')).toBeVisible();
+  await page.reload();
+  await expect(page.getByText('Muito bem!')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Verificar' })).toHaveCount(0);
 
   // passos 2 e 3: cada explicação termina numa verificação aplicada
   await page.getByRole('button', { name: 'Continuar' }).click(); // → explain 2
@@ -74,6 +80,13 @@ test('diagnóstico → plano → lição (previsão + verificação) → prátic
   await lab.getByRole('textbox').first().fill('Como faço para trocar minha senha?');
   await expect(page.getByText('Tarefa cumprida!')).toBeVisible();
   await page.getByRole('button', { name: 'Continuar' }).click(); // → check 1
+  for (let attempt = 0; attempt < 2; attempt++) {
+    await choose(page, /Continua funcionando igual/);
+    await page.getByRole('button', { name: 'Verificar' }).click();
+    await expect(page.getByText('Quase lá')).toBeVisible();
+  }
+  const recover = page.getByRole('link', { name: /Praticar Tokens e janela de contexto/ });
+  await expect(recover).toHaveAttribute('href', '/aprender/praticar?conceito=tokens-e-contexto');
   await choose(page, /Fica incorreta/);
   await page.getByRole('button', { name: 'Verificar' }).click();
   await page.getByRole('button', { name: 'Continuar' }).click(); // → explain 2
@@ -90,6 +103,8 @@ test('diagnóstico → plano → lição (previsão + verificação) → prátic
   // prática do conceito, com o lab
   await page.getByRole('link', { name: 'Praticar este conceito' }).click();
   await page.getByRole('button', { name: 'Começar prática' }).click();
+  let checkedLabResume = false;
+  let checkedAnswerResume = false;
   for (let i = 0; i < 6; i++) {
     if (await page.getByText('Rodada concluída').count()) break;
     const labHost = page.getByTestId('lab-host');
@@ -107,8 +122,19 @@ test('diagnóstico → plano → lição (previsão + verificação) → prátic
       await page.getByRole('button', { name: 'Responder' }).click();
     }
     await expect(page.getByText(/Este problema usava/)).toBeVisible();
+    const labItem = (await labHost.count()) > 0;
+    if (labItem ? !checkedLabResume : !checkedAnswerResume) {
+      const feedback = labItem ? 'Tarefa cumprida!' : /Muito bem!|Quase lá/;
+      await expect(page.getByText(feedback)).toBeVisible();
+      await page.reload();
+      await expect(page.getByText(feedback)).toBeVisible();
+      if (labItem) checkedLabResume = true;
+      else checkedAnswerResume = true;
+    }
     await page.getByRole('button', { name: /Próximo problema|Concluir rodada/ }).click();
   }
+  expect(checkedLabResume).toBe(true);
+  expect(checkedAnswerResume).toBe(true);
   await expect(page.getByText('Rodada concluída')).toBeVisible();
 
   // grafo: nós novos, e persistem depois de recarregar

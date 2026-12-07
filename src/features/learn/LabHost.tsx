@@ -9,11 +9,13 @@ export function LabHost({
   task,
   onOk,
   practice = false,
+  completed = false,
 }: {
   task: LabTask;
   onOk: () => void;
   /** na prática, o lab não se apresenta: reconhecer o conceito faz parte do exercício */
   practice?: boolean;
+  completed?: boolean;
 }) {
   const { Component } = LABS[task.labId];
   const [result, setResult] = useState<{ ok: boolean; hint?: string }>({ ok: false });
@@ -44,9 +46,9 @@ export function LabHost({
           <Component task={task} onStateChange={handle} />
         </div>
       </LabModeContext.Provider>
-      {result.ok ? (
+      {result.ok || completed ? (
         <Callout tone="ok" title="Tarefa cumprida!">
-          O lab está no estado esperado.
+          {completed ? 'A tarefa foi registrada nesta rodada.' : 'O lab está no estado esperado.'}
         </Callout>
       ) : (
         result.hint && <Callout tone="warn">{result.hint}</Callout>

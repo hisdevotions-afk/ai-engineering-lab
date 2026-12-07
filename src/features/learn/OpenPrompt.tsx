@@ -47,7 +47,7 @@ export function OpenPrompt({
       <p className="text-fg-muted">
         {lead} Para gerar uma trilha sobre ele,{' '}
         <Link to="/config" className="underline">
-          configure um provedor (API ou a sua assinatura Claude/ChatGPT)
+          configure um modelo local, uma API ou o login do Codex
         </Link>{' '}
         em Configurações.
       </p>
