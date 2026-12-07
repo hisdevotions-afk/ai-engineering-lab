@@ -1,3 +1,4 @@
+import { isPassing } from './evaluate';
 import type { Concept, Evaluation, LessonStep } from './types';
 
 /** Estado da lição: predict → explain → check (+ lab). Imutável. */
@@ -63,12 +64,29 @@ export function canSkip(concept: Concept, s: LessonState): boolean {
   return step.kind === 'check' && s.checks.some((c) => c.index === s.index);
 }
 
+/** Uma tentativa só pertence à verificação atual ou à explicação retomada por ela. */
+export function lessonFeedback(concept: Concept, state: LessonState) {
+  const last = state.checks.at(-1);
+  if (!last) return undefined;
+  if (state.index === last.index) return last;
+  if (
+    state.index < last.index &&
+    !isPassing(last.evaluation) &&
+    concept.lesson[state.index]?.kind === 'explain'
+  )
+    return last;
+  return undefined;
+}
+
 /** Texto do passo explain, com ângulo alternativo depois de uma falha. */
 export function explainText(
   step: Extract<LessonStep, { kind: 'explain' }>,
   s: LessonState,
 ): string {
-  return s.failures > 0 && step.altMarkdown ? step.altMarkdown : step.markdown;
+  return s.checks.some((check) => check.index > s.index && !isPassing(check.evaluation)) &&
+    step.altMarkdown
+    ? step.altMarkdown
+    : step.markdown;
 }
 
 export function step(concept: Concept, s: LessonState, e: LessonEvent): LessonState {
@@ -90,7 +108,7 @@ export function step(concept: Concept, s: LessonState, e: LessonEvent): LessonSt
       // falhou: volta ao último explain antes deste check, mas nunca para trás de um check ou lab
       // já aprovado (refazer o que passou é atrito, não aprendizado). Sem explain no caminho, fica aqui.
       let back = s.index - 1;
-      while (back > 0 && concept.lesson[back]?.kind !== 'explain') {
+      while (back >= 0 && concept.lesson[back]?.kind !== 'explain') {
         const k = concept.lesson[back]?.kind;
         if (k === 'check' || k === 'lab')
           return { ...s, passed: false, failures: s.failures + 1, checks };
@@ -98,7 +116,7 @@ export function step(concept: Concept, s: LessonState, e: LessonEvent): LessonSt
       }
       return {
         ...s,
-        index: Math.max(back, 0),
+        index: back >= 0 ? back : s.index,
         revealed: false,
         passed: false,
         failures: s.failures + 1,
@@ -127,9 +145,6 @@ export function step(concept: Concept, s: LessonState, e: LessonEvent): LessonSt
   }
 }
 
-/** Duas falhas seguidas sugerem uma lacuna nos pré-requisitos. */
-export const gapSuspected = (s: LessonState) => s.failures >= 2;
-
 /**
  * O que o aluno pensou lendo as explicações que levam à verificação em `checkIndex`: as do trecho
  * desde a verificação anterior. Uma explicação relida depois de um erro vale pela anotação mais nova.
@@ -142,3 +157,13 @@ export function readingsBefore(concept: Concept, s: LessonState, checkIndex: num
     if (r.index >= from && r.index < checkIndex) latest.set(r.index, r.text);
   return [...latest.entries()].sort((a, b) => a[0] - b[0]).map(([, t]) => t);
 }
+
+/** Duas falhas seguidas na mesma verificação sugerem uma lacuna nos pré-requisitos. */
+export const gapSuspected = (s: LessonState) => {
+  const latest = s.checks.at(-1);
+  if (!latest || isPassing(latest.evaluation)) return false;
+  return (
+    s.checks.filter((attempt) => attempt.index === latest.index && !isPassing(attempt.evaluation))
+      .length === 2
+  );
+};

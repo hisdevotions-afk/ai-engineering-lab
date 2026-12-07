@@ -11,10 +11,11 @@ import {
   currentStep,
   explainText,
   isLessonDone,
+  lessonFeedback,
   readingsBefore,
 } from '@/engine/teach';
 import { knownOf } from '@/store/learner';
-import { cid, type Evaluation } from '@/engine/types';
+import { cid } from '@/engine/types';
 import { useLearner } from '@/store/learner';
 import { LabHost } from './LabHost';
 import { btn, btnGhost, Callout, Card, Feedback, Md, OriginNotice } from './parts';
@@ -27,7 +28,6 @@ export function LessonPage() {
   const concept = curriculum.byId.get(cid(id));
   const { lessons, beginLesson, lessonEvent, plan, mastery, completed } = useLearner();
   const evaluate = useEvaluate();
-  const [feedback, setFeedback] = useState<Evaluation>();
   const [busy, setBusy] = useState(false);
   const [predText, setPredText] = useState('');
   const [reading, setReading] = useState('');
@@ -94,8 +94,24 @@ export function LessonPage() {
   }
 
   const step = currentStep(concept, state)!;
+  const attempt = lessonFeedback(concept, state);
+  const feedback = attempt?.evaluation;
+  const attemptedStep = attempt && concept.lesson[attempt.index];
+  const showCriteria = attemptedStep?.kind === 'check' && attemptedStep.item.kind === 'free';
+  const foundation = plan?.steps.find(
+    (candidate) =>
+      concept.prerequisites.includes(candidate) && !isMastered(mastery[candidate]?.pKnown ?? 0),
+  );
+  const support =
+    attempt &&
+    !state.passed &&
+    foundation &&
+    state.checks.filter((check) => check.index === attempt.index && !isPassing(check.evaluation))
+      .length >= 2
+      ? curriculum.byId.get(foundation)
+      : undefined;
+  const supportStudied = support && completed.includes(support.id);
   const go = () => {
-    setFeedback(undefined);
     setPredText('');
     setReading('');
     lessonEvent(concept.id, { type: 'continue', reading });
@@ -106,7 +122,6 @@ export function LessonPage() {
     setBusy(true);
     const ev = await evaluate(step.item, s, readingsBefore(concept, state, state.index));
     const passed = isPassing(ev);
-    setFeedback(ev);
     lessonEvent(concept.id, { type: 'check', answer: s.answer, evaluation: ev, passed });
     setBusy(false);
   };
@@ -179,8 +194,8 @@ export function LessonPage() {
         )}
         {step.kind === 'explain' && (
           <>
-            {feedback && <Feedback e={feedback} />}
-            {state.failures > 0 && (
+            {feedback && <Feedback e={feedback} showCriteria={showCriteria} />}
+            {feedback && !isPassing(feedback) && (
               <Callout title="Outro ângulo">
                 Vamos ver a explicação de novo, de outro jeito, antes de tentar a verificação.
               </Callout>
@@ -199,22 +214,18 @@ export function LessonPage() {
           <>
             {state.passed && feedback ? (
               step.item.kind === 'choice' ? (
-                <AnsweredChoice
-                  item={step.item}
-                  chosenText={state.checks.at(-1)?.answer}
-                  kind="Verificação"
-                >
+                <AnsweredChoice item={step.item} chosenText={attempt?.answer} kind="Verificação">
                   <Feedback e={feedback} />
                 </AnsweredChoice>
               ) : (
                 <>
                   <p className="text-lg font-medium">{step.item.prompt}</p>
-                  <Feedback e={feedback} />
+                  <Feedback e={feedback} showCriteria={showCriteria} />
                 </>
               )
             ) : (
               <>
-                {feedback && <Feedback e={feedback} />}
+                {feedback && <Feedback e={feedback} showCriteria={showCriteria} />}
                 <Question
                   key={`${step.item.id}-${state.failures}`}
                   item={step.item}
@@ -235,6 +246,21 @@ export function LessonPage() {
             onOk={() => lessonEvent(concept.id, { type: 'lab', ok: true })}
           />
         )}
+        {support && (
+          <Callout title="Revise o pré-requisito">
+            <Link
+              className="underline"
+              to={
+                supportStudied
+                  ? `/aprender/praticar?conceito=${support.id}`
+                  : `/aprender/licao/${support.id}`
+              }
+            >
+              {supportStudied ? 'Praticar' : 'Rever'} {support.title}
+            </Link>
+            <p>Esta lição fica salva no passo atual para você retomar depois.</p>
+          </Callout>
+        )}
         {(canContinue(concept, state) || canSkip(concept, state)) && (
           <div className="flex flex-wrap gap-3">
             {canContinue(concept, state) && (
@@ -245,10 +271,7 @@ export function LessonPage() {
             {canSkip(concept, state) && (
               <button
                 className={btnGhost}
-                onClick={() => {
-                  setFeedback(undefined);
-                  lessonEvent(concept.id, { type: 'skip' });
-                }}
+                onClick={() => lessonEvent(concept.id, { type: 'skip' })}
               >
                 {step.kind === 'lab' ? 'Pular o laboratório' : 'Seguir sem acertar'}
               </button>

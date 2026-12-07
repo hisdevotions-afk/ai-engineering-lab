@@ -319,14 +319,24 @@ describe('practice', () => {
   it('intercala conceitos sem repetir em sequência e prioriza vencidos', () => {
     const mastery = {
       a: { ...newMastery(cid('a'), 0), nextReview: 100 * DAY },
-      b: { ...newMastery(cid('b'), 0), nextReview: 0 },
-      c: { ...newMastery(cid('c'), 0), nextReview: 0 },
+      b: { ...newMastery(cid('b'), 0), reviewStage: 0, nextReview: 0 },
+      c: { ...newMastery(cid('c'), 0), reviewStage: 0, nextReview: 0 },
     };
     const picks = pickPractice(cur, mastery, { now: DAY, count: 6, seed: 1 });
     expect(picks).toHaveLength(6);
     for (let i = 1; i < picks.length; i++)
       expect(picks[i]!.conceptId).not.toBe(picks[i - 1]!.conceptId);
     expect(['b', 'c']).toContain(picks[0]!.conceptId);
+  });
+  it('revisão dedicada exclui conceitos ainda sem agenda ou com revisão futura', () => {
+    const mastery = {
+      a: newMastery(cid('a'), 0),
+      b: scheduleReview(newMastery(cid('b'), 0), true, 0),
+      c: scheduleReview(newMastery(cid('c'), DAY), true, DAY),
+    };
+    const picks = pickPractice(cur, mastery, { now: DAY, count: 4, onlyDue: true });
+    expect(picks.length).toBeGreaterThan(0);
+    expect(picks.map((pick) => pick.conceptId)).toEqual(picks.map(() => 'b'));
   });
 });
 

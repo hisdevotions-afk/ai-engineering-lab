@@ -2,6 +2,12 @@
 import { PRESETS, type LlmConfig, type Provider } from '@/llm/adapter';
 
 export type CliProvider = 'claude-cli' | 'codex-cli';
+export type CodexAccount = 'chatgpt' | 'api-key' | 'signed-out' | 'unknown';
+export type CliStatus = { installed: boolean; version?: string; account?: CodexAccount };
+
+export const CODEX_LOGIN_HINT =
+  'Entre com sua conta ChatGPT no terminal (codex login), depois verifique novamente.';
+
 export type ServerProvider = Provider | CliProvider;
 export type ServerConfig = Omit<LlmConfig, 'provider'> & { provider: ServerProvider };
 
@@ -10,16 +16,16 @@ export const CLI_PROVIDERS: Record<
   { label: string; command: string; models: string[]; hint: string }
 > = {
   'claude-cli': {
-    label: 'Claude Code (sua assinatura Claude Pro/Max)',
+    label: 'Claude Code CLI',
     command: 'claude',
     models: ['sonnet', 'opus', 'haiku'],
-    hint: 'Instale o Claude Code e entre com a sua conta (claude auth login). Modelo: sonnet, opus ou haiku.',
+    hint: 'Use o CLI oficial instalado. A autenticação e a cobrança seguem a configuração do Claude Code. Modelo: sonnet, opus ou haiku.',
   },
   'codex-cli': {
-    label: 'Codex CLI (sua assinatura ChatGPT Plus/Pro)',
+    label: 'Codex CLI (conta ChatGPT)',
     command: 'codex',
     models: [],
-    hint: 'Instale o Codex CLI e entre com o ChatGPT (codex login). O modelo é opcional; vazio usa o padrão da sua conta.',
+    hint: 'Instale o Codex CLI e use codex login para entrar com o ChatGPT. O uso segue os limites da conta. Deixe o modelo vazio para usar o padrão.',
   },
 };
 

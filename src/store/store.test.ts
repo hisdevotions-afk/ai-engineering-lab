@@ -235,32 +235,55 @@ describe('store: confiança v2, achados e reteste', () => {
     expect(Object.values(plan!.rationale).join(' ')).toContain('“maior é melhor”');
   });
 
-  it('erro na prática ganha reteste em outro problema no fim; reteste não gera outro', () => {
-    const id = cid('tokens-e-contexto');
-    const [p1] = getConcept(curriculum, id).practice;
-    useLearner.setState({ practiceSet: [{ conceptId: id, practiceId: p1!.id }], practiceIndex: 0 });
-    useLearner.getState().answerPractice({
-      ref: { conceptId: id, practiceId: p1!.id },
-      correct: false,
-      confidence: 50,
+  const id = cid('tokens-e-contexto');
+  const questions = () => getConcept(curriculum, id).practice.filter((x) => x.item.kind !== 'lab');
+  const answer = (ok: boolean, confidence: number, hintsUsed?: number) => {
+    const s = useLearner.getState();
+    s.savePracticeResult({
+      kind: 'question',
+      ref: s.practiceSet[s.practiceIndex]!,
+      index: s.practiceIndex,
+      answer: 'x',
+      confidence,
+      evaluation: { score: ok ? 1 : 0, met: [], missed: [], feedback: '', source: 'rubric' },
+      ...(hintsUsed ? { hintsUsed } : {}),
     });
+    useLearner.getState().answerPractice();
+  };
+
+  it('erro na prática ganha reteste em outro problema no fim; reteste não gera outro', () => {
+    const p1 = questions()[0]!;
+    useLearner.setState({ practiceSet: [{ conceptId: id, practiceId: p1.id }], practiceIndex: 0 });
+    answer(false, 50);
     const set = useLearner.getState().practiceSet;
     expect(set).toHaveLength(2);
     expect(set[1]).toMatchObject({ conceptId: id, retest: true });
-    expect(set[1]!.practiceId).not.toBe(p1!.id);
+    expect(set[1]!.practiceId).not.toBe(p1.id);
 
-    useLearner.getState().answerPractice({ ref: set[1]!, correct: false, confidence: 50 });
+    // tokens-e-contexto só tem problemas de pergunta: o reteste também é
+    answer(false, 50);
     expect(useLearner.getState().practiceSet).toHaveLength(2);
   });
 
   it('acerto que precisou do nome do conceito também volta para reteste', () => {
-    const id = cid('tokens-e-contexto');
-    const [p1] = getConcept(curriculum, id).practice;
-    const ref = { conceptId: id, practiceId: p1!.id };
-    useLearner.setState({ practiceSet: [ref], practiceIndex: 0 });
-    useLearner.getState().answerPractice({ ref, correct: true, confidence: 90, hintsUsed: 2 });
+    useLearner.setState({
+      practiceSet: [{ conceptId: id, practiceId: questions()[0]!.id }],
+      practiceIndex: 0,
+    });
+    answer(true, 90, 2);
     expect(useLearner.getState().practiceSet).toHaveLength(2);
     expect(useLearner.getState().mastery[id]!.reviewStage).toBe(0);
+  });
+
+  it('lab pulado conta como erro e gera reteste', () => {
+    const emb = cid('embeddings');
+    const lab = getConcept(curriculum, emb).practice.find((x) => x.item.kind === 'lab')!;
+    const ref = { conceptId: emb, practiceId: lab.id };
+    useLearner.setState({ practiceSet: [ref], practiceIndex: 0 });
+    useLearner.getState().savePracticeResult({ kind: 'lab', ref, index: 0, skipped: true });
+    useLearner.getState().answerPractice();
+    expect(useLearner.getState().practiceSet).toHaveLength(2);
+    expect(useLearner.getState().mastery[emb]!.reviewStage).toBe(0);
   });
 });
 
