@@ -126,7 +126,7 @@ test('sem provedor no servidor: explica o que falta e leva às configurações',
   await configure(request, false);
   await ask(page, 'Terraform módulos reutilizáveis');
   await expect(page.getByRole('button', { name: /Gerar trilha sobre/ })).toHaveCount(0);
-  await page.getByRole('link', { name: /configure um provedor/ }).click();
+  await page.getByRole('link', { name: /configure um modelo local/ }).click();
   await expect(page).toHaveURL(/\/config$/);
   expect(calls).toHaveLength(0);
 });

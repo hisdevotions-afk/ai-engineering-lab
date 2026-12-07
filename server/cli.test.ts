@@ -16,6 +16,7 @@ beforeAll(async () => {
 afterEach(() => {
   delete process.env.FAKE_MODE;
   delete process.env.FAKE_ECHO;
+  delete process.env.FAKE_CODEX_ACCOUNT;
   process.env.ANTHROPIC_API_KEY = saved.ANTHROPIC_API_KEY ?? '';
   if (saved.ANTHROPIC_API_KEY === undefined) delete process.env.ANTHROPIC_API_KEY;
   delete process.env.OPENAI_API_KEY;
@@ -94,6 +95,14 @@ describe('Codex CLI', () => {
     expect(r.stdin).toContain('SISTEMA');
     expect(r.stdin).toContain('PEDIDO');
   });
+  it.each(['api-key', 'signed-out', 'unknown'])(
+    'recusa %s antes de gerar texto',
+    async (account) => {
+      process.env.FAKE_CODEX_ACCOUNT = account;
+      expect(await detectCli('codex-cli')).toMatchObject({ installed: true, account });
+      await expect(completeCli('codex-cli', req)).rejects.toThrow(/codex login/);
+    },
+  );
   it('passa o modelo e remove chaves de API', async () => {
     process.env.OPENAI_API_KEY = 'sk-oai-segredo';
     const r = await echoed('codex-cli', { model: 'gpt-5' });

@@ -44,7 +44,7 @@ export function Callout({
   );
 }
 
-export function Feedback({ e }: { e: Evaluation }) {
+export function Feedback({ e, showCriteria = false }: { e: Evaluation; showCriteria?: boolean }) {
   const ok = e.score >= 0.6 && !e.misconception;
   const ref = useRef<HTMLDivElement>(null);
   // o botão "Verificar" some ao responder: leva o foco do teclado para o feedback
@@ -55,6 +55,13 @@ export function Feedback({ e }: { e: Evaluation }) {
     <div ref={ref} tabIndex={-1} className="rounded-md outline-none focus-visible:outline-2">
       <Callout tone={ok ? 'ok' : 'warn'} title={ok ? 'Muito bem!' : 'Quase lá'}>
         <p>{e.feedback}</p>
+        {showCriteria && e.missed.length > 0 && (
+          <ul aria-label="Pontos a desenvolver" className="mt-2 list-disc space-y-1 pl-5">
+            {e.missed.map((criterion) => (
+              <li key={criterion}>{criterion}</li>
+            ))}
+          </ul>
+        )}
         {e.source === 'llm' && <p className="mt-1 text-xs text-fg-muted">Avaliado pelo seu LLM.</p>}
         {e.judgeFailed && (
           <p className="mt-1 text-xs text-fg-muted">
