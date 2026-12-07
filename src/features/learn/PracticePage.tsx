@@ -37,7 +37,7 @@ export function PracticePage() {
     return (
       <Card>
         <h1 className="text-xl font-semibold tracking-tight">Nada para praticar ainda</h1>
-        <p className="mt-2">A prática usa o que você já estudou. Complete uma lição primeiro.</p>
+        <p className="mt-2">Você pratica o que já estudou, então comece por uma lição.</p>
         <Link to="/aprender/plano" className={`${btn} mt-3`}>
           Ir para o plano
         </Link>
@@ -55,9 +55,7 @@ export function PracticePage() {
         <h1 className="text-xl font-semibold tracking-tight">
           Você ainda não estudou “{focusConcept.title}”
         </h1>
-        <p>
-          A prática usa o que você já estudou. Faça a lição primeiro e depois volte para praticar.
-        </p>
+        <p>Faça a lição deste tema e depois volte para praticar.</p>
         <div className="flex flex-wrap gap-3">
           <Link to={`/aprender/licao/${focusConcept.id}`} className={btn}>
             Estudar a lição
@@ -80,13 +78,13 @@ export function PracticePage() {
         <h1 className="text-2xl font-semibold tracking-tight">Praticar</h1>
         {finished && (
           <Callout tone="ok" title="Rodada concluída">
-            O que você errou, ou só acertou com dica, voltou no fim em outro problema. As revisões
-            foram agendadas para 1, 3, 7 e 14 dias, conforme você acerta sem dica.
+            Os conceitos que você errou ou só acertou com dica voltaram no fim, em outro problema.
+            As revisões ficam para daqui a 1, 3, 7 e 14 dias e avançam quando você acerta sem dica.
           </Callout>
         )}
         <p>
-          Misturo conceitos de propósito e não digo qual deles cada problema usa: reconhecer o
-          conceito certo faz parte do aprendizado.
+          Os problemas misturam conceitos e não dizem qual usar, porque reconhecer o conceito certo
+          faz parte do treino.
           {due > 0 &&
             ` Você tem ${plural(due, 'conceito com revisão vencida', 'conceitos com revisão vencida')}.`}
         </p>
@@ -139,7 +137,7 @@ export function PracticePage() {
     <div className="space-y-4">
       <p className="text-sm text-fg-muted">
         Problema {practiceIndex + 1} de {practiceSet.length}
-        {ref.retest && ' · reteste: o mesmo conceito, em outro problema'}
+        {ref.retest && ' · reteste do mesmo conceito, em outro problema'}
       </p>
       <h1 className="text-2xl font-semibold tracking-tight">Praticar</h1>
       <Card className="space-y-4">

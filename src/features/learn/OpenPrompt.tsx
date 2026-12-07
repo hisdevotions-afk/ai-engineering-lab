@@ -27,19 +27,19 @@ export function OpenPrompt({
     }
     if (!mergeOpenConcepts(out.concepts)) {
       setBusy(false);
-      return setError('A trilha gerada não fechou com o currículo atual. Tente gerar de novo.');
+      return setError('A trilha gerada não se encaixou no curso atual. Tente gerar de novo.');
     }
     setBusy(false);
     onReady(out.goal as ConceptId);
   };
 
-  if (status === undefined) return null;
-  const lead = 'Esse tema ainda não está no núcleo do currículo.';
+  if (status === undefined) return <p className="text-fg-muted">Verificando o servidor local…</p>;
+  const lead = 'Esse tema ainda não faz parte do curso.';
   if (status === null)
     return (
       <p className="text-fg-muted">
-        {lead} Para gerar trilhas sobre temas livres, rode o app localmente (<code>npm start</code>
-        ). Enquanto isso, escolha um dos temas abaixo.
+        {lead} Para gerar uma trilha sobre ele, rode o app no seu computador com{' '}
+        <code>npm start</code>. Ou escolha um dos temas abaixo.
       </p>
     );
   if (!status.llm.configured)
@@ -62,8 +62,8 @@ export function OpenPrompt({
       </div>
       <p className="text-center text-xs text-fg-muted" aria-live="polite">
         {busy
-          ? 'Checando o escopo, montando o conteúdo e revisando. Pode levar de 2 a 4 minutos, mais se usar a sua assinatura.'
-          : 'Usa de 3 a 6 chamadas ao seu provedor (gasta tokens). O conteúdo é gerado por IA e fica marcado como não revisado.'}
+          ? 'O modelo confere se o tema é de engenharia, escreve a trilha e revisa o que escreveu. Leva de 2 a 4 minutos, ou mais pela sua assinatura.'
+          : 'Isso faz de 3 a 6 chamadas ao seu provedor e gasta tokens. A trilha fica marcada como gerada por IA, sem revisão humana.'}
       </p>
       {error && (
         <Callout tone="warn" title="Não consegui gerar a trilha">

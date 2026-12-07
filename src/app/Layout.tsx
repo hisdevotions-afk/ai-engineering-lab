@@ -62,12 +62,7 @@ function Sidebar({
             onClick={onNavigate}
             className="flex items-center gap-2.5 rounded-md px-2 py-1.5 font-semibold tracking-tight"
           >
-            <span
-              aria-hidden
-              className="grid size-7 place-items-center rounded-lg bg-fg text-[13px] font-bold text-bg"
-            >
-              AI
-            </span>
+            <img src="/icon.png" alt="" aria-hidden className="size-7 rounded-lg" />
             AI Engineering Lab
           </NavLink>
         )}

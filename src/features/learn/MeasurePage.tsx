@@ -48,11 +48,11 @@ export function MeasurePage() {
       <div>
         <h1 className="text-2xl font-semibold tracking-tight">Medir: o que você já sabe</h1>
         <p className="text-fg-muted">
-          Objetivo: <strong>{goalTitle}</strong>. Responda sem consultar nada; não vale nota. Dizer
-          “chutei” ajuda o plano a ficar certo.
+          Objetivo: <strong>{goalTitle}</strong>. Responda sem consultar nada, isto não vale nota.
+          Se for chute, marque uma chance baixa de acerto: assim o plano sai mais preciso.
         </p>
         <p className="mt-1 text-sm text-fg-muted" aria-live="polite">
-          Tema atual: {curriculum.byId.get(next.conceptId)!.title} ·{' '}
+          Medindo agora: {curriculum.byId.get(next.conceptId)!.title} ·{' '}
           {plural(answered, 'conceito avaliado', 'conceitos avaliados')}
         </p>
       </div>

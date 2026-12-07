@@ -58,19 +58,18 @@ export function LessonPage() {
       <Card className="space-y-3">
         <h1 className="text-2xl font-semibold tracking-tight">Lição concluída: {concept.title}</h1>
         <p>
-          As ideias desta lição e como elas derivam umas das outras entraram no seu grafo de
-          conhecimento.
+          As ideias desta lição, e como uma leva à outra, foram para o seu grafo de conhecimento.
         </p>
         {(state.skipped ?? 0) > 0 && (
           <Callout title="Revisão marcada">
             Você pulou {state.skipped === 1 ? 'um passo' : `${state.skipped} passos`}. Esse conceito
-            volta na prática de amanhã para firmar.
+            volta na prática de amanhã.
           </Callout>
         )}
         {!next && (
           <p className="text-fg-muted">
-            Você passou por todo o currículo. Para ir além, pergunte qualquer tema na tela inicial
-            (modo aberto) ou continue praticando.
+            Você terminou o curso. Para seguir, pergunte sobre outro tema na tela inicial ou
+            continue praticando.
           </p>
         )}
         <div className="flex flex-wrap gap-3">
@@ -197,7 +196,8 @@ export function LessonPage() {
             {feedback && <Feedback e={feedback} showCriteria={showCriteria} />}
             {feedback && !isPassing(feedback) && (
               <Callout title="Outro ângulo">
-                Vamos ver a explicação de novo, de outro jeito, antes de tentar a verificação.
+                Aqui vai a mesma ideia explicada de outro jeito. Depois você tenta a verificação de
+                novo.
               </Callout>
             )}
             {step.visual?.kind === 'scene' && <RagScene />}
@@ -258,7 +258,7 @@ export function LessonPage() {
             >
               {supportStudied ? 'Praticar' : 'Rever'} {support.title}
             </Link>
-            <p>Esta lição fica salva no passo atual para você retomar depois.</p>
+            <p>A lição fica salva neste passo para você retomar depois.</p>
           </Callout>
         )}
         {(canContinue(concept, state) || canSkip(concept, state)) && (

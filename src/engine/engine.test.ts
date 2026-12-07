@@ -200,7 +200,7 @@ describe('plan', () => {
     const p = makePlan(cur, cid('e'), { [cid('a')]: 0.9, [cid('d')]: 0.9 });
     expect(p.steps).toEqual(['b', 'c', 'e']);
     expect(p.rationale[cid('e')]).toMatch(/objetivo/);
-    expect(p.rationale[cid('b')]).toMatch(/Ainda não foi medido/);
+    expect(p.rationale[cid('b')]).toMatch(/ainda não medido/);
   });
   it('recalcula ao revelar lacuna e preserva aceite', () => {
     const p = { ...makePlan(cur, cid('e'), { [cid('a')]: 0.9, [cid('d')]: 0.9 }), acceptedAt: 7 };

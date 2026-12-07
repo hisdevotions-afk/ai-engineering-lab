@@ -1,122 +1,58 @@
-import '@xyflow/react/dist/style.css';
-import {
-  Background,
-  Controls,
-  MarkerType,
-  Position,
-  ReactFlow,
-  type Edge,
-  type Node,
-} from '@xyflow/react';
-import { useMemo, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useCurriculum } from '@/content/registry';
-import { ideaView, type IdeaView } from '@/engine/knowledge';
-import { isMastered } from '@/engine/mastery';
+import { conceptStatus, ideaView, type ConceptStatus, type IdeaView } from '@/engine/knowledge';
+import type { ConceptId } from '@/engine/types';
+import { ForceGraph, type GraphLink, type GraphNode } from '@/ui/ForceGraph';
 import { Segmented } from '@/ui/Segmented';
 import { useLearner } from '@/store/learner';
 import { btn, Card } from './parts';
 
-const COL = 290;
 const fmt = (t: number) => new Date(t).toLocaleDateString('pt-BR');
+
+const STATUS: Record<ConceptStatus, { color: string; label: string }> = {
+  dominado: { color: 'var(--color-ok)', label: 'Aprendido e dominado' },
+  estudando: { color: 'var(--color-warn)', label: 'Em estudo agora' },
+  fraco: { color: 'var(--color-danger)', label: 'Precisa melhorar' },
+  fora: { color: 'var(--color-fg-muted)', label: 'Ainda não estudado' },
+};
 
 export function GraphPage() {
   const curriculum = useCurriculum();
-  const { graph, mastery, goal, lessons } = useLearner();
+  const { graph, mastery, goal, lessons, findings, plan } = useLearner();
+  const colorOf = useCallback(
+    (id: ConceptId) => STATUS[conceptStatus(id, mastery, findings, plan, goal)].color,
+    [mastery, findings, plan, goal],
+  );
   const claims = graph.nodes.filter((n) => n.kind === 'claim');
   const ideas = useMemo(() => ideaView(curriculum, graph), [curriculum, graph]);
   const [view, setView] = useState<'ideias' | 'conceitos'>(() =>
     graph.learned.length ? 'ideias' : 'conceitos',
   );
-  const flow = useMemo(() => ideaFlow(ideas), [ideas]);
+  const flow = useMemo(() => ideaGraph(ideas, colorOf), [ideas, colorOf]);
   const nameOf = (id: string) => ideas.ideas.find((i) => i.id === id)?.name ?? id;
   const readings = Object.values(lessons).filter((l) => l.readings?.length);
 
   const { nodes, edges } = useMemo(() => {
-    const depth = new Map<string, number>();
-    for (const id of curriculum.order) {
-      const c = curriculum.byId.get(id)!;
-      depth.set(
-        id,
-        c.prerequisites.length ? Math.max(...c.prerequisites.map((p) => depth.get(p)! + 1)) : 0,
-      );
-    }
-    // Layout em camadas: uma coluna por profundidade de pré-requisito; dentro da coluna,
-    // cada conceito é seguido das suas afirmações. A altura de cada caixa é estimada pelo
-    // tamanho do texto, para nada se sobrepor.
-    const NODE_W = 220;
-    const CLAIM_W = 200;
-    const lines = (text: string, perLine: number) => Math.max(1, Math.ceil(text.length / perLine));
-    const colY = new Map<number, number>();
-    const out: Node[] = [];
-    for (const n of graph.nodes.filter((x) => x.kind === 'concept')) {
-      const d = depth.get(n.conceptId!) ?? 0;
-      let y = colY.get(d) ?? 0;
-      const own = graph.nodes.filter((c) => c.kind === 'claim' && c.conceptId === n.conceptId);
-      const m = mastery[n.conceptId!];
-      const done = !!m && isMastered(m.pKnown);
-      const label = `${n.label}${done ? ' ✓' : ''}`;
-      const conceptH = 30 + lines(label, 20) * 20;
-      out.push({
-        id: n.id,
-        position: { x: d * COL, y },
-        data: { label },
-        draggable: false,
-        style: {
-          width: NODE_W,
-          boxSizing: 'border-box',
-          minHeight: conceptH,
-          border: `${n.id === goal ? 2 : 1}px solid ${
-            n.id === goal
-              ? 'var(--color-accent)'
-              : done
-                ? 'var(--color-ok)'
-                : 'var(--color-border-strong)'
-          }`,
-          background: 'var(--color-surface)',
-          color: 'var(--color-fg)',
-          borderRadius: 8,
-          fontWeight: 600,
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'center',
-        },
-      });
-      y += conceptH + 16;
-      for (const c of own) {
-        const h = 28 + lines(c.label, 24) * 18;
-        out.push({
-          id: c.id,
-          position: { x: d * COL + 20, y },
-          data: { label: c.label },
-          draggable: false,
-          style: {
-            width: CLAIM_W,
-            boxSizing: 'border-box',
-            minHeight: h,
-            fontSize: 12,
-            color: 'var(--color-fg)',
-            background: 'var(--color-ok-bg)',
-            border: '1px dashed var(--color-ok)',
-            borderRadius: 8,
-          },
-        });
-        y += h + 12;
-      }
-      colY.set(d, y + 24);
-    }
-    const e: Edge[] = graph.edges.map((x, i) => ({
-      id: `e${i}`,
+    const out: GraphNode[] = graph.nodes.map((n) =>
+      n.kind === 'claim'
+        ? {
+            id: n.id,
+            label: n.label,
+            color: colorOf(n.conceptId!),
+            size: 3.5,
+            hollow: true,
+            quiet: true,
+          }
+        : { id: n.id, label: n.label, size: 6, color: colorOf(n.conceptId!), ring: n.id === goal },
+    );
+    const e: GraphLink[] = graph.edges.map((x) => ({
       source: x.from,
       target: x.to,
-      markerEnd: { type: MarkerType.ArrowClosed },
-      style:
-        x.kind === 'prerequisite'
-          ? { stroke: 'var(--color-border-strong)' }
-          : { stroke: 'var(--color-ok)', strokeDasharray: '4 3' },
+      dashed: x.kind !== 'prerequisite',
     }));
     return { nodes: out, edges: e };
-  }, [graph, mastery, goal, curriculum]);
+  }, [graph, goal, colorOf]);
 
   const reviews = Object.values(mastery).filter((m) => m.attempts > 0);
   if (graph.nodes.length === 0 && graph.learned.length === 0)
@@ -147,39 +83,32 @@ export function GraphPage() {
       />
       <p className="text-fg-muted">
         {view === 'ideias'
-          ? 'Cada caixa é uma ideia que uma lição ensinou. As setas mostram de onde ela deriva: fundamentos à esquerda, o que se deduz deles à direita. Quando duas ou mais premissas só levam à conclusão juntas, elas se encontram num ponto antes da seta. Aqui ficam as ideias, não notas sobre você.'
-          : 'Caixas de borda contínua são conceitos e suas dependências (linha contínua); o objetivo tem borda destacada e os dominados levam ✓. Caixas tracejadas em verde são o que você afirmou, ligadas pelo raciocínio (linha tracejada).'}
+          ? 'Cada ponto é uma ideia que uma lição ensinou, na cor do conceito de onde veio, e os fundamentos aparecem maiores. A seta vai da ideia de origem para a que deriva dela; quando duas premissas só levam à conclusão juntas, elas se encontram num ponto pequeno antes da seta. Passe o mouse num ponto para destacar as ligações, arraste para mover e use a roda do mouse para dar zoom.'
+          : 'Os pontos cheios são conceitos, e a linha contínua liga cada um ao que ele exige; o objetivo tem contorno. Os anéis são as afirmações que você escreveu, na cor do conceito e ligadas a ele por linha tracejada, e o texto aparece quando você passa o mouse. Quanto mais ligações, maior o ponto.'}
       </p>
+      <ul className="flex flex-wrap gap-x-4 gap-y-1 text-sm" aria-label="Legenda das cores">
+        {Object.values(STATUS).map((st) => (
+          <li key={st.label} className="flex items-center gap-1.5">
+            <span aria-hidden className="size-2.5 rounded-full" style={{ background: st.color }} />
+            {st.label}
+          </li>
+        ))}
+      </ul>
       {view === 'ideias' && ideas.ideas.length === 0 ? (
         <Card>
           <p>As ideias aparecem aqui quando você conclui uma lição.</p>
         </Card>
       ) : (
-        <div
-          className="h-[28rem] rounded-lg border border-border bg-surface"
-          role="region"
-          aria-label={
+        <ForceGraph
+          key={view}
+          nodes={view === 'ideias' ? flow.nodes : nodes}
+          links={view === 'ideias' ? flow.links : edges}
+          ariaLabel={
             view === 'ideias'
               ? 'Grafo de ideias e derivações'
               : 'Grafo de conceitos e afirmações do aluno'
           }
-        >
-          <ReactFlow
-            key={view}
-            nodes={view === 'ideias' ? flow.nodes : nodes}
-            edges={view === 'ideias' ? flow.edges : edges}
-            fitView
-            fitViewOptions={{ padding: 0.15 }}
-            minZoom={view === 'ideias' ? 0.15 : 0.6}
-            nodesDraggable={false}
-            nodesConnectable={false}
-            elementsSelectable={false}
-            proOptions={{ hideAttribution: true }}
-          >
-            <Background />
-            <Controls showInteractive={false} />
-          </ReactFlow>
-        </div>
+        />
       )}
       {view === 'ideias' && ideas.ideas.length > 0 && (
         <>
@@ -187,7 +116,8 @@ export function GraphPage() {
             <h2 className="text-lg font-semibold">Derivações</h2>
             {ideas.chains.length === 0 ? (
               <p className="mt-2 text-fg-muted">
-                Ainda nenhuma completa: elas aparecem quando você tem as premissas e a conclusão.
+                Nenhuma completa ainda. Uma derivação aparece quando você já aprendeu as premissas e
+                a conclusão.
               </p>
             ) : (
               <ul className="mt-2 space-y-1.5" data-testid="chains">
@@ -249,7 +179,7 @@ export function GraphPage() {
         <h2 className="text-lg font-semibold">Afirmações que você construiu</h2>
         {claims.length === 0 ? (
           <p className="mt-2 text-fg-muted">
-            Ainda nenhuma: elas aparecem ao concluir lições e práticas.
+            Nenhuma ainda. Elas aparecem quando você conclui lições e práticas.
           </p>
         ) : (
           <ul className="mt-2 space-y-2" data-testid="claims">
@@ -272,7 +202,7 @@ export function GraphPage() {
         <h2 className="text-lg font-semibold">Próximas revisões</h2>
         {reviews.length === 0 ? (
           <p className="mt-2 text-fg-muted">
-            Ainda nenhuma: as revisões são agendadas quando você pratica um conceito.
+            Nenhuma ainda. A revisão de um conceito é agendada quando você o pratica.
           </p>
         ) : (
           <ul className="mt-2 space-y-1 text-sm">
@@ -288,85 +218,37 @@ export function GraphPage() {
   );
 }
 
-const IDEA_W = 230;
-
 /**
- * Layout em camadas pela profundidade de derivação. Premissas conjuntas passam por um ponto de
- * junção antes da seta: juntas implicam a conclusão, separadas não.
+ * Ideias são nós e derivações são arestas. Premissas conjuntas passam por um ponto de junção sem
+ * rótulo antes da conclusão: juntas implicam a conclusão, separadas não.
  */
-function ideaFlow(view: IdeaView): { nodes: Node[]; edges: Edge[] } {
-  const lines = (text: string, perLine: number) => Math.max(1, Math.ceil(text.length / perLine));
-  const colY = new Map<number, number>();
-  const pos = new Map<string, { x: number; y: number }>();
-  const nodes: Node[] = [];
-  for (const i of [...view.ideas].sort((a, b) => a.depth - b.depth)) {
-    const y = colY.get(i.depth) ?? 0;
-    const h = 34 + lines(i.name, 24) * 18;
-    const p = { x: i.depth * COL, y };
-    pos.set(i.id, p);
-    nodes.push({
-      id: i.id,
-      position: p,
-      data: { label: i.name },
-      draggable: false,
-      sourcePosition: Position.Right,
-      targetPosition: Position.Left,
-      style: {
-        width: IDEA_W,
-        boxSizing: 'border-box',
-        minHeight: h,
-        fontSize: 13,
-        fontWeight: 600,
-        color: 'var(--color-fg)',
-        background: 'var(--color-surface)',
-        border: `1px solid ${i.depth === 0 ? 'var(--color-accent)' : 'var(--color-border-strong)'}`,
-        borderRadius: 8,
-      },
-    });
-    colY.set(i.depth, y + h + 16);
-  }
-  const arrow = { type: MarkerType.ArrowClosed };
-  const stroke = { stroke: 'var(--color-border-strong)' };
-  const edges: Edge[] = [];
+function ideaGraph(
+  view: IdeaView,
+  colorOf: (conceptId: ConceptId) => string,
+): { nodes: GraphNode[]; links: GraphLink[] } {
+  const nodes: GraphNode[] = view.ideas.map((i) => ({
+    id: i.id,
+    label: i.name,
+    title: `${i.name}: ${i.statement}`,
+    size: i.depth === 0 ? 6.5 : 5,
+    color: colorOf(i.conceptId),
+  }));
+  const links: GraphLink[] = [];
   view.chains.forEach((ch, k) => {
     if (ch.premises.length === 1) {
-      edges.push({
-        id: `c${k}`,
-        source: ch.premises[0]!,
-        target: ch.conclusion,
-        markerEnd: arrow,
-        style: stroke,
-      });
+      links.push({ source: ch.premises[0]!, target: ch.conclusion });
       return;
     }
-    const to = pos.get(ch.conclusion)!;
     const j = `j${k}`;
     nodes.push({
       id: j,
-      position: { x: to.x - 40, y: to.y + 14 },
-      data: { label: '' },
-      draggable: false,
-      sourcePosition: Position.Right,
-      targetPosition: Position.Left,
-      ariaLabel: 'premissas usadas juntas',
-      style: {
-        width: 10,
-        height: 10,
-        padding: 0,
-        borderRadius: 5,
-        background: 'var(--color-fg-muted)',
-        border: 'none',
-      },
+      label: '',
+      title: 'premissas usadas juntas',
+      size: 1.5,
+      color: 'var(--color-fg-muted)',
     });
-    for (const p of ch.premises)
-      edges.push({ id: `${j}-${p}`, source: p, target: j, style: stroke });
-    edges.push({
-      id: `${j}-out`,
-      source: j,
-      target: ch.conclusion,
-      markerEnd: arrow,
-      style: stroke,
-    });
+    for (const p of ch.premises) links.push({ source: p, target: j });
+    links.push({ source: j, target: ch.conclusion });
   });
-  return { nodes, edges };
+  return { nodes, links };
 }

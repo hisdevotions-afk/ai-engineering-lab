@@ -55,14 +55,14 @@ export function PlanPage() {
       )}
       {plan.steps.length === 0 ? (
         <Card>
-          <p>Você já domina tudo o que esse objetivo exige. Bora para o próximo passo?</p>
+          <p>Você já domina tudo o que esse objetivo exige.</p>
           {beyondLinks}
         </Card>
       ) : (
         <>
           <p className="text-fg-muted">
-            Só entram aqui os conceitos que ainda não estão firmes, na ordem em que um depende do
-            outro.
+            O plano tem só os conceitos que você ainda não domina, cada um depois daquilo de que ele
+            depende.
           </p>
           <ol className="space-y-3">
             {plan.steps.map((id, i) => {
@@ -95,9 +95,10 @@ export function PlanPage() {
           </ol>
           {plan.assumed && plan.assumed.length > 0 && (
             <p className="text-sm text-fg-muted">
-              Dei como sabido, sem perguntar, porque você acertou o que depende disso:{' '}
-              {plan.assumed.map((id) => curriculum.byId.get(id)?.title ?? id).join(', ')}. Se algo
-              travar na lição, eu volto nele.
+              Não perguntei sobre{' '}
+              {plan.assumed.map((id) => curriculum.byId.get(id)?.title ?? id).join(', ')} porque
+              você acertou conceitos que dependem disso. Se você travar numa lição, eu volto a esse
+              ponto.
             </p>
           )}
           {!accepted ? (
@@ -121,7 +122,7 @@ export function PlanPage() {
             </Link>
           ) : (
             <Card>
-              <p>Plano concluído. O aprendizado não para aqui:</p>
+              <p>Plano concluído. Escolha o que fazer agora:</p>
               {beyondLinks}
             </Card>
           )}

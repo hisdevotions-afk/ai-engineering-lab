@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { ArrowUp, BookOpen, Check, Dumbbell, type LucideIcon } from 'lucide-react';
 import { CONCEPTS } from '@/content';
@@ -7,10 +7,14 @@ import { isMastered } from '@/engine/mastery';
 import type { Concept, ConceptId } from '@/engine/types';
 import { bm25Search, buildBm25 } from '@/labs/core/bm25';
 import { tokenize } from '@/labs/core/text';
+import { timeoutSignal } from '@/llm/adapter';
+import { API_JUDGE_TIMEOUT_MS, CLI_JUDGE_TIMEOUT_MS } from '@/llm/engine';
+import { useEngine } from '@/llm/useEngine';
 import { useLearner } from '@/store/learner';
 import { ConceptMap } from './ConceptMap';
 import { ModelMenu } from './ModelMenu';
 import { OpenPrompt } from './OpenPrompt';
+import { routeQuestion } from './route';
 
 // ponytail: radical = 5 primeiras letras ("agentes"→"agent", "avaliar"/"avaliação"→"avali");
 // troque por um stemmer de verdade ou embeddings se o currículo crescer
@@ -18,26 +22,84 @@ const stem = (text: string) =>
   tokenize(text)
     .map((w) => w.slice(0, 5))
     .join(' ');
-const indexes = new WeakMap<readonly Concept[], ReturnType<typeof buildBm25>>();
+/**
+ * Como as pessoas perguntam sobre cada conceito sem usar o título: sinônimos, termos em inglês
+ * e sintomas. Conceitos gerados (modo aberto) ficam só com o próprio texto.
+ */
+const ALIASES: Record<string, string> = {
+  'tokens-e-contexto':
+    'token tokenizer tokenizacao bpe context window janela limite tamanho prompt longo custo por token truncar cortar',
+  embeddings:
+    'embedding vetor vector representacao semantica significado sentence transformer encoder modelo de embedding',
+  'similaridade-vetorial':
+    'cosine cosseno similarity distancia produto escalar dot product euclidiana parecido semelhante comparar textos',
+  'busca-vetorial':
+    'vector database banco vetorial vector store pinecone qdrant weaviate pgvector chroma faiss hnsw indice ann knn vizinhos proximos',
+  chunking:
+    'chunk chunks pedaco trecho dividir quebrar separar documento pdf overlap sobreposicao tamanho do pedaco',
+  'rag-basico':
+    'retrieval augmented generation recuperacao base de conhecimento documentos chatbot responder sobre meus dados alucinacao inventa grounding citar fontes',
+  'rerank-e-busca-hibrida':
+    'reranker rerank reranking cross encoder bm25 palavra chave lexical keyword busca hibrida hybrid search fusao rrf ordenar resultados',
+  'avaliacao-de-rag':
+    'avaliar rag metricas recall precision precisao faithfulness fidelidade ragas golden set resposta correta busca errada',
+  'engenharia-de-contexto':
+    'prompt engineering prompt caching cache system prompt instrucoes compactacao resumo historico memoria lost in the middle',
+  'agentes-e-ferramentas':
+    'agent agente agentes tool tools ferramenta function calling tool use react loop autonomo acao mcp model context protocol chamar api',
+  'avaliacao-de-agentes':
+    'eval evals evaluation llm as a judge juiz avaliar testar agente trajetoria benchmark regressao taxa de sucesso',
+};
+
+const lessonText = (c: Concept) =>
+  c.lesson
+    .map((s) =>
+      s.kind === 'explain' ? s.markdown : s.kind === 'predict' ? `${s.prompt} ${s.reveal}` : '',
+    )
+    .join(' ');
+
+const indexes = new WeakMap<
+  readonly Concept[],
+  { head: ReturnType<typeof buildBm25>; body: ReturnType<typeof buildBm25> }
+>();
 const indexOf = (concepts: readonly Concept[]) => {
   let i = indexes.get(concepts);
   if (!i) {
-    i = buildBm25(
-      concepts.map((c) => ({ id: c.id, text: stem(`${c.title} ${c.title} ${c.summary}`) })),
-    );
+    const doc = (c: Concept, text: string) => ({ id: c.id, text: stem(text) });
+    i = {
+      head: buildBm25(
+        concepts.map((c) => doc(c, `${c.title} ${c.title} ${ALIASES[c.id] ?? ''} ${c.summary}`)),
+      ),
+      body: buildBm25(
+        concepts.map((c) =>
+          doc(
+            c,
+            `${(c.propositions ?? []).map((p) => `${p.name} ${p.statement}`).join(' ')} ${lessonText(c)}`,
+          ),
+        ),
+      ),
+    };
     indexes.set(concepts, i);
   }
   return i;
 };
 
-/** Conceitos que casam com o pedido (BM25 sobre título + resumo), do mais ao menos provável. */
+/**
+ * Conceitos que casam com o pedido, do mais ao menos provável. Título, apelidos e resumo decidem
+ * quem casa; o texto da lição só desempata, senão uma palavra comum ("modelo", "receita") casaria
+ * com qualquer coisa.
+ */
 export function matchConcepts(
   text: string,
   concepts: readonly Concept[] = CONCEPTS,
 ): { id: ConceptId; score: number }[] {
-  return bm25Search(indexOf(concepts), stem(text), 3)
-    .filter((r) => r.score > 0)
-    .map((r) => ({ id: r.id as ConceptId, score: r.score }));
+  const { head, body } = indexOf(concepts);
+  const q = stem(text);
+  const extra = new Map(bm25Search(body, q, concepts.length).map((r) => [r.id, r.score]));
+  return bm25Search(head, q, concepts.length)
+    .map((r) => ({ id: r.id as ConceptId, score: r.score + 0.25 * (extra.get(r.id) ?? 0) }))
+    .sort((x, y) => y.score - x.score)
+    .slice(0, 3);
 }
 
 type Mode = 'ensinar' | 'praticar';
@@ -51,6 +113,10 @@ export function HomePage() {
   const [options, setOptions] = useState<ConceptId[]>();
   const [notFound, setNotFound] = useState(false);
   const [asked, setAsked] = useState('');
+  const [thinking, setThinking] = useState(false);
+  const [off, setOff] = useState<string>();
+  const { engine, completer } = useEngine();
+  const request = useRef(0);
   const mastered = useMemo(
     () =>
       new Set(
@@ -69,16 +135,37 @@ export function HomePage() {
     nav('/aprender/medir');
   };
 
-  const submit = () => {
+  const submit = async () => {
     const q = text.trim();
-    if (!q) return;
+    if (!q || thinking) return;
     const hits = matchConcepts(q, curriculum.concepts);
-    setNotFound(hits.length === 0);
     setAsked(q);
-    // um vencedor claro vai direto; empate pede para o aluno escolher
+    setOff(undefined);
+    setNotFound(false);
+    setOptions(undefined);
+    // um vencedor claro vai direto, sem gastar uma chamada ao modelo
     if (hits.length === 1 || (hits.length > 1 && hits[0]!.score >= hits[1]!.score * 1.5))
-      start(hits[0]!.id);
-    else setOptions(hits.length ? hits.map((h) => h.id) : undefined);
+      return start(hits[0]!.id);
+    const fallback = () => {
+      setNotFound(hits.length === 0);
+      setOptions(hits.length ? hits.map((h) => h.id) : undefined);
+    };
+    if (!completer) return fallback();
+    // sem palavras-chave ou com empate: o modelo ativo entende a pergunta
+    const mine = ++request.current;
+    setThinking(true);
+    const route = await routeQuestion(
+      q,
+      curriculum.concepts,
+      completer,
+      timeoutSignal(engine === 'api' ? API_JUDGE_TIMEOUT_MS : CLI_JUDGE_TIMEOUT_MS),
+    );
+    if (mine !== request.current) return; // o aluno já mudou o texto
+    setThinking(false);
+    if (route?.kind === 'concept') return start(route.id);
+    if (route?.kind === 'open') return setNotFound(true);
+    if (route?.kind === 'off') return setOff(route.reason);
+    fallback();
   };
 
   return (
@@ -94,14 +181,15 @@ export function HomePage() {
           O que vamos aprender hoje?
         </h2>
         <p className="mx-auto mt-2 max-w-[52ch] text-center text-fg-muted">
-          Eu meço o que você já sabe e monto a trilha só com as lacunas. O núcleo roda no seu
-          navegador, sem custo; temas livres usam o seu provedor de LLM.
+          Primeiro eu meço o que você já sabe, depois monto uma trilha só com o que falta. Os temas
+          do curso rodam no seu navegador, de graça. Temas novos usam o modelo de IA que você
+          configurar.
         </p>
 
         <form
           onSubmit={(e) => {
             e.preventDefault();
-            submit();
+            void submit();
           }}
           className="composer mt-7 rounded-xl border border-border bg-surface p-3 shadow-pop transition-[border-color,box-shadow] duration-200"
         >
@@ -116,11 +204,16 @@ export function HomePage() {
               setText(e.target.value);
               setOptions(undefined);
               setNotFound(false);
+              setOff(undefined);
+              if (thinking) {
+                request.current++;
+                setThinking(false);
+              }
             }}
             onKeyDown={(e) => {
               if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) {
                 e.preventDefault();
-                submit();
+                void submit();
               }
             }}
             placeholder="Ex.: como dividir documentos para um RAG"
@@ -172,7 +265,8 @@ export function HomePage() {
             <ModelMenu />
             <button
               type="submit"
-              disabled={!text.trim()}
+              disabled={!text.trim() || thinking}
+              aria-busy={thinking}
               className="grid size-9 shrink-0 place-items-center rounded-full bg-accent text-accent-fg transition-[background-color,opacity] hover:bg-accent-hover disabled:bg-surface-3 disabled:text-fg-muted sm:ml-0"
             >
               <ArrowUp aria-hidden size={18} strokeWidth={1.75} />
@@ -182,6 +276,12 @@ export function HomePage() {
         </form>
 
         <div aria-live="polite" className="mt-3 min-h-6 text-center text-sm">
+          {thinking && <p className="text-fg-muted">Entendendo sua pergunta…</p>}
+          {off && (
+            <p className="text-fg-muted">
+              {off} Pergunte sobre agentes, RAG, LLMs ou outro tema de engenharia de IA.
+            </p>
+          )}
           {options && (
             <div className="flex flex-wrap items-center justify-center gap-2">
               <span className="text-fg-muted">Você quis dizer:</span>

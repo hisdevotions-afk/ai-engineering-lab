@@ -1,5 +1,15 @@
 import { derivationDepth, type Curriculum } from './curriculum';
-import type { Chain, ConceptId, KnowledgeEdge, KnowledgeNode, Proposition } from './types';
+import { FRAGILE_CAP, isMastered } from './mastery';
+import type { Finding } from './measure';
+import type {
+  Chain,
+  ConceptId,
+  KnowledgeEdge,
+  KnowledgeNode,
+  MasteryState,
+  Plan,
+  Proposition,
+} from './types';
 
 /** Procedência de uma ideia no grafo: a lição que a ensinou. */
 export interface Learned {
@@ -158,3 +168,26 @@ export const excerpt = (s: string, max = 140) => {
   const t = s.trim().replace(/\s+/g, ' ');
   return t.length > max ? `${t.slice(0, max - 1)}…` : t;
 };
+
+/** dominado: verde · estudando: amarelo · fraco: vermelho · fora: ainda não tocado. */
+export type ConceptStatus = 'dominado' | 'estudando' | 'fraco' | 'fora';
+
+/**
+ * Domínio vence tudo, porque o pKnown já incorpora os erros passados. Fraco é o que foi
+ * praticado e ficou abaixo do teto de frágil, ou onde o diagnóstico achou concepção errada.
+ * Estudando é o que está no plano (ou é o objetivo) e ainda não foi dominado.
+ */
+export function conceptStatus(
+  id: ConceptId,
+  mastery: Record<string, MasteryState | undefined>,
+  findings: Record<string, Finding | undefined>,
+  plan: Plan | undefined,
+  goal: ConceptId | undefined,
+): ConceptStatus {
+  const m = mastery[id];
+  if (m && isMastered(m.pKnown)) return 'dominado';
+  if ((m && m.attempts > 0 && m.pKnown < FRAGILE_CAP) || findings[id]?.misconceptions.length)
+    return 'fraco';
+  if (id === goal || plan?.steps.includes(id)) return 'estudando';
+  return 'fora';
+}
