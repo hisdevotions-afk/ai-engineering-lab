@@ -14,4 +14,4 @@ export { Tabs, type TabItem } from './Tabs';
 export { ThemeToggle } from './ThemeToggle';
 export { Tooltip } from './Tooltip';
 export { cn } from './cn';
-export { applyTheme, getInitialTheme, useTheme, type Theme } from './theme';
+export { applyTheme, getInitialTheme, THEMES, useTheme, type Theme } from './theme';

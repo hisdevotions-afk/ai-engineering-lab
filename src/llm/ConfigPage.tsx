@@ -4,6 +4,7 @@ import { CLI_PROVIDERS, type CliProvider } from '@/open/providers';
 import { saveServerConfig } from '@/open/client';
 import { downloadBackup, restoreBackup } from '@/store/backup';
 import { useSettings } from '@/store/settings';
+import { THEMES, useTheme } from '@/ui';
 import { isConfigured, PRESETS, type Provider } from './adapter';
 import { engineLabel } from './engine';
 import { useEngine } from './useEngine';
@@ -259,6 +260,8 @@ export function ConfigPage() {
         </div>
       </Card>
 
+      <Appearance />
+
       <Card className="space-y-3">
         <h2 className="text-lg font-semibold">Seus dados</h2>
         <p className="text-sm text-fg-muted">
@@ -293,5 +296,41 @@ export function ConfigPage() {
         {backupMsg && <Callout tone="warn">{backupMsg}</Callout>}
       </Card>
     </div>
+  );
+}
+
+function Appearance() {
+  const { theme, setTheme } = useTheme();
+  return (
+    <Card className="space-y-3">
+      <fieldset>
+        <legend className="text-lg font-semibold">Aparência</legend>
+        <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-4">
+          {THEMES.map((t) => (
+            <label
+              key={t.id}
+              className="cursor-pointer rounded-lg border border-border p-2 has-[:checked]:border-accent has-[:checked]:ring-1 has-[:checked]:ring-accent has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-accent"
+            >
+              <input
+                type="radio"
+                name="tema"
+                className="sr-only"
+                checked={theme === t.id}
+                onChange={() => setTheme(t.id)}
+              />
+              <span
+                aria-hidden
+                className="flex h-14 items-end gap-1.5 rounded-md border border-border p-2"
+                style={{ background: t.swatch[0] }}
+              >
+                <span className="h-2 w-8 rounded-full" style={{ background: t.swatch[1] }} />
+                <span className="size-3 rounded-full" style={{ background: t.swatch[2] }} />
+              </span>
+              <span className="mt-1.5 block text-sm font-medium">{t.label}</span>
+            </label>
+          ))}
+        </div>
+      </fieldset>
+    </Card>
   );
 }

@@ -74,6 +74,62 @@
   --shadow-pop: inset 0 1px 0 rgb(255 255 255 / 0.05), 0 2px 6px rgb(0 0 0 / 0.3), 0 18px 44px -8px rgb(0 0 0 / 0.55);
 }
 
+/* Temas extras (proposta em docs/referencia-learnharness). Vêm depois de .dark para vencer:
+   grafite também recebe .dark, para as variantes dark: do Tailwind. */
+[data-theme='papel'] {
+  color-scheme: light;
+  --color-bg: #f7f3ea;
+  --color-surface: #fcfaf5;
+  --color-surface-2: #f0eadc;
+  --color-surface-3: #e5ddca;
+  --color-border: #ddd4bf;
+  --color-border-strong: #bfb399;
+  --color-fg: #2a251c;
+  --color-fg-muted: #6a604c;
+  --color-accent: #a0430a;
+  --color-accent-hover: #873806;
+  --color-accent-fg: #fffaf0;
+  --color-accent-soft: #f8e6d3;
+  --color-accent-text: #8a3a07;
+  --color-ok: #1f6b3a;
+  --color-ok-bg: #e3f0df;
+  --color-warn: #8a5300;
+  --color-warn-bg: #f6e9c4;
+  --color-danger: #a52a2a;
+  --color-danger-bg: #f6dcd6;
+  --color-concept: #8a3a07;
+  --color-concept-bg: #f8e6d3;
+  --shadow-card: 0 0 0 0.5px rgb(42 37 28 / 0.05), 0 1px 2px rgb(42 37 28 / 0.08);
+  --shadow-pop: 0 1px 2px rgb(42 37 28 / 0.08), 0 8px 24px rgb(42 37 28 / 0.08);
+}
+
+[data-theme='grafite'] {
+  color-scheme: dark;
+  --color-bg: #141414;
+  --color-surface: #1c1c1c;
+  --color-surface-2: #242424;
+  --color-surface-3: #2e2e2e;
+  --color-border: #434343;
+  --color-border-strong: #5a5a5a;
+  --color-fg: #f0f0f0;
+  --color-fg-muted: #a8a8a8;
+  --color-accent: #e6e6e6;
+  --color-accent-hover: #ffffff;
+  --color-accent-fg: #141414;
+  --color-accent-soft: #2a2a2a;
+  --color-accent-text: #f0f0f0;
+  --color-ok: #4ade80;
+  --color-ok-bg: #12261a;
+  --color-warn: #fbbf24;
+  --color-warn-bg: #2b2410;
+  --color-danger: #f87171;
+  --color-danger-bg: #2d1515;
+  --color-concept: #f0f0f0;
+  --color-concept-bg: #2a2a2a;
+  --shadow-card: 0 1px 2px rgb(0 0 0 / 0.5);
+  --shadow-pop: 0 1px 2px rgb(0 0 0 / 0.5), 0 10px 30px rgb(0 0 0 / 0.5);
+}
+
 html {
   background: var(--color-bg);
   color: var(--color-fg);
