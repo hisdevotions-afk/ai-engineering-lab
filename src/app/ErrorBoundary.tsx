@@ -29,8 +29,9 @@ export class ErrorBoundary extends Component<{ children: ReactNode }, { error?: 
       <div role="alert" className="space-y-3 rounded-lg border border-danger bg-surface p-5">
         <h1 className="text-xl font-semibold tracking-tight">Algo deu errado nesta tela</h1>
         <p>
-          Pode ser um dado salvo neste navegador que ficou inválido. Seus dados ficam só aqui, então
-          você pode restaurá-los. Isso apaga seu progresso, seu grafo e a chave de LLM salvos.
+          Pode ser que um dado salvo neste navegador tenha ficado inválido. Restaurar os dados
+          locais resolve, mas apaga seu progresso, seu grafo e a chave do modelo, então baixe uma
+          cópia antes.
         </p>
         <div className="flex flex-wrap gap-3">
           <button

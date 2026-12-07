@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { buildCurriculum, getConcept } from './curriculum';
 import { buildJudgePrompt, evaluateFree } from './evaluate';
 import { mk } from './fixture';
-import { emptyGraph, ideaView, learnConcept } from './knowledge';
+import { conceptStatus, emptyGraph, ideaView, learnConcept } from './knowledge';
 import { readingsBefore, startLesson, step } from './teach';
 import { cid, type Chain, type Concept, type Proposition, type Rubric } from './types';
 
@@ -172,5 +172,30 @@ describe('pensamento durante a leitura', () => {
       ['li assim'],
     );
     expect(seen).toContain('<leitura>li assim</leitura>');
+  });
+});
+
+describe('conceptStatus', () => {
+  const a = cid('a');
+  const m = (pKnown: number, attempts = 1) => ({
+    [a]: { conceptId: a, pKnown, attempts, lastSeen: 0, nextReview: 0 },
+  });
+  const plan = { goal: cid('g'), steps: [a], rationale: {} };
+  const wrong = { [a]: { misconceptions: ['x'] } };
+
+  it('domínio vence concepção errada antiga e o plano', () => {
+    expect(conceptStatus(a, m(0.9), wrong, plan, undefined)).toBe('dominado');
+  });
+  it('praticado e abaixo do teto de frágil, ou com concepção errada, é fraco', () => {
+    expect(conceptStatus(a, m(0.3), {}, plan, undefined)).toBe('fraco');
+    expect(conceptStatus(a, {}, wrong, undefined, undefined)).toBe('fraco');
+  });
+  it('no plano ou objetivo, sem evidência ruim, é estudando', () => {
+    expect(conceptStatus(a, m(0.2, 0), {}, plan, undefined)).toBe('estudando');
+    expect(conceptStatus(a, m(0.7), {}, plan, undefined)).toBe('estudando');
+    expect(conceptStatus(a, {}, {}, undefined, a)).toBe('estudando');
+  });
+  it('fora do plano e sem evidência fica neutro', () => {
+    expect(conceptStatus(a, {}, {}, undefined, undefined)).toBe('fora');
   });
 });

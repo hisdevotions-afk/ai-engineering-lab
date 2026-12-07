@@ -65,13 +65,13 @@ export function Feedback({ e, showCriteria = false }: { e: Evaluation; showCrite
         {e.source === 'llm' && <p className="mt-1 text-xs text-fg-muted">Avaliado pelo seu LLM.</p>}
         {e.judgeFailed && (
           <p className="mt-1 text-xs text-fg-muted">
-            Seu LLM não respondeu em formato válido; usei a avaliação por palavras-chave.
+            Seu modelo respondeu num formato inválido, então usei a avaliação por palavras-chave.
           </p>
         )}
         {e.approximate && (
           <p className="mt-1 text-xs text-fg-muted">
-            Avaliação aproximada por palavras-chave: uma resposta certa com outras palavras pode não
-            ser reconhecida. Configure um LLM em Configurações para uma avaliação mais fiel.
+            Esta avaliação procura palavras-chave e pode recusar uma resposta certa escrita de outro
+            jeito. Com um modelo de IA configurado em Configurações, a correção fica mais justa.
           </p>
         )}
       </Callout>

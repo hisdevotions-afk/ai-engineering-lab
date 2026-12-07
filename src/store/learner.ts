@@ -428,7 +428,7 @@ export const useLearner = create<LearnerState>()(
                   (m) => ({ ...m, pKnown: Math.min(m.pKnown, 0.3) }),
                   now,
                 );
-                out.notice = `Percebi uma lacuna em “${getConcept(getCurriculum(), gap).title}”. Atualizei o seu plano para revisitá-la antes.`;
+                out.notice = `Encontrei uma lacuna em “${getConcept(getCurriculum(), gap).title}” e coloquei esse tema antes no seu plano.`;
               }
             }
 

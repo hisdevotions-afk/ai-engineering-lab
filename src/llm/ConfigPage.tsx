@@ -71,9 +71,10 @@ export function ConfigPage() {
     <div className="space-y-4">
       <h1 className="text-2xl font-semibold tracking-tight">Modelo de IA (opcional)</h1>
       <p className="text-fg-muted">
-        Sem modelo, tudo funciona com uma rubrica determinística. Com um modelo, respostas livres
-        são avaliadas por ele e você pode gerar trilhas sobre temas de engenharia. Escolha uma conta
-        ChatGPT pelo Codex, o Claude Code instalado, uma API ou um modelo local.
+        O app funciona sem modelo e corrige as respostas abertas com uma rubrica fixa. Com um
+        modelo, a correção fica mais precisa e você pode gerar trilhas sobre temas novos de
+        engenharia. Dá para usar sua conta ChatGPT pelo Codex, o Claude Code instalado, uma API ou
+        um modelo local.
       </p>
       <Callout
         tone={activeIssue ? 'warn' : engine === 'rubric' ? 'info' : 'ok'}
@@ -87,8 +88,8 @@ export function ConfigPage() {
       >
         {activeIssue ??
           (engine === 'rubric'
-            ? 'Respostas livres são avaliadas por uma rubrica determinística.'
-            : 'Respostas livres e trilhas de temas livres usam este motor (a rubrica é o plano B).')}
+            ? 'As respostas abertas são corrigidas por uma rubrica fixa.'
+            : 'Este motor corrige as respostas abertas e gera trilhas de temas novos. Se ele falhar, a rubrica assume.')}
       </Callout>
 
       <Card className="space-y-3">
@@ -145,8 +146,8 @@ export function ConfigPage() {
           })}
         </fieldset>
         <p className="text-sm text-fg-muted">
-          O servidor local consulta o login do Codex. O Lab nunca recebe o token da sua conta. Um
-          teste de conexão confirma se a conta consegue usar o modelo escolhido.
+          O servidor local usa o login do Codex sem repassar o token da sua conta para o app, e o
+          teste de conexão confirma se a conta tem acesso ao modelo escolhido.
         </p>
         {status && (
           <button type="button" className={btnGhost} onClick={refresh}>
@@ -261,8 +262,8 @@ export function ConfigPage() {
       <Card className="space-y-3">
         <h2 className="text-lg font-semibold">Seus dados</h2>
         <p className="text-sm text-fg-muted">
-          Progresso e grafo ficam só neste navegador. Baixe uma cópia para guardar ou levar para
-          outro computador. A chave de LLM <strong>não</strong> vai no arquivo.
+          Seu progresso e seu grafo ficam só neste navegador. Baixe uma cópia para guardar ou levar
+          a outro computador; a chave do modelo não vai junto.
         </p>
         <div className="flex flex-wrap items-center gap-3">
           <button className={btn} onClick={downloadBackup}>

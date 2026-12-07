@@ -20,22 +20,21 @@ export function makePlan(
     const c = getConcept(cur, id);
     const p = known[id];
     const needs = c.prerequisites;
-    const why =
-      id === goal ? 'É o seu objetivo.' : 'É pré-requisito, direto ou indireto, do seu objetivo.';
+    const why = id === goal ? 'Seu objetivo' : 'Pré-requisito do seu objetivo';
     const state =
       p === undefined
-        ? 'Ainda não foi medido.'
+        ? 'ainda não medido'
         : p < 0.5
-          ? 'O diagnóstico mostrou uma lacuna aqui.'
-          : 'Você mostrou um domínio frágil aqui.';
+          ? 'com uma lacuna no diagnóstico'
+          : 'com acertos ainda sem firmeza';
     const after = needs.length
-      ? ` Vem depois de ${needs.map((n) => getConcept(cur, n).title).join(', ')}.`
+      ? `, estudado depois de ${needs.map((n) => getConcept(cur, n).title).join(', ')}`
       : '';
     const wrong = findings[id]?.misconceptions ?? [];
     const seen = wrong.length
-      ? ` Concepção a desfazer: ${wrong.map((w) => `“${w}”`).join(', ')}.`
+      ? ` Ideia errada a corrigir: ${wrong.map((w) => `“${w}”`).join(', ')}.`
       : '';
-    rationale[id] = `${why} ${state}${after}${seen}`;
+    rationale[id] = `${why}, ${state}${after}.${seen}`;
   }
   // limite não testado não é achado: o que foi deduzido sem pergunta fica à vista
   const assumed = [...wanted].filter((c) => findings[c]?.inferred && !steps.includes(c));
