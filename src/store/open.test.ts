@@ -31,7 +31,7 @@ describe('conceitos gerados no motor', () => {
     let guard = 0;
     while (useLearner.getState().measure && guard++ < 30) {
       if (!nextItem(getCurriculum(), useLearner.getState().measure!)) break;
-      useLearner.getState().answerMeasure({ correct: false, confidence: 3 });
+      useLearner.getState().answerMeasure({ correct: false, confidence: 70 });
     }
     const plan = useLearner.getState().plan!;
     expect(plan.steps).toEqual(['ia-base-do-tema', 'ia-tema-meta']);

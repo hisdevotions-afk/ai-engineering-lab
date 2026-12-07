@@ -1,5 +1,6 @@
 import { useId, useMemo, useState } from 'react';
 import { Check, ChevronRight, X } from 'lucide-react';
+import { CONFIDENCE_STOPS, DEFAULT_CONFIDENCE } from '@/engine/mastery';
 import type { DiagnosticItem } from '@/engine/types';
 import { btn, btnGhost } from './parts';
 import { CONFIDENCE_LABELS, shuffled } from './util';
@@ -8,7 +9,10 @@ export interface Submission {
   /** Texto da alternativa escolhida ou da resposta livre. */
   answer: string;
   optionId?: string;
+  /** 0–100: a chance que o aluno dá para a própria resposta estar certa. */
   confidence: number;
+  /** Concepção errada da alternativa escolhida, se ela tiver uma. */
+  misconception?: string;
   justification?: string;
   /** O aluno declarou que não sabe: é lacuna, não erro (sem chute, sem penalidade de confiança). */
   dontKnow?: boolean;
@@ -40,7 +44,8 @@ export function Question({
   );
 
   const answered = item.kind === 'choice' ? optionId !== undefined : text.trim().length > 0;
-  const ready = answered && (!withConfidence || confidence !== undefined);
+  // ponytail: certeza é opcional (padrão 50, cara ou coroa); exigir travava o botão sem aviso
+  const ready = answered;
 
   const submit = () => {
     if (!ready || busy) return;
@@ -48,7 +53,8 @@ export function Question({
     onSubmit({
       answer: item.kind === 'choice' ? (opt?.text ?? '') : text.trim(),
       optionId,
-      confidence: confidence ?? 3,
+      misconception: opt?.misconception,
+      confidence: confidence ?? DEFAULT_CONFIDENCE,
       justification: justification.trim() || undefined,
     });
   };
@@ -100,12 +106,12 @@ export function Question({
       )}
       {withConfidence && (
         <fieldset>
-          <legend className="sr-only">Quanta certeza você tem?</legend>
+          <legend className="sr-only">Qual a chance de você ter acertado?</legend>
           <div className="flex items-center gap-3">
             <span className="shrink-0 font-mono text-[11px] tracking-wider text-fg-muted uppercase">
-              Certeza
+              Certeza <span className="normal-case tracking-normal">(opcional)</span>
             </span>
-            <div className="grid flex-1 grid-cols-5 gap-1">
+            <div className="grid flex-1 grid-cols-6 gap-1">
               {CONFIDENCE_LABELS.map((label, i) => (
                 <label
                   key={label}
@@ -115,29 +121,31 @@ export function Question({
                   <input
                     type="radio"
                     name={`${uid}-conf`}
-                    checked={confidence === i + 1}
-                    onChange={() => setConfidence(i + 1)}
+                    checked={confidence === CONFIDENCE_STOPS[i]}
+                    onChange={() => setConfidence(CONFIDENCE_STOPS[i])}
                     className="peer absolute inset-0 cursor-pointer opacity-0"
                   />
                   <span className="sr-only">
-                    {i + 1} · {label}
+                    {CONFIDENCE_STOPS[i]}% · {label}
                   </span>
                   <span
                     aria-hidden
                     className={`h-1.5 w-full rounded-full transition-colors duration-150 peer-focus-visible:outline-2 peer-focus-visible:outline-offset-4 peer-focus-visible:outline-accent ${
-                      confidence !== undefined && i < confidence
+                      confidence !== undefined && CONFIDENCE_STOPS[i]! <= confidence
                         ? 'bg-warn'
-                        : 'bg-surface-3 group-hover:bg-border-strong'
+                        : 'bg-border-strong group-hover:bg-fg-muted'
                     }`}
                   />
                 </label>
               ))}
             </div>
             <span
-              className="w-32 shrink-0 text-right text-sm text-fg-muted tabular"
+              className="w-44 shrink-0 text-right text-sm text-fg-muted tabular"
               aria-live="polite"
             >
-              {confidence ? `${confidence} · ${CONFIDENCE_LABELS[confidence - 1]}` : 'escolha'}
+              {confidence !== undefined
+                ? `${confidence}% · ${CONFIDENCE_LABELS[CONFIDENCE_STOPS.indexOf(confidence as never)]}`
+                : 'sem marcar'}
             </span>
           </div>
         </fieldset>
@@ -174,7 +182,7 @@ export function Question({
           type="button"
           className={btnGhost}
           disabled={busy}
-          onClick={() => onSubmit({ answer: '', confidence: 1, dontKnow: true })}
+          onClick={() => onSubmit({ answer: '', confidence: 0, dontKnow: true })}
         >
           Não sei
         </button>

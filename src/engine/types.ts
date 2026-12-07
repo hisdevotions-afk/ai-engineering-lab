@@ -68,6 +68,8 @@ export interface PracticeItem {
   context: string;
   differentContext: boolean;
   item: DiagnosticItem | { id: string; kind: 'lab'; task: LabTask };
+  /** Dicas próprias, da mais barata à que entrega mais; sem elas vale a escada padrão. */
+  hints?: string[];
 }
 
 /** Procedência de um conceito gerado por LLM (modo aberto). Conceitos do núcleo não têm origem. */
@@ -88,6 +90,24 @@ export interface AuditNote {
   text: string;
 }
 
+/**
+ * Uma ideia verdadeira sobre o mundo, autossuficiente: nunca sobre o aluno. Uma concepção errada
+ * entra como a sua correção.
+ */
+export interface Proposition {
+  /** Global no currículo; cadeias de outros conceitos citam por este id. */
+  id: string;
+  /** Rótulo curto, o termo que a área usa. */
+  name: string;
+  statement: string;
+}
+
+/** Premissas usadas JUNTAS implicam a conclusão; razões independentes são cadeias separadas. */
+export interface Chain {
+  premises: string[];
+  conclusion: string;
+}
+
 export interface Concept {
   id: ConceptId;
   title: string;
@@ -98,6 +118,10 @@ export interface Concept {
   practice: PracticeItem[];
   labId?: LabId;
   origin?: Origin;
+  /** As ideias que a lição instala. */
+  propositions?: Proposition[];
+  /** Como elas derivam umas das outras; premissas podem vir dos pré-requisitos. */
+  chains?: Chain[];
 }
 
 export interface Evaluation {
@@ -143,5 +167,7 @@ export interface Plan {
   goal: ConceptId;
   steps: ConceptId[];
   rationale: Record<ConceptId, string>;
+  /** Pré-requisitos dados como sabidos por dedução, sem pergunta própria: confira antes de construir. */
+  assumed?: ConceptId[];
   acceptedAt?: number;
 }

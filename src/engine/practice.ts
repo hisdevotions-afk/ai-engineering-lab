@@ -1,5 +1,5 @@
 import type { Curriculum } from './curriculum';
-import type { ConceptId, MasteryState, PracticeItem } from './types';
+import type { Concept, ConceptId, MasteryState, PracticeItem } from './types';
 
 export const REVIEW_DAYS = [1, 3, 7, 14] as const;
 const DAY = 86_400_000;
@@ -66,4 +66,49 @@ export function pickPractice(
     }
   }
   return out;
+}
+
+/**
+ * Escada de dicas, da que custa nada à que entrega a recuperação. A prática não diz qual conceito o
+ * problema usa; nomeá-lo é justamente entregar a parte que se quer treinar.
+ * 0 redireciona a atenção · 1 nomeia o conceito · 2 esboça a ideia.
+ */
+export function hintLadder(concept: Concept, item: PracticeItem): string[] {
+  if (item.hints?.length) return item.hints;
+  return [
+    'Releia o contexto: qual detalhe do cenário muda a resposta?',
+    `Este problema usa: ${concept.title}.`,
+    concept.summary,
+  ];
+}
+
+/** A partir desta dica, quem lembrou do conceito foi a dica, não o aluno. */
+export const SURRENDER = 1;
+const FRAGILE_CONFIDENCE = 30;
+
+/**
+ * Crédito de uma resposta de prática conforme as dicas usadas. Redirecionar a atenção é de graça;
+ * depois disso o acerto vale frágil e a revisão não avança.
+ */
+export function practiceCredit(correct: boolean, confidence: number, hintsUsed: number) {
+  const surrendered = hintsUsed > SURRENDER;
+  return {
+    confidence: surrendered ? Math.min(confidence, FRAGILE_CONFIDENCE) : confidence,
+    success: correct && !surrendered,
+  };
+}
+
+/**
+ * Reteste de um problema que falhou (ou só saiu com dica): outro problema do mesmo conceito, nunca o
+ * mesmo, de preferência em contexto diferente e ainda não usado. Sem outro, não há reteste.
+ */
+export function retestFor(
+  cur: Curriculum,
+  conceptId: ConceptId,
+  practiceId: string,
+  used: readonly string[],
+): string | undefined {
+  const others = (cur.byId.get(conceptId)?.practice ?? []).filter((p) => p.id !== practiceId);
+  const score = (p: PracticeItem) => Number(!used.includes(p.id)) * 2 + Number(p.differentContext);
+  return others.sort((a, b) => score(b) - score(a))[0]?.id;
 }

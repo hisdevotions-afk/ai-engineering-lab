@@ -14,7 +14,15 @@ import { MASTERED, observe, newMastery, updateKnown } from './mastery';
 import { isMeasureDone, nextItem, startMeasure, submitAnswer, type MeasureState } from './measure';
 import { makePlan, revealGap } from './plan';
 import { pickPractice, scheduleReview } from './practice';
-import { canContinue, currentStep, gapSuspected, isLessonDone, startLesson, step } from './teach';
+import {
+  canContinue,
+  canSkip,
+  currentStep,
+  gapSuspected,
+  isLessonDone,
+  startLesson,
+  step,
+} from './teach';
 import { cid, type ConceptId, type Rubric } from './types';
 
 const cur = fixtureCurriculum();
@@ -33,22 +41,22 @@ describe('curriculum', () => {
 
 describe('mastery (BKT)', () => {
   it('acertos sobem, erros descem', () => {
-    expect(updateKnown(0.3, true, 4)).toBeGreaterThan(0.3);
-    expect(updateKnown(0.6, false, 3)).toBeLessThan(0.6);
+    expect(updateKnown(0.3, true, 90)).toBeGreaterThan(0.3);
+    expect(updateKnown(0.6, false, 70)).toBeLessThan(0.6);
   });
   it('acerto com baixa confiança é frágil, nunca domínio', () => {
     let p = 0.2;
-    for (let i = 0; i < 10; i++) p = updateKnown(p, true, 1);
+    for (let i = 0; i < 10; i++) p = updateKnown(p, true, 0);
     expect(p).toBeLessThan(MASTERED);
-    for (let i = 0; i < 4; i++) p = updateKnown(p, true, 5);
+    for (let i = 0; i < 4; i++) p = updateKnown(p, true, 100);
     expect(p).toBeGreaterThanOrEqual(MASTERED);
   });
   it('acerto com baixa confiança nunca reduz o que o aluno já sabia', () => {
-    for (const p of [0.7, 0.85, 0.95]) expect(updateKnown(p, true, 1)).toBeGreaterThanOrEqual(p);
-    expect(updateKnown(0.2, true, 1)).toBeLessThanOrEqual(0.6);
+    for (const p of [0.7, 0.85, 0.95]) expect(updateKnown(p, true, 0)).toBeGreaterThanOrEqual(p);
+    expect(updateKnown(0.2, true, 0)).toBeLessThanOrEqual(0.6);
   });
   it('observe conta tentativas', () => {
-    expect(observe(newMastery(cid('a'), 0), true, 4, 5).attempts).toBe(1);
+    expect(observe(newMastery(cid('a'), 0), true, 90, 5).attempts).toBe(1);
   });
 });
 
@@ -67,7 +75,7 @@ describe('measure', () => {
     expect(nextItem(cur, s)!.conceptId).toBe('c');
   });
   it('domínio confiante infere os pré-requisitos e encerra cedo', () => {
-    const s = run(startMeasure(cur, cid('e')), () => ({ correct: true, confidence: 5 }));
+    const s = run(startMeasure(cur, cid('e')), () => ({ correct: true, confidence: 100 }));
     expect(s.assessed).toContain('c');
     expect(s.pKnown[cid('a')]).toBeGreaterThanOrEqual(MASTERED);
     expect(s.assessed).not.toContain('a');
@@ -75,13 +83,13 @@ describe('measure', () => {
   it('erro desce na DAG', () => {
     const s = run(startMeasure(cur, cid('e')), (c) => ({
       correct: c !== 'c' && c !== 'b' ? true : false,
-      confidence: 4,
+      confidence: 90,
     }));
     expect(s.assessed).toEqual(expect.arrayContaining(['c', 'b']));
     expect(s.pKnown[cid('c')]!).toBeLessThan(0.5);
   });
   it('acerto com baixa confiança fica frágil', () => {
-    const s = run(startMeasure(cur, cid('c')), () => ({ correct: true, confidence: 1 }));
+    const s = run(startMeasure(cur, cid('c')), () => ({ correct: true, confidence: 0 }));
     expect(s.pKnown[cid('b')]!).toBeLessThan(MASTERED);
   });
 });
@@ -90,11 +98,11 @@ describe('measure: casos de borda', () => {
   it('objetivo sem pré-requisitos mede o próprio objetivo', () => {
     const s = startMeasure(cur, cid('a'));
     expect(nextItem(cur, s)!.conceptId).toBe('a');
-    const done = run(s, () => ({ correct: true, confidence: 5 }));
+    const done = run(s, () => ({ correct: true, confidence: 100 }));
     expect(done.assessed).toEqual(['a']);
   });
   it('pré-requisitos dominados levam a medir o objetivo', () => {
-    const s = run(startMeasure(cur, cid('b')), () => ({ correct: true, confidence: 5 }));
+    const s = run(startMeasure(cur, cid('b')), () => ({ correct: true, confidence: 100 }));
     expect(s.assessed).toEqual(['a', 'b']);
   });
   it('conceito sem itens de diagnóstico é pulado, sem encerrar a medição', () => {
@@ -102,8 +110,8 @@ describe('measure: casos de borda', () => {
     const c2 = buildCurriculum([mk('a'), empty, mk('y', ['x', 'a'])]);
     let s = startMeasure(c2, cid('y'));
     expect(nextItem(c2, s)!.conceptId).toBe('a');
-    s = submitAnswer(c2, s, { correct: false, confidence: 3 });
-    s = submitAnswer(c2, s, { correct: false, confidence: 3 });
+    s = submitAnswer(c2, s, { correct: false, confidence: 70 });
+    s = submitAnswer(c2, s, { correct: false, confidence: 70 });
     expect(s.assessed).toEqual(['a']);
     expect(s.queue).not.toContain('x');
   });
@@ -127,11 +135,11 @@ describe('measure: busca por nível dentro do conceito', () => {
     expect(id(startMeasure(lv, cid('z')))).toBe('z-3');
   });
   it('acerto sobe para o mais difícil que resta', () => {
-    const s = submitAnswer(lv, startMeasure(lv, cid('z')), { correct: true, confidence: 4 });
+    const s = submitAnswer(lv, startMeasure(lv, cid('z')), { correct: true, confidence: 90 });
     expect(id(s)).toBe('z-3b');
   });
   it('erro desce para o mais fácil que resta', () => {
-    const s = submitAnswer(lv, startMeasure(lv, cid('z')), { correct: false, confidence: 4 });
+    const s = submitAnswer(lv, startMeasure(lv, cid('z')), { correct: false, confidence: 90 });
     expect(id(s)).toBe('z-1');
   });
   it('não repete item e acaba quando as respostas concordam', () => {
@@ -139,7 +147,7 @@ describe('measure: busca por nível dentro do conceito', () => {
     const seen: string[] = [];
     while (!isMeasureDone(lv, s)) {
       seen.push(id(s));
-      s = submitAnswer(lv, s, { correct: true, confidence: 5 });
+      s = submitAnswer(lv, s, { correct: true, confidence: 100 });
     }
     expect(seen).toEqual(['z-3', 'z-3b']);
   });
@@ -147,10 +155,10 @@ describe('measure: busca por nível dentro do conceito', () => {
     const start = startMeasure(lv, cid('z'));
     const legacy: MeasureState = {
       ...start,
-      current: { conceptId: cid('z'), outcomes: [{ correct: true, confidence: 4 }], p: 0.5 },
+      current: { conceptId: cid('z'), outcomes: [{ correct: true, confidence: 90 }], p: 0.5 },
     };
     expect(id(legacy)).toBe('z-3');
-    const next = submitAnswer(lv, legacy, { correct: true, confidence: 4 });
+    const next = submitAnswer(lv, legacy, { correct: true, confidence: 90 });
     expect(next.pKnown[cid('z')]).toBeGreaterThan(0);
   });
 });
@@ -161,27 +169,27 @@ describe('measure: domínio exige acertos sólidos', () => {
     for (const [correct, confidence] of outs) s = submitAnswer(cur, s, { correct, confidence });
     return s;
   };
-  it('errado → certo → certo (confiança 3) não é domínio', () => {
+  it('errado → certo → certo (confiança 70) não é domínio', () => {
     const s = seq([
-      [false, 3],
-      [true, 3],
-      [true, 3],
+      [false, 70],
+      [true, 70],
+      [true, 70],
     ]);
     expect(s.pKnown[cid('a')]!).toBeLessThan(MASTERED);
   });
-  it('dois acertos com confiança 3 são domínio', () => {
+  it('dois acertos com confiança 70 são domínio', () => {
     expect(
       seq([
-        [true, 3],
-        [true, 3],
+        [true, 70],
+        [true, 70],
       ]).pKnown[cid('a')]!,
     ).toBeGreaterThanOrEqual(MASTERED);
   });
   it('dois acertos com confiança baixa não são domínio', () => {
     expect(
       seq([
-        [true, 1],
-        [true, 2],
+        [true, 0],
+        [true, 30],
       ]).pKnown[cid('a')]!,
     ).toBeLessThan(MASTERED);
   });
@@ -255,6 +263,26 @@ describe('teach', () => {
     s = step(c2, s, { type: 'check', answer: 'b', evaluation: { ...ok, score: 0 }, passed: false });
     expect(s.index).toBe(2); // continua no check
     expect(s.failures).toBe(1);
+  });
+  it('check errado libera pular; acerto zera as falhas (nada trava o aluno)', () => {
+    let s = startLesson(c);
+    s = step(c, step(c, s, { type: 'predict', answer: 'x' }), { type: 'continue' });
+    s = step(c, s, { type: 'continue' });
+    expect(canSkip(c, s)).toBe(false); // sem tentativa, sem pulo
+    const fail = {
+      type: 'check',
+      answer: 'b',
+      evaluation: { ...ok, score: 0 },
+      passed: false,
+    } as const;
+    s = step(c, step(c, s, fail), { type: 'continue' }); // errou, releu, voltou ao check
+    expect(currentStep(c, s)?.kind).toBe('check');
+    expect(canSkip(c, s)).toBe(true);
+    const skipped = step(c, s, { type: 'skip' });
+    expect(isLessonDone(c, skipped)).toBe(true);
+    expect(skipped.skipped).toBe(1);
+    const passed = step(c, s, { type: 'check', answer: 'a', evaluation: ok, passed: true });
+    expect(passed.failures).toBe(0);
   });
   it('lição precisa começar com predict', () => {
     expect(() => startLesson({ ...c, lesson: c.lesson.slice(1) })).toThrow();

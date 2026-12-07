@@ -175,3 +175,77 @@ describe('toConcepts', () => {
     expect(() => toConcepts(b, ctx)).toThrow(/Ciclo/);
   });
 });
+
+describe('ideias e derivações geradas', () => {
+  const props = new Set(CONCEPTS.flatMap((c) => (c.propositions ?? []).map((q) => q.id)));
+  const ctx = {
+    topic: 't',
+    model: 'm',
+    now: 1,
+    audit: { status: 'clean' as const, notes: [] },
+    core: CONCEPTS,
+  };
+  const errs = (b: unknown) => {
+    const r = parseBundle(b, known, props);
+    return r.ok ? '' : r.errors.join(' | ');
+  };
+
+  it('exige 2 a 6 proposições e cadeias que concluem ideia do próprio conceito', () => {
+    expect(errs(mutate((b) => (b.concepts[0]!.propositions = [])))).toMatch(/2 a 6 proposições/);
+    expect(
+      errs(
+        mutate(
+          (b) =>
+            (b.concepts[0]!.chains = [
+              { premises: ['base-do-tema-ideia-a'], conclusion: 'tema-meta-ideia-a' },
+            ]),
+        ),
+      ),
+    ).toMatch(/deste mesmo conceito/);
+    expect(
+      errs(
+        mutate(
+          (b) =>
+            (b.concepts[1]!.chains = [
+              { premises: ['inventada'], conclusion: 'tema-meta-ideia-a' },
+            ]),
+        ),
+      ),
+    ).toMatch(/"inventada" não existe/);
+    expect(
+      errs(mutate((b) => (b.concepts[1]!.propositions[0]!.id = 'base-do-tema-ideia-a'))),
+    ).toMatch(/únicos no lote/);
+  });
+
+  it('prefixa ideias geradas, mantém ids do núcleo e o currículo valida o alcance', () => {
+    const b = mutate((x) => {
+      x.concepts[0]!.prerequisites = ['tokens-e-contexto'];
+      x.concepts[0]!.chains.push({ premises: ['tok-janela'], conclusion: 'base-do-tema-ideia-a' });
+      x.concepts[1]!.chains.push({
+        premises: ['base-do-tema-ideia-b'],
+        conclusion: 'tema-meta-ideia-a',
+      });
+    });
+    expect(errs(b)).toBe('');
+    const { concepts } = toConcepts(b, ctx);
+    expect(concepts[0]!.propositions!.map((q) => q.id)).toEqual([
+      'ia:base-do-tema-ideia-a',
+      'ia:base-do-tema-ideia-b',
+    ]);
+    expect(concepts[0]!.chains).toContainEqual({
+      premises: ['tok-janela'],
+      conclusion: 'ia:base-do-tema-ideia-a',
+    });
+    expect(concepts[1]!.chains).toContainEqual({
+      premises: ['ia:base-do-tema-ideia-b'],
+      conclusion: 'ia:tema-meta-ideia-a',
+    });
+
+    // ideia do núcleo fora dos pré-requisitos: o currículo recusa (e o pipeline pede reparo)
+    const fora = mutate((x) =>
+      x.concepts[0]!.chains.push({ premises: ['eva-trace'], conclusion: 'base-do-tema-ideia-a' }),
+    );
+    expect(errs(fora)).toBe('');
+    expect(() => toConcepts(fora, ctx)).toThrow(/fora dos pré-requisitos/);
+  });
+});

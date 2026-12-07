@@ -12,6 +12,7 @@ import { similaridadeVetorial } from './concepts/similaridade-vetorial';
 import { tokensEContexto } from './concepts/tokens-e-contexto';
 
 import { withLevels } from './levels';
+import { withPropositions } from './propositions';
 
 export const CONCEPTS = [
   tokensEContexto,
@@ -25,6 +26,8 @@ export const CONCEPTS = [
   avaliacaoDeRag,
   agentesEFerramentas,
   avaliacaoDeAgentes,
-].map(withLevels);
+]
+  .map(withLevels)
+  .map(withPropositions);
 
 export const curriculum = buildCurriculum(CONCEPTS);

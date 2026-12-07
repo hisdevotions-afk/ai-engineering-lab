@@ -34,6 +34,10 @@ export interface WireConcept {
   lesson: WireStep[];
   practice: { context: string; differentContext: boolean; item: WireChoice }[];
   uncertain: string[];
+  /** Ideias que a lição ensina; `id` é um slug único no lote. */
+  propositions: { id: string; name: string; statement: string }[];
+  /** Premissas: ids do lote ou de ideias já conhecidas; a conclusão é uma ideia deste conceito. */
+  chains: { premises: string[]; conclusion: string }[];
 }
 export interface WireBundle {
   concepts: WireConcept[];
@@ -158,7 +162,11 @@ function lesson(v: unknown, path: string, c: Collector): WireStep[] {
 }
 
 /** Valida a estrutura e as regras pedagógicas do lote gerado; devolve todos os erros de uma vez. */
-export function parseBundle(raw: unknown, knownIds: ReadonlySet<string>): Parsed<WireBundle> {
+export function parseBundle(
+  raw: unknown,
+  knownIds: ReadonlySet<string>,
+  knownPropositions: ReadonlySet<string> = new Set(),
+): Parsed<WireBundle> {
   const c = new Collector();
   const root = (typeof raw === 'object' && raw !== null ? raw : {}) as Record<string, unknown>;
   const list = root.concepts;
@@ -218,8 +226,24 @@ export function parseBundle(raw: unknown, knownIds: ReadonlySet<string>): Parsed
             .filter((u): u is string => typeof u === 'string' && u.trim().length > 0)
             .slice(0, 8)
         : [],
+      ...ideas(o, p, c),
     };
   });
+
+  const propIds = concepts.flatMap((x) => x.propositions.map((q) => q.id));
+  if (new Set(propIds).size !== propIds.length)
+    c.add('concepts', 'os ids das proposições devem ser únicos no lote');
+  concepts.forEach((x, i) =>
+    x.chains.forEach((ch, j) => {
+      const p = `concepts[${i}].chains[${j}]`;
+      if (!x.propositions.some((q) => q.id === ch.conclusion))
+        c.add(`${p}.conclusion`, 'deve ser uma proposição deste mesmo conceito');
+      for (const q of ch.premises)
+        if (q === ch.conclusion) c.add(`${p}.premises`, 'a conclusão não pode ser premissa');
+        else if (!propIds.includes(q) && !knownPropositions.has(q))
+          c.add(`${p}.premises`, `"${q}" não existe: use um id de proposição do lote ou da lista`);
+    }),
+  );
 
   const ids = concepts.map((x) => x.id);
   if (new Set(ids).size !== ids.length) c.add('concepts', 'os ids dos conceitos devem ser únicos');
@@ -249,6 +273,42 @@ export function parseBundle(raw: unknown, knownIds: ReadonlySet<string>): Parsed
       c.add('concepts', `fora do caminho do objetivo (último conceito): ${orphans.join(', ')}`);
   }
   return c.errors.length ? { ok: false, errors: c.errors } : { ok: true, value: { concepts } };
+}
+
+const PROP_ID = /^[a-z0-9][a-z0-9-]{0,46}[a-z0-9]$/;
+
+function ideas(o: Record<string, unknown>, p: string, c: Collector) {
+  const propositions: WireConcept['propositions'] = [];
+  if (!Array.isArray(o.propositions) || o.propositions.length < 2 || o.propositions.length > 6)
+    c.add(`${p}.propositions`, 'deve ter 2 a 6 proposições');
+  else
+    o.propositions.forEach((q, j) => {
+      const r = (typeof q === 'object' && q !== null ? q : {}) as Record<string, unknown>;
+      const id = c.str(r.id, `${p}.propositions[${j}].id`, 2, 48);
+      if (id && !PROP_ID.test(id)) c.add(`${p}.propositions[${j}].id`, 'deve ser um slug');
+      propositions.push({
+        id,
+        name: c.str(r.name, `${p}.propositions[${j}].name`, 2, 80),
+        statement: c.str(r.statement, `${p}.propositions[${j}].statement`, 10, 400),
+      });
+    });
+  const chains: WireConcept['chains'] = [];
+  if (o.chains !== undefined && !Array.isArray(o.chains))
+    c.add(`${p}.chains`, 'deve ser uma lista (pode ser vazia)');
+  else
+    (o.chains ?? []).forEach((q: unknown, j: number) => {
+      const r = (typeof q === 'object' && q !== null ? q : {}) as Record<string, unknown>;
+      const premises = Array.isArray(r.premises)
+        ? r.premises.filter((x): x is string => typeof x === 'string')
+        : [];
+      if (premises.length === 0)
+        c.add(`${p}.chains[${j}].premises`, 'deve ter pelo menos uma premissa');
+      chains.push({
+        premises,
+        conclusion: c.str(r.conclusion, `${p}.chains[${j}].conclusion`, 2, 48),
+      });
+    });
+  return { propositions, chains };
 }
 
 /** Embaralha as opções com semente fixa (elimina o viés de posição do modelo) e remapeia o gabarito. */
@@ -305,6 +365,9 @@ export function toConcepts(
 ): { concepts: Concept[]; goal: string } {
   const idOf = (slug: string) => `ia-${slug}`;
   const slugs = new Set(bundle.concepts.map((x) => x.id));
+  // ideias geradas ganham prefixo próprio; ids de ideias do núcleo passam como estão
+  const props = new Set(bundle.concepts.flatMap((x) => x.propositions.map((q) => q.id)));
+  const propOf = (id: string) => (props.has(id) ? `ia:${id}` : id);
   const concepts = bundle.concepts.map((w): Concept => {
     const id = idOf(w.id);
     const practice: PracticeItem[] = w.practice.map((q, i) => {
@@ -331,6 +394,11 @@ export function toConcepts(
         return { kind: 'check', item: toItem(`${id}-c${++checks}`, s.item) };
       }),
       practice,
+      propositions: w.propositions.map((q) => ({ ...q, id: propOf(q.id) })),
+      chains: w.chains.map((ch) => ({
+        premises: ch.premises.map(propOf),
+        conclusion: propOf(ch.conclusion),
+      })),
       origin: {
         kind: 'open',
         topic: ctx.topic,

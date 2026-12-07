@@ -1,11 +1,29 @@
 import { getConcept, prerequisiteClosure, type Curriculum } from './curriculum';
-import { MASTERED, updateKnown } from './mastery';
-import type { ConceptId, DiagnosticItem } from './types';
+import { DEFAULT_CONFIDENCE, isGuess, MASTERED, updateKnown } from './mastery';
+import type { ConceptId, DiagnosticItem, Level } from './types';
 
 export interface Outcome {
   correct: boolean;
-  /** 1–5 */
+  /** 0–100: probabilidade que o aluno dá para a própria resposta. */
   confidence: number;
+  /** Concepção errada da alternativa escolhida, quando ela tem uma. */
+  misconception?: string;
+  /** 1/n do item respondido; preenchido pelo motor. */
+  chance?: number;
+}
+
+/**
+ * O que o diagnóstico mostrou sobre um conceito, além do número: até onde o aluno raciocina
+ * com segurança, onde parou, que modelo errado apareceu, e se nada disso foi de fato testado.
+ */
+export interface Finding {
+  /** Nível mais alto acertado com convicção (acima do acaso). */
+  floor?: Level;
+  /** Nível mais baixo errado. */
+  ceiling?: Level;
+  misconceptions: string[];
+  /** Domínio deduzido de um conceito acima dele, sem pergunta própria. */
+  inferred?: boolean;
 }
 
 export interface MeasureState {
@@ -16,6 +34,8 @@ export interface MeasureState {
   /** pKnown estimado dos conceitos já avaliados ou inferidos. */
   pKnown: Partial<Record<ConceptId, number>>;
   assessed: ConceptId[];
+  /** Ausente em estados salvos antes dos achados. */
+  findings?: Partial<Record<ConceptId, Finding>>;
 }
 
 const INFERRED = 0.85;
@@ -53,6 +73,17 @@ export function startMeasure(
 }
 
 const levelOf = (i: DiagnosticItem) => i.level ?? 2;
+const chanceOf = (i: DiagnosticItem) => (i.kind === 'choice' ? 1 / i.options.length : 0);
+
+function record(f: Finding | undefined, level: Level, o: Outcome): Finding {
+  const out: Finding = { ...f, misconceptions: f?.misconceptions ?? [], inferred: false };
+  if (o.correct && !isGuess(o.confidence, o.chance ?? 0))
+    out.floor = Math.max(out.floor ?? 0, level) as Level;
+  if (!o.correct) out.ceiling = Math.min(out.ceiling ?? 3, level) as Level;
+  if (o.misconception && !out.misconceptions.includes(o.misconception))
+    out.misconceptions = [...out.misconceptions, o.misconception];
+  return out;
+}
 
 /**
  * Busca binária pelo limite do aluno dentro do conceito: começa pelo item mais difícil;
@@ -92,10 +123,15 @@ function concluded(outcomes: Outcome[], total: number): boolean {
   return false;
 }
 
-export function submitAnswer(cur: Curriculum, s: MeasureState, o: Outcome): MeasureState {
+export function submitAnswer(cur: Curriculum, s: MeasureState, answer: Outcome): MeasureState {
   const next = nextItem(cur, s);
   if (!next) return s;
+  const o: Outcome = { ...answer, chance: chanceOf(next.item) };
   const conceptId = next.conceptId;
+  const findings: Partial<Record<ConceptId, Finding>> = {
+    ...s.findings,
+    [conceptId]: record(s.findings?.[conceptId], levelOf(next.item), o),
+  };
   const concept = getConcept(cur, conceptId);
   const prev = s.current ?? { conceptId, outcomes: [], p: s.pKnown[conceptId] ?? 0.2 };
   const served = [
@@ -107,24 +143,28 @@ export function submitAnswer(cur: Curriculum, s: MeasureState, o: Outcome): Meas
     s.queue.filter((c) => c !== conceptId),
   );
   const outcomes = [...prev.outcomes, o];
-  const pRaw = updateKnown(prev.p, o.correct, o.confidence);
+  const pRaw = updateKnown(prev.p, o.correct, o.confidence, o.chance);
   if (!concluded(outcomes, concept.diagnostic.length)) {
     return {
       ...s,
+      findings,
       queue: withoutEmpty(cur, s.queue),
       current: { conceptId, outcomes, p: pRaw, served },
     };
   }
-  // Domínio no diagnóstico exige 2+ acertos com confiança ≥ 3 e nenhum erro: o BKT credita
-  // aprendizado a cada resposta, e errado→certo→certo chegava a 0,83 sem o aluno saber o conceito.
-  const solid =
-    outcomes.every((x) => x.correct) && outcomes.filter((x) => x.confidence >= 3).length >= 2;
+  // Domínio no diagnóstico exige 2+ acertos convictos (≥ 50 e acima do acaso) e nenhum erro: o BKT
+  // credita aprendizado a cada resposta, e errado→certo→certo chegava a 0,83 sem o aluno saber.
+  const convinced = (x: Outcome) =>
+    x.confidence >= DEFAULT_CONFIDENCE && !isGuess(x.confidence, x.chance ?? 0);
+  const solid = outcomes.every((x) => x.correct) && outcomes.filter(convinced).length >= 2;
   const p = pRaw >= MASTERED && !solid ? MASTERED - 0.01 : pRaw;
   const pKnown: Partial<Record<ConceptId, number>> = { ...s.pKnown, [conceptId]: p };
   let queue = cleanQueue;
   if (p >= MASTERED) {
     // domínio confiante implica os pré-requisitos
     for (const q of prerequisiteClosure(cur, conceptId)) {
+      if ((pKnown[q] ?? 0) < INFERRED && !s.assessed.includes(q))
+        findings[q] = { misconceptions: [], ...findings[q], inferred: true };
       pKnown[q] = Math.max(pKnown[q] ?? 0, INFERRED);
     }
     queue = queue.filter((c) => (pKnown[c] ?? 0) < MASTERED);
@@ -140,6 +180,7 @@ export function submitAnswer(cur: Curriculum, s: MeasureState, o: Outcome): Meas
     queue: withoutEmpty(cur, queue),
     current: undefined,
     pKnown,
+    findings,
     assessed: [...s.assessed, conceptId],
   });
 }

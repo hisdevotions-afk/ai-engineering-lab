@@ -45,6 +45,19 @@ export const wireConcept = (id: string, prerequisites: string[] = []): WireConce
     { context: 'Produto de dados', differentContext: true, item: wireChoice(`${id}-p2`) },
   ],
   uncertain: [],
+  propositions: [
+    {
+      id: `${id}-ideia-a`,
+      name: `Ideia A de ${id}`,
+      statement: `A primeira ideia de ${id} vale sempre.`,
+    },
+    {
+      id: `${id}-ideia-b`,
+      name: `Ideia B de ${id}`,
+      statement: `A segunda ideia de ${id} decorre da primeira.`,
+    },
+  ],
+  chains: [{ premises: [`${id}-ideia-a`], conclusion: `${id}-ideia-b` }],
 });
 
 export const validBundle = (): WireBundle => ({

@@ -39,7 +39,7 @@ export function MeasurePage() {
         label: s.justification,
         reasoning: 'Justificativa dada no diagnóstico.',
       });
-    answerMeasure({ correct, confidence: s.confidence });
+    answerMeasure({ correct, confidence: s.confidence, misconception: s.misconception });
     setBusy(false);
   };
 

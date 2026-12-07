@@ -31,7 +31,7 @@ describe('currículo', () => {
       while (!isMeasureDone(curriculum, s) && asked.length < 80) {
         const n = nextItem(curriculum, s)!;
         asked.push({ concept: n.conceptId, level: n.item.level! });
-        s = submitAnswer(curriculum, s, { correct, confidence: 5 });
+        s = submitAnswer(curriculum, s, { correct, confidence: 100 });
       }
       return { s, asked };
     };

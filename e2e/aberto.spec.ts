@@ -81,7 +81,7 @@ test('tema livre: gerar trilha → diagnóstico → plano com selo → lição c
   // erra o diagnóstico de propósito para o plano incluir a base
   for (let i = 0; i < 10 && /aprender\/medir/.test(page.url()); i++) {
     await page.getByRole('radio', { name: /Concepção errada A/ }).check();
-    await page.getByRole('radio', { name: /^3 ·/ }).check();
+    await page.getByRole('radio', { name: /^50% ·/ }).check();
     await page.getByRole('button', { name: /Responder e continuar/ }).click();
   }
   await expect(page).toHaveURL(/aprender\/plano/);

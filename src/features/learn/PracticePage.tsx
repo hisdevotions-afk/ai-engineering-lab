@@ -2,6 +2,8 @@ import { useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { useCurriculum } from '@/content/registry';
 import { isPassing } from '@/engine/evaluate';
+import { DEFAULT_CONFIDENCE } from '@/engine/mastery';
+import { hintLadder } from '@/engine/practice';
 import { cid, type Evaluation } from '@/engine/types';
 import { useLearner } from '@/store/learner';
 import { LabHost } from './LabHost';
@@ -22,7 +24,8 @@ export function PracticePage() {
   const [busy, setBusy] = useState(false);
   const [answeredIndex, setAnsweredIndex] = useState(-1);
   const [lastCorrect, setLastCorrect] = useState(false);
-  const [lastConfidence, setLastConfidence] = useState(3);
+  const [lastConfidence, setLastConfidence] = useState(DEFAULT_CONFIDENCE);
+  const [hints, setHints] = useState({ index: -1, used: 0 });
   const [lastClaim, setLastClaim] = useState<string>();
   const [lastReasoning, setLastReasoning] = useState<string>();
 
@@ -77,7 +80,8 @@ export function PracticePage() {
         <h1 className="text-2xl font-semibold tracking-tight">Praticar</h1>
         {finished && (
           <Callout tone="ok" title="Rodada concluída">
-            As revisões foram agendadas para 1, 3, 7 e 14 dias, conforme você acerta.
+            O que você errou, ou só acertou com dica, voltou no fim em outro problema. As revisões
+            foram agendadas para 1, 3, 7 e 14 dias, conforme você acerta sem dica.
           </Callout>
         )}
         <p>
@@ -101,6 +105,8 @@ export function PracticePage() {
   const concept = curriculum.byId.get(ref.conceptId)!;
   const practice = concept.practice.find((p) => p.id === ref.practiceId)!;
   const answered = answeredIndex === practiceIndex;
+  const ladder = hintLadder(concept, practice);
+  const hintsUsed = hints.index === practiceIndex ? hints.used : 0;
 
   const next = () => {
     setFeedback(undefined);
@@ -109,6 +115,7 @@ export function PracticePage() {
       ref,
       correct: lastCorrect,
       confidence: lastConfidence,
+      hintsUsed,
       claim: lastClaim,
       reasoning: lastReasoning,
     });
@@ -131,6 +138,7 @@ export function PracticePage() {
     <div className="space-y-4">
       <p className="text-sm text-fg-muted">
         Problema {practiceIndex + 1} de {practiceSet.length}
+        {ref.retest && ' · reteste: o mesmo conceito, em outro problema'}
       </p>
       <h1 className="text-2xl font-semibold tracking-tight">Praticar</h1>
       <Card className="space-y-4">
@@ -143,7 +151,7 @@ export function PracticePage() {
             onOk={() => {
               setLabDone(true);
               setLastCorrect(true);
-              setLastConfidence(4);
+              setLastConfidence(90);
               setLastClaim(practice.item.kind === 'lab' ? practice.item.task.insight : undefined);
               setLastReasoning('Demonstrado no laboratório.');
             }}
@@ -175,6 +183,31 @@ export function PracticePage() {
             submitLabel="Responder"
             kind="Problema"
           />
+        )}
+        {hintsUsed > 0 && (
+          <Callout title={hintsUsed > 1 ? 'Dicas' : 'Dica'}>
+            <ol className="list-decimal space-y-1 pl-5">
+              {ladder.slice(0, hintsUsed).map((h) => (
+                <li key={h}>{h}</li>
+              ))}
+            </ol>
+          </Callout>
+        )}
+        {!answered && !labDone && hintsUsed < ladder.length && (
+          <button
+            className={btnGhost}
+            onClick={() => setHints({ index: practiceIndex, used: hintsUsed + 1 })}
+          >
+            {hintsUsed === 0 ? 'Pedir uma dica' : 'Mais uma dica'}
+          </button>
+        )}
+        {practice.item.kind === 'lab' && !labDone && (
+          <button
+            className={btnGhost}
+            onClick={() => answerPractice({ ref, correct: false, confidence: 0, hintsUsed })}
+          >
+            Pular este problema
+          </button>
         )}
         {(answered || labDone) && (
           <>
