@@ -16,7 +16,7 @@ export const PRESETS: Record<
   { label: string; baseUrl: string; model: string; needsKey: boolean }
 > = {
   // ordem = ordem na tela: sem LLM e modelos abertos primeiro; provedores fechados por último
-  none: { label: 'Sem LLM (rubrica determinística)', baseUrl: '', model: '', needsKey: false },
+  none: { label: 'Sem modelo (rubrica fixa)', baseUrl: '', model: '', needsKey: false },
   ollama: {
     label: 'Ollama (local, modelos abertos)',
     baseUrl: 'http://localhost:11434/v1',

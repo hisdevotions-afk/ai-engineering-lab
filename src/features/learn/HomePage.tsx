@@ -182,7 +182,7 @@ export function HomePage() {
         </h2>
         <p className="mx-auto mt-2 max-w-[52ch] text-center text-fg-muted">
           Primeiro eu meço o que você já sabe, depois monto uma trilha só com o que falta. Os temas
-          do curso rodam no seu navegador, de graça. Temas novos usam o modelo de IA que você
+          do curso rodam de graça no seu navegador, e temas novos usam o modelo de IA que você
           configurar.
         </p>
 
