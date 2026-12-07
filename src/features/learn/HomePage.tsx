@@ -90,7 +90,7 @@ export function HomePage() {
       </div>
 
       <div className="mx-auto w-full max-w-[720px]">
-        <h2 className="text-center text-[28px] leading-tight font-semibold tracking-tight md:text-[32px]">
+        <h2 className="font-display text-center text-[34px] leading-tight md:text-[44px]">
           O que vamos aprender hoje?
         </h2>
         <p className="mx-auto mt-2 max-w-[52ch] text-center text-fg-muted">

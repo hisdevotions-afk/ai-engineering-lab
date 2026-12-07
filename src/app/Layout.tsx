@@ -6,6 +6,8 @@ import {
   Home,
   Menu,
   Network,
+  PanelLeftClose,
+  PanelLeftOpen,
   Plus,
   Settings,
   X,
@@ -25,12 +27,22 @@ const links: [string, string, LucideIcon][] = [
   ['/meu-grafo', 'Meu grafo', Network],
 ];
 
-const item = ({ isActive }: { isActive: boolean }) =>
-  `flex items-center gap-3 rounded-md px-3 py-2 text-[15px] transition-colors ${
-    isActive ? 'bg-surface-3 font-medium text-fg' : 'text-fg-muted hover:bg-surface-2 hover:text-fg'
-  }`;
+const item =
+  (collapsed: boolean) =>
+  ({ isActive }: { isActive: boolean }) =>
+    `flex items-center gap-3 rounded-md py-2 text-[15px] transition-colors ${
+      collapsed ? 'justify-center px-0' : 'px-3'
+    } ${isActive ? 'bg-surface-3 font-medium text-fg' : 'text-fg-muted hover:bg-surface-2 hover:text-fg'}`;
 
-function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
+function Sidebar({
+  onNavigate,
+  collapsed = false,
+  onToggle,
+}: {
+  onNavigate?: () => void;
+  collapsed?: boolean;
+  onToggle?: () => void;
+}) {
   const curriculum = useCurriculum();
   const goal = useLearner((s) => s.goal);
   const plan = useLearner((s) => s.plan);
@@ -39,42 +51,83 @@ function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
   const cliModels = useSettings((s) => s.cliModels);
   const goalTitle = goal ? curriculum.byId.get(goal)?.title : undefined;
   const model = engineLabel(effectiveEngine(stored, llm), llm, cliModels);
+  const cls = item(collapsed);
+  const label = (text: string) => (collapsed ? <span className="sr-only">{text}</span> : text);
   return (
     <div className="flex h-full flex-col gap-1 p-3">
-      <NavLink
-        to="/"
-        onClick={onNavigate}
-        className="mb-3 flex items-center gap-2.5 rounded-md px-2 py-1.5 font-semibold tracking-tight"
-      >
-        <span
-          aria-hidden
-          className="grid size-7 place-items-center rounded-lg bg-fg text-[13px] font-bold text-bg"
-        >
-          AI
-        </span>
-        AI Engineering Lab
-      </NavLink>
+      <div className={`mb-2 flex items-center ${collapsed ? 'justify-center' : 'justify-between'}`}>
+        {!collapsed && (
+          <NavLink
+            to="/"
+            onClick={onNavigate}
+            className="flex items-center gap-2.5 rounded-md px-2 py-1.5 font-semibold tracking-tight"
+          >
+            <span
+              aria-hidden
+              className="grid size-7 place-items-center rounded-lg bg-fg text-[13px] font-bold text-bg"
+            >
+              AI
+            </span>
+            AI Engineering Lab
+          </NavLink>
+        )}
+        {onToggle && (
+          <button
+            type="button"
+            onClick={onToggle}
+            aria-expanded={!collapsed}
+            title={collapsed ? 'Abrir barra lateral' : 'Fechar barra lateral'}
+            className="grid size-8 place-items-center rounded-md text-fg-muted transition-colors hover:bg-surface-2 hover:text-fg"
+          >
+            {collapsed ? (
+              <PanelLeftOpen aria-hidden size={18} strokeWidth={1.75} />
+            ) : (
+              <PanelLeftClose aria-hidden size={18} strokeWidth={1.75} />
+            )}
+            <span className="sr-only">
+              {collapsed ? 'Abrir barra lateral' : 'Fechar barra lateral'}
+            </span>
+          </button>
+        )}
+      </div>
+
       <NavLink
         to="/"
         end
         onClick={onNavigate}
-        className="mb-2 flex items-center gap-3 rounded-md border border-border bg-surface px-3 py-2 text-[15px] font-medium shadow-card hover:bg-surface-2"
+        title={collapsed ? 'Novo objetivo' : undefined}
+        className={`mb-1 flex items-center gap-3 rounded-md py-2 text-[15px] font-medium text-fg transition-colors hover:bg-surface-2 ${
+          collapsed ? 'justify-center' : 'px-3'
+        }`}
       >
-        <Plus aria-hidden size={18} strokeWidth={1.75} />
-        Novo objetivo
+        <span
+          aria-hidden
+          className="grid size-[22px] shrink-0 place-items-center rounded-full bg-accent text-accent-fg"
+        >
+          <Plus size={14} strokeWidth={2.25} />
+        </span>
+        {label('Novo objetivo')}
       </NavLink>
+
       <nav aria-label="Principal" className="flex flex-col gap-0.5">
-        {links.map(([to, label, Icon]) => (
-          <NavLink key={to} to={to} end={to === '/'} className={item} onClick={onNavigate}>
+        {links.map(([to, text, Icon]) => (
+          <NavLink
+            key={to}
+            to={to}
+            end={to === '/'}
+            className={cls}
+            onClick={onNavigate}
+            title={collapsed ? text : undefined}
+          >
             <Icon aria-hidden size={18} strokeWidth={1.75} />
-            {label}
+            {label(text)}
           </NavLink>
         ))}
       </nav>
 
-      {goalTitle && (
+      {goalTitle && !collapsed && (
         <div className="mt-5">
-          <p className="px-3 pb-1 text-xs font-medium text-fg-muted">Em andamento</p>
+          <p className="px-3 pb-1 text-xs font-medium text-fg-muted">Recentes</p>
           <NavLink
             to={plan ? '/aprender/plano' : '/aprender/medir'}
             onClick={onNavigate}
@@ -85,13 +138,26 @@ function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
         </div>
       )}
 
-      <div className="mt-auto flex flex-col gap-0.5 border-t border-border pt-3">
-        <NavLink to="/config" className={item} onClick={onNavigate}>
-          <Settings aria-hidden size={18} strokeWidth={1.75} />
-          <span className="flex min-w-0 flex-col leading-tight">
-            Configurações
-            <span className="truncate text-xs text-fg-muted">Modelo: {model}</span>
-          </span>
+      <div
+        className={`mt-auto flex items-center gap-1 border-t border-border pt-3 ${
+          collapsed ? 'flex-col' : ''
+        }`}
+      >
+        <NavLink
+          to="/config"
+          onClick={onNavigate}
+          title={collapsed ? 'Configurações' : undefined}
+          className={`${cls({ isActive: false })} min-w-0 flex-1`}
+        >
+          <Settings aria-hidden size={18} strokeWidth={1.75} className="shrink-0" />
+          {collapsed ? (
+            <span className="sr-only">Configurações</span>
+          ) : (
+            <span className="flex min-w-0 flex-col leading-tight">
+              Configurações
+              <span className="truncate text-xs text-fg-muted">Modelo: {model}</span>
+            </span>
+          )}
         </NavLink>
         <ThemeToggle />
       </div>
@@ -102,8 +168,18 @@ function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
 export function Layout() {
   const { pathname } = useLocation();
   const [open, setOpen] = useState(false);
+  const [collapsed, setCollapsed] = useState(() => localStorage.getItem('ael-sidebar') === '1');
+  const toggle = () =>
+    setCollapsed((c) => {
+      localStorage.setItem('ael-sidebar', c ? '0' : '1');
+      return !c;
+    });
   return (
-    <div className="min-h-screen bg-bg text-fg md:grid md:grid-cols-[264px_1fr]">
+    <div
+      className={`min-h-screen bg-bg text-fg md:grid ${
+        collapsed ? 'md:grid-cols-[60px_1fr]' : 'md:grid-cols-[264px_1fr]'
+      }`}
+    >
       <a
         href="#conteudo"
         className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 focus:rounded-md focus:bg-surface focus:px-3 focus:py-2"
@@ -111,8 +187,8 @@ export function Layout() {
         Pular para o conteúdo
       </a>
 
-      <aside className="sticky top-0 hidden h-screen border-r border-border bg-surface-2/60 md:block">
-        <Sidebar />
+      <aside className="sticky top-0 hidden h-screen border-r border-border bg-surface-2/50 md:block">
+        <Sidebar collapsed={collapsed} onToggle={toggle} />
       </aside>
 
       <header className="sticky top-0 z-30 flex items-center gap-2 border-b border-border bg-bg/90 px-3 py-2 backdrop-blur md:hidden">

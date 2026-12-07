@@ -8,10 +8,11 @@ export function ThemeToggle() {
     <button
       type="button"
       onClick={toggle}
-      className="flex items-center gap-3 rounded-md px-3 py-2 text-[15px] text-fg-muted transition-colors hover:bg-surface-2 hover:text-fg"
+      title={theme === 'dark' ? 'Usar tema claro' : 'Usar tema escuro'}
+      className="grid size-9 shrink-0 place-items-center rounded-md text-fg-muted transition-colors hover:bg-surface-2 hover:text-fg"
     >
       <Icon aria-hidden size={18} strokeWidth={1.75} />
-      {theme === 'dark' ? 'Usar tema claro' : 'Usar tema escuro'}
+      <span className="sr-only">{theme === 'dark' ? 'Usar tema claro' : 'Usar tema escuro'}</span>
     </button>
   );
 }
