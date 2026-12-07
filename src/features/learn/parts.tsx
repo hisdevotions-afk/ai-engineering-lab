@@ -208,3 +208,43 @@ export function OriginNotice({ concept }: { concept: Concept }) {
     </Callout>
   );
 }
+
+/**
+ * O "seguir" depois de uma correção: recebe o foco, rola para a vista e Enter em qualquer ponto
+ * da tela avança. Sem isso o aluno ficava preso na explicação, com o botão abaixo da dobra.
+ */
+export function NextButton({
+  onClick,
+  children,
+  className = btn,
+}: {
+  onClick: () => void;
+  children: ReactNode;
+  className?: string;
+}) {
+  const ref = useRef<HTMLButtonElement>(null);
+  const go = useRef(onClick);
+  useEffect(() => {
+    go.current = onClick;
+  });
+  useEffect(() => {
+    const el = ref.current!;
+    el.focus({ preventScroll: true });
+    const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    el.scrollIntoView({ block: 'nearest', behavior: calm ? 'auto' : 'smooth' });
+    const onKey = (e: KeyboardEvent) => {
+      const t = e.target as HTMLElement;
+      // num botão, link ou campo o Enter já tem dono; repetir aqui avançaria duas vezes
+      if (e.key !== 'Enter' || e.repeat || t.closest('button, a, input, textarea, select')) return;
+      e.preventDefault();
+      go.current();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, []);
+  return (
+    <button ref={ref} type="button" className={`${className} answer-panel`} onClick={onClick}>
+      {children}
+    </button>
+  );
+}

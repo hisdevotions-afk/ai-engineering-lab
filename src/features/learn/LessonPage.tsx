@@ -18,8 +18,8 @@ import { knownOf } from '@/store/learner';
 import { cid } from '@/engine/types';
 import { useLearner } from '@/store/learner';
 import { LabHost } from './LabHost';
-import { btn, btnGhost, Callout, Card, Feedback, Md, OriginNotice } from './parts';
-import { AnsweredChoice, Question, type Submission } from './Question';
+import { btn, btnGhost, Callout, Card, Feedback, Md, NextButton, OriginNotice } from './parts';
+import { AnsweredChoice, AnsweredFree, Question, type Submission } from './Question';
 import { useEvaluate } from './useEval';
 
 export function LessonPage() {
@@ -214,14 +214,16 @@ export function LessonPage() {
           <>
             {state.passed && feedback ? (
               step.item.kind === 'choice' ? (
-                <AnsweredChoice item={step.item} chosenText={attempt?.answer} kind="Verificação">
-                  <Feedback e={feedback} />
-                </AnsweredChoice>
+                <AnsweredChoice item={step.item} chosenText={attempt?.answer} kind="Verificação" />
               ) : (
-                <>
-                  <p className="text-lg font-medium">{step.item.prompt}</p>
+                <AnsweredFree
+                  prompt={step.item.prompt}
+                  answer={attempt?.answer ?? ''}
+                  ok
+                  kind="Verificação"
+                >
                   <Feedback e={feedback} showCriteria={showCriteria} />
-                </>
+                </AnsweredFree>
               )
             ) : (
               <>
@@ -263,11 +265,16 @@ export function LessonPage() {
         )}
         {(canContinue(concept, state) || canSkip(concept, state)) && (
           <div className="flex flex-wrap gap-3">
-            {canContinue(concept, state) && (
-              <button className={btn} onClick={go}>
-                Continuar
-              </button>
-            )}
+            {canContinue(concept, state) &&
+              (step.kind === 'check' && state.passed ? (
+                <NextButton key={state.index} onClick={go}>
+                  Continuar
+                </NextButton>
+              ) : (
+                <button className={btn} onClick={go}>
+                  Continuar
+                </button>
+              ))}
             {canSkip(concept, state) && (
               <button
                 className={btnGhost}

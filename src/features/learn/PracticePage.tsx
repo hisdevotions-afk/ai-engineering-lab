@@ -6,8 +6,8 @@ import { hintLadder, isDue } from '@/engine/practice';
 import { cid } from '@/engine/types';
 import { useLearner } from '@/store/learner';
 import { LabHost } from './LabHost';
-import { btn, btnGhost, Callout, Card, Feedback, plural } from './parts';
-import { AnsweredChoice, Question, type Submission } from './Question';
+import { btn, btnGhost, Callout, Card, Feedback, NextButton, plural } from './parts';
+import { AnsweredChoice, AnsweredFree, Question, type Submission } from './Question';
 import { useEvaluate } from './useEval';
 
 export function PracticePage() {
@@ -151,20 +151,16 @@ export function PracticePage() {
             onOk={() => savePracticeResult({ kind: 'lab', ref, index: practiceIndex, hintsUsed })}
           />
         ) : answered && practice.item.kind === 'choice' ? (
-          <AnsweredChoice item={practice.item} chosenText={answered.answer} kind="Problema">
-            <Feedback e={answered.evaluation} />
-            {practice.item.explanation && !isPassing(answered.evaluation) && (
-              <Callout title="Por quê">{practice.item.explanation}</Callout>
-            )}
-          </AnsweredChoice>
+          <AnsweredChoice item={practice.item} chosenText={answered.answer} kind="Problema" />
         ) : answered ? (
-          <>
-            <p className="text-lg font-medium">{practice.item.prompt}</p>
-            <p>
-              Sua resposta: <strong>{answered.answer}</strong>
-            </p>
+          <AnsweredFree
+            prompt={practice.item.prompt}
+            answer={answered.answer}
+            ok={isPassing(answered.evaluation)}
+            kind="Problema"
+          >
             <Feedback e={answered.evaluation} showCriteria />
-          </>
+          </AnsweredFree>
         ) : (
           <Question
             key={practice.id}
@@ -214,9 +210,9 @@ export function PracticePage() {
             <p className="text-sm text-fg-muted">
               Este problema usava: <strong>{concept.title}</strong>.
             </p>
-            <button className={btn} onClick={answerPractice}>
+            <NextButton key={practiceIndex} onClick={answerPractice}>
               {practiceIndex + 1 >= practiceSet.length ? 'Concluir rodada' : 'Próximo problema'}
-            </button>
+            </NextButton>
           </>
         )}
       </Card>

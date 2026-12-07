@@ -212,6 +212,31 @@ a {
   border-radius: 0;
 }
 
+/* Correção de resposta: a cor entra a partir da borda neutra, no mesmo lugar da alternativa,
+   e a explicação sobe logo depois. Nada se move de posição; a página não trava. */
+@keyframes answer-reveal {
+  from {
+    border-color: var(--color-border);
+    background-color: var(--color-surface);
+    box-shadow: none;
+  }
+}
+@keyframes answer-panel {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+.answer-reveal {
+  animation: answer-reveal 380ms var(--ease-out) both;
+}
+.answer-reveal-late {
+  animation: answer-reveal 380ms var(--ease-out) 180ms both;
+}
+.answer-panel {
+  animation: answer-panel 320ms var(--ease-out) 140ms both;
+}
+
 @keyframes scene-draw {
   from {
     stroke-dashoffset: 1;
