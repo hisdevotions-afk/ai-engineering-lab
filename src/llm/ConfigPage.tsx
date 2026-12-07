@@ -23,6 +23,7 @@ export function ConfigPage() {
   const { llm, setProvider, update, clearKey, cliModels, setCliModel, setEngine } = useSettings();
   const { engine, options, select, status, refresh, completer } = useEngine();
   const label = (id: Parameters<typeof engineLabel>[0]) => engineLabel(id, llm, cliModels);
+  const activeIssue = options.find((option) => option.id === engine)?.disabledReason;
   const [test, setTest] = useState<Msg>();
   const [pick, setPick] = useState<Msg>();
   const [busy, setBusy] = useState(false);
@@ -40,7 +41,7 @@ export function ConfigPage() {
   };
 
   const run = async () => {
-    if (!completer) return;
+    if (!completer || activeIssue) return;
     setBusy(true);
     setTest(undefined);
     try {
@@ -71,17 +72,23 @@ export function ConfigPage() {
       <h1 className="text-2xl font-semibold tracking-tight">Modelo de IA (opcional)</h1>
       <p className="text-fg-muted">
         Sem modelo, tudo funciona com uma rubrica determinística. Com um modelo, respostas livres
-        são avaliadas por ele e você pode gerar trilhas sobre qualquer tema de engenharia. Use a sua
-        assinatura (Claude Code, Codex), uma API com a sua chave ou um modelo local. Nunca há um
-        servidor nosso no meio.
+        são avaliadas por ele e você pode gerar trilhas sobre temas de engenharia. Escolha uma conta
+        ChatGPT pelo Codex, o Claude Code instalado, uma API ou um modelo local.
       </p>
       <Callout
-        tone={engine === 'rubric' ? 'info' : 'ok'}
-        title={engine === 'rubric' ? 'Funcionando sem LLM' : `Motor ativo: ${label(engine)}`}
+        tone={activeIssue ? 'warn' : engine === 'rubric' ? 'info' : 'ok'}
+        title={
+          activeIssue
+            ? 'Motor indisponível'
+            : engine === 'rubric'
+              ? 'Funcionando sem LLM'
+              : `Motor ativo: ${label(engine)}`
+        }
       >
-        {engine === 'rubric'
-          ? 'Respostas livres são avaliadas por uma rubrica determinística.'
-          : 'Respostas livres e trilhas de temas livres usam este motor (a rubrica é o plano B).'}
+        {activeIssue ??
+          (engine === 'rubric'
+            ? 'Respostas livres são avaliadas por uma rubrica determinística.'
+            : 'Respostas livres e trilhas de temas livres usam este motor (a rubrica é o plano B).')}
       </Callout>
 
       <Card className="space-y-3">
@@ -138,12 +145,14 @@ export function ConfigPage() {
           })}
         </fieldset>
         <p className="text-sm text-fg-muted">
-          Os motores de assinatura chamam o CLI oficial já instalado e logado nesta máquina, por
-          meio do servidor local: o login e a cobrança são do CLI, e este app nunca vê o token da
-          sua conta. Removo <code>ANTHROPIC_API_KEY</code> e <code>OPENAI_API_KEY</code> do ambiente
-          ao chamá-los, para o uso contar no plano. A configuração fica em{' '}
-          <code>data/config.json</code> (permissão 0600).
+          O servidor local consulta o login do Codex. O Lab nunca recebe o token da sua conta. Um
+          teste de conexão confirma se a conta consegue usar o modelo escolhido.
         </p>
+        {status && (
+          <button type="button" className={btnGhost} onClick={refresh}>
+            Verificar conta e instalação novamente
+          </button>
+        )}
         <div aria-live="polite">
           {pick && <Callout tone={pick.ok ? 'ok' : 'warn'}>{pick.msg}</Callout>}
         </div>
@@ -228,7 +237,7 @@ export function ConfigPage() {
           >
             {engine === 'api' ? 'Em uso' : 'Usar este provedor'}
           </button>
-          <button className={btnGhost} onClick={run} disabled={!completer || busy}>
+          <button className={btnGhost} onClick={run} disabled={!completer || busy || !!activeIssue}>
             {busy ? 'Testando…' : 'Testar o motor ativo'}
           </button>
           <button className={btnGhost} onClick={eraseKey} disabled={!llm.apiKey}>

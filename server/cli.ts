@@ -5,7 +5,13 @@ import { accessSync, constants } from 'node:fs';
 import { mkdtemp, readFile, rm } from 'node:fs/promises';
 import { homedir, tmpdir } from 'node:os';
 import { delimiter, join } from 'node:path';
-import { CLI_PROVIDERS, type CliProvider } from '@/open/providers';
+import {
+  CLI_PROVIDERS,
+  CODEX_LOGIN_HINT,
+  type CliProvider,
+  type CliStatus,
+  type CodexAccount,
+} from '@/open/providers';
 
 const STDOUT_LIMIT = 4 * 1024 * 1024;
 const STDERR_LIMIT = 4 * 1024;
@@ -15,6 +21,8 @@ const BILLING_ENV = [
   'ANTHROPIC_AUTH_TOKEN',
   'OPENAI_API_KEY',
   'CODEX_API_KEY',
+  'OPENAI_BASE_URL',
+  'CODEX_BASE_URL',
 ];
 const MODEL = /^[A-Za-z0-9][A-Za-z0-9._:-]{0,79}$/;
 
@@ -104,17 +112,36 @@ function run(
 
 const tail = (s: string) => s.trim().split('\n').slice(-3).join(' ').slice(0, 300);
 
-export async function detectCli(
-  kind: CliProvider,
-): Promise<{ installed: boolean; version?: string }> {
+async function codexAccount(bin: string, cwd: string): Promise<CodexAccount> {
+  try {
+    const result = await run(bin, 'codex-cli', {
+      args: ['login', 'status'],
+      stdin: '',
+      timeoutMs: 5_000,
+      cwd,
+    });
+    const text = `${result.stdout}\n${result.stderr}`;
+    if (result.code === 0 && /^Logged in using ChatGPT\s*$/im.test(text)) return 'chatgpt';
+    if (result.code === 0 && /^Logged in using (an )?API key\b/im.test(text)) return 'api-key';
+    if (/^Not logged in\s*$/im.test(text)) return 'signed-out';
+    return 'unknown';
+  } catch {
+    return 'unknown';
+  }
+}
+
+export async function detectCli(kind: CliProvider): Promise<CliStatus> {
   const bin = resolveBin(kind);
   if (!bin) return { installed: false };
   const cwd = await mkdtemp(join(tmpdir(), 'ael-cli-'));
   try {
     const r = await run(bin, kind, { args: ['--version'], stdin: '', timeoutMs: 5_000, cwd });
-    return r.code === 0
-      ? { installed: true, version: r.stdout.trim().split('\n')[0]?.slice(0, 60) }
-      : { installed: false };
+    if (r.code !== 0) return { installed: false };
+    return {
+      installed: true,
+      version: r.stdout.trim().split('\n')[0]?.slice(0, 60),
+      ...(kind === 'codex-cli' ? { account: await codexAccount(bin, cwd) } : {}),
+    };
   } catch {
     return { installed: false };
   } finally {
@@ -159,9 +186,12 @@ export async function completeCli(
         throw new Error(`Claude Code falhou (código ${r.code}): ${tail(r.stderr || r.stdout)}`);
       return r.stdout.trim();
     }
+    if ((await codexAccount(bin, cwd)) !== 'chatgpt') throw new Error(CODEX_LOGIN_HINT);
     const out = join(cwd, 'resposta.txt');
     const args = [
       'exec',
+      '-c',
+      'model_provider="openai"',
       '--ephemeral',
       '--skip-git-repo-check',
       '-s',

@@ -47,7 +47,7 @@ export function makeCompleter(
     return (prompt, o) => complete(llm, prompt, { ...o, fetchImpl });
   }
   if (engine === 'rubric') return undefined;
-  return (prompt, o) => serverComplete(prompt, o?.system, o?.signal, fetchImpl);
+  return (prompt, o) => serverComplete(engine, prompt, o?.system, o?.signal, fetchImpl);
 }
 
 export function makeEngineJudge(
