@@ -1,12 +1,12 @@
 // Cliente da API local (modo aberto). Sem servidor (preview estático), `fetchStatus` devolve undefined.
 import { useEffect, useState } from 'react';
 import type { Concept } from '@/engine/types';
-import type { ServerConfig } from './providers';
+import type { CliProvider, CliStatus, ServerConfig } from './providers';
 
 export interface ServerStatus {
   llm: { configured: boolean; provider: string; model: string; baseUrl: string; keySet: boolean };
   open: { count: number };
-  cli: Record<'claude' | 'codex', { installed: boolean; version?: string }>;
+  cli: Record<'claude' | 'codex', CliStatus>;
 }
 
 export type GenerateOutcome =
@@ -16,9 +16,12 @@ export type GenerateOutcome =
 /** Tempo máximo de espera pela geração (o servidor corta em 3 min por chamada ao provedor). */
 export const GENERATE_WAIT_MS = 6 * 60_000;
 
-export async function fetchStatus(f: typeof fetch = fetch): Promise<ServerStatus | undefined> {
+export async function fetchStatus(
+  f: typeof fetch = fetch,
+  fresh = false,
+): Promise<ServerStatus | undefined> {
   try {
-    const res = await f('/api/status');
+    const res = await f(fresh ? '/api/status?refresh=1' : '/api/status');
     if (!res.ok) return undefined;
     const j = (await res.json()) as ServerStatus;
     return j?.llm && j.open && j.cli ? j : undefined;
@@ -73,6 +76,7 @@ export async function requestGenerate(
 
 /** Chamada de texto simples pelo servidor (usada pelos motores de assinatura, que só rodam lá). */
 export async function serverComplete(
+  provider: CliProvider,
   prompt: string,
   system?: string,
   signal?: AbortSignal,
@@ -83,7 +87,7 @@ export async function serverComplete(
     res = await f('/api/complete', {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ prompt, system }),
+      body: JSON.stringify({ provider, prompt, system }),
       signal,
     });
   } catch {
@@ -117,7 +121,7 @@ export function useServerStatus(): {
   const [tick, setTick] = useState(0);
   useEffect(() => {
     let live = true;
-    void fetchStatus().then((s) => live && setStatus(s ?? null));
+    void fetchStatus(fetch, tick > 0).then((s) => live && setStatus(s ?? null));
     return () => void (live = false);
   }, [tick]);
   return { status, refresh: () => setTick((t) => t + 1) };

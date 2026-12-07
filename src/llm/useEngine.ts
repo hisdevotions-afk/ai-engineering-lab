@@ -2,7 +2,7 @@
 import { useCallback, useMemo } from 'react';
 import { isConfigured, PRESETS, type LlmConfig } from '@/llm/adapter';
 import { saveServerConfig, useServerStatus, type ServerStatus } from '@/open/client';
-import { CLI_PROVIDERS, type ServerConfig } from '@/open/providers';
+import { CLI_PROVIDERS, CODEX_LOGIN_HINT, type ServerConfig } from '@/open/providers';
 import { useSettings } from '@/store/settings';
 import { effectiveEngine, engineLabel, makeCompleter, type Engine } from './engine';
 
@@ -24,15 +24,22 @@ export function buildOptions(
   const cli = (id: 'claude-cli' | 'codex-cli', key: 'claude' | 'codex'): EngineOption => ({
     id,
     label: CLI_PROVIDERS[id].label,
-    hint: 'Usa o seu plano, sem pagar por uso de API.',
+    hint:
+      id === 'codex-cli'
+        ? 'Conta ChatGPT reconhecida. O acesso ao modelo e a cota são definidos pelo provedor.'
+        : 'Usa a autenticação e a cobrança configuradas no Claude Code.',
     disabledReason:
       status === null
         ? noServer
         : status === undefined
           ? 'Verificando o servidor local…'
-          : status.cli[key].installed
-            ? undefined
-            : `${CLI_PROVIDERS[id].command} não foi encontrado neste computador.`,
+          : !status.cli[key].installed
+            ? `${CLI_PROVIDERS[id].command} não foi encontrado neste computador.`
+            : key === 'codex' && status.cli.codex.account !== 'chatgpt'
+              ? status.cli.codex.account === 'api-key'
+                ? `O Codex está usando chave de API. ${CODEX_LOGIN_HINT}`
+                : CODEX_LOGIN_HINT
+              : undefined,
   });
   return [
     { id: 'rubric', label: 'Rubrica local (sem LLM)', hint: 'Funciona offline, sem custo.' },

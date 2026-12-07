@@ -6,6 +6,7 @@ import { assertSafeBaseUrl, LlmError } from '@/llm/adapter';
 import { generateTopic, type GenerateCode } from '@/open/pipeline';
 import {
   CLI_PROVIDERS,
+  type CliStatus,
   isCliProvider,
   isServerProvider,
   type CliProvider,
@@ -128,10 +129,7 @@ function parseConfig(body: unknown, current: ServerConfig): ServerConfig {
 
 export function createApi(opts: ApiOptions) {
   const store = createStore(opts.dataDir);
-  const cliCache = new Map<
-    CliProvider,
-    { at: number; v: { installed: boolean; version?: string } }
-  >();
+  const cliCache = new Map<CliProvider, { at: number; v: CliStatus }>();
   const cli = async (k: CliProvider) => {
     const hit = cliCache.get(k);
     if (hit && Date.now() - hit.at < 30_000) return hit.v;
@@ -148,16 +146,19 @@ export function createApi(opts: ApiOptions) {
       const url = new URL(req.url ?? '/', 'http://localhost');
       const route = `${req.method} ${url.pathname}`;
       if (route === 'GET /api/status') {
+        if (url.searchParams.get('refresh') === '1') cliCache.clear();
         const [config, concepts, claude, codex] = await Promise.all([
           store.getConfig(),
           store.getConcepts(),
           cli('claude-cli'),
           cli('codex-cli'),
         ]);
-        const found = { 'claude-cli': claude, 'codex-cli': codex };
-        const ready = isCliProvider(config.provider)
-          ? found[config.provider].installed
-          : isReady(config);
+        const ready =
+          config.provider === 'codex-cli'
+            ? codex.account === 'chatgpt'
+            : config.provider === 'claude-cli'
+              ? claude.installed
+              : isReady(config);
         return send(res, 200, {
           llm: publicConfig(config, ready),
           open: { count: concepts.length },
@@ -167,17 +168,33 @@ export function createApi(opts: ApiOptions) {
       if (route === 'PUT /api/config') {
         const next = parseConfig(await readBody(req), await store.getConfig());
         await store.setConfig(next);
-        return send(res, 200, { llm: publicConfig(next) });
+        cliCache.clear();
+        const ready =
+          next.provider === 'codex-cli'
+            ? (await cli('codex-cli')).account === 'chatgpt'
+            : next.provider === 'claude-cli'
+              ? (await cli('claude-cli')).installed
+              : isReady(next);
+        return send(res, 200, { llm: publicConfig(next, ready) });
       }
       if (route === 'POST /api/complete') {
         // chamada simples de texto para motores que só rodam aqui (CLIs de assinatura)
-        const b = (await readBody(req)) as { prompt?: unknown; system?: unknown };
+        const raw = await readBody(req);
+        if (typeof raw !== 'object' || raw === null || Array.isArray(raw))
+          throw new HttpError(400, 'Corpo inválido.');
+        const b = raw as { prompt?: unknown; system?: unknown; provider?: unknown };
         const config = await store.getConfig();
         if (!isCliProvider(config.provider))
           return send(res, 409, {
             ok: false,
             code: 'not_configured',
             message: 'Escolha o Claude Code ou o Codex como motor para usar esta rota.',
+          });
+        if (b.provider !== config.provider)
+          return send(res, 409, {
+            ok: false,
+            code: 'not_configured',
+            message: 'O motor do servidor mudou. Selecione novamente em Configurações.',
           });
         if (typeof b.prompt !== 'string' || !b.prompt.trim() || b.prompt.length > 32_000)
           throw new HttpError(400, 'prompt inválido.');

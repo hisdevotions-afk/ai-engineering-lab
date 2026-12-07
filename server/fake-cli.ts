@@ -8,6 +8,13 @@ const BUNDLE = JSON.stringify(validBundle());
 const common = `#!/usr/bin/env node
 const a = process.argv.slice(2);
 if (a[0] === '--version') { console.log('9.9.9 (Fake CLI)'); process.exit(0); }
+if (a[0] === 'login' && a[1] === 'status') {
+  const account = process.env.FAKE_CODEX_ACCOUNT || 'chatgpt';
+  if (account === 'chatgpt') console.log('Logged in using ChatGPT');
+  if (account === 'api-key') console.log('Logged in using an API key');
+  if (account === 'signed-out') console.error('Not logged in');
+  process.exit(account === 'signed-out' ? 1 : 0);
+}
 const mode = process.env.FAKE_MODE || '';
 if (mode === 'fail') { console.error('login expirado\\nrode: login'); process.exit(3); }
 if (mode === 'hang') setTimeout(() => {}, 60000);

@@ -28,7 +28,7 @@ import {
   type LessonEvent,
   type LessonState,
 } from '@/engine/teach';
-import type { ConceptId, MasteryState, Plan } from '@/engine/types';
+import type { ConceptId, Evaluation, MasteryState, Plan } from '@/engine/types';
 import { storage } from './storage';
 
 export const LEARNER_VERSION = 1;
@@ -37,6 +37,10 @@ export interface PracticeRef {
   conceptId: ConceptId;
   practiceId: string;
 }
+
+type PracticeResult = { ref: PracticeRef; index: number } & (
+  { kind: 'question'; answer: string; confidence: number; evaluation: Evaluation } | { kind: 'lab' }
+);
 
 interface Data {
   sessionId: string;
@@ -49,6 +53,7 @@ interface Data {
   seenPractice: string[];
   practiceSet: PracticeRef[];
   practiceIndex: number;
+  practiceResult?: PracticeResult;
   graph: KnowledgeGraph;
   notice?: string;
 }
@@ -60,15 +65,10 @@ interface Actions {
   accept: () => void;
   beginLesson: (id: ConceptId) => void;
   lessonEvent: (id: ConceptId, e: LessonEvent) => void;
-  drawPractice: (count?: number, focus?: ConceptId) => void;
+  drawPractice: (options?: { count?: number; focus?: ConceptId; onlyDue?: boolean }) => void;
   claim: (r: { conceptId: ConceptId; label: string; reasoning?: string }) => void;
-  answerPractice: (r: {
-    ref: PracticeRef;
-    correct: boolean;
-    confidence: number;
-    claim?: string;
-    reasoning?: string;
-  }) => void;
+  savePracticeResult: (result: PracticeResult) => void;
+  answerPractice: () => void;
   dismissNotice: () => void;
   reset: () => void;
 }
@@ -87,6 +87,7 @@ const fresh = (): Data => ({
   seenPractice: [],
   practiceSet: [],
   practiceIndex: 0,
+  practiceResult: undefined,
   graph: emptyGraph(),
 });
 
@@ -108,6 +109,61 @@ const isRecord = (x: unknown): x is Record<string, unknown> =>
   typeof x === 'object' && x !== null && !Array.isArray(x);
 const known = (id: unknown): id is ConceptId =>
   typeof id === 'string' && getCurriculum().byId.has(id as ConceptId);
+
+const isTextList = (value: unknown): value is string[] =>
+  Array.isArray(value) && value.every((item: unknown) => typeof item === 'string');
+const isEvaluation = (value: unknown): value is Evaluation =>
+  isRecord(value) &&
+  typeof value.score === 'number' &&
+  value.score >= 0 &&
+  value.score <= 1 &&
+  isTextList(value.met) &&
+  isTextList(value.missed) &&
+  typeof value.feedback === 'string' &&
+  (value.source === 'llm' || value.source === 'rubric') &&
+  (value.misconception === undefined || typeof value.misconception === 'string') &&
+  (value.approximate === undefined || typeof value.approximate === 'boolean') &&
+  (value.judgeFailed === undefined || typeof value.judgeFailed === 'boolean');
+
+function readPracticeResult(
+  raw: unknown,
+  ref: PracticeRef | undefined,
+  index: number,
+): PracticeResult | undefined {
+  if (
+    !ref ||
+    !isRecord(raw) ||
+    !isRecord(raw.ref) ||
+    raw.index !== index ||
+    raw.ref.conceptId !== ref.conceptId ||
+    raw.ref.practiceId !== ref.practiceId
+  )
+    return;
+  const item = getConcept(getCurriculum(), ref.conceptId).practice.find(
+    (practice) => practice.id === ref.practiceId,
+  )?.item;
+  if (raw.kind === 'lab' && item?.kind === 'lab') return { kind: 'lab', ref, index };
+  if (
+    raw.kind === 'question' &&
+    item &&
+    item.kind !== 'lab' &&
+    typeof raw.answer === 'string' &&
+    typeof raw.confidence === 'number' &&
+    Number.isInteger(raw.confidence) &&
+    raw.confidence >= 1 &&
+    raw.confidence <= 5 &&
+    isEvaluation(raw.evaluation)
+  ) {
+    return {
+      kind: 'question',
+      ref,
+      index,
+      answer: raw.answer,
+      confidence: raw.confidence,
+      evaluation: raw.evaluation,
+    };
+  }
+}
 
 /**
  * Valida o que veio do localStorage contra o currículo atual. Conteúdo renomeado, removido ou
@@ -138,7 +194,18 @@ export function sanitizeLearner(raw: unknown): Data {
         predictions: Array.isArray(v.predictions)
           ? (v.predictions as LessonState['predictions'])
           : [],
-        checks: Array.isArray(v.checks) ? (v.checks as LessonState['checks']) : [],
+        checks: Array.isArray(v.checks)
+          ? v.checks.filter(
+              (entry: unknown): entry is LessonState['checks'][number] =>
+                isRecord(entry) &&
+                typeof entry.index === 'number' &&
+                Number.isInteger(entry.index) &&
+                entry.index >= 0 &&
+                entry.index < total &&
+                typeof entry.answer === 'string' &&
+                isEvaluation(entry.evaluation),
+            )
+          : [],
       };
     }
 
@@ -178,6 +245,19 @@ export function sanitizeLearner(raw: unknown): Data {
       getConcept(getCurriculum(), r.conceptId).practice.some((x) => x.id === r.practiceId),
   );
 
+  const practiceIndex =
+    typeof p.practiceIndex === 'number' &&
+    Number.isFinite(p.practiceIndex) &&
+    p.practiceIndex >= 0 &&
+    practiceSet.length
+      ? Math.min(Math.floor(p.practiceIndex), practiceSet.length)
+      : 0;
+  const practiceResult = readPracticeResult(
+    p.practiceResult,
+    practiceSet[practiceIndex],
+    practiceIndex,
+  );
+
   const g: Record<string, unknown> = isRecord(p.graph) ? p.graph : {};
   const nodes = (Array.isArray(g.nodes) ? g.nodes : []).filter(
     (n): n is KnowledgeGraph['nodes'][number] =>
@@ -206,10 +286,8 @@ export function sanitizeLearner(raw: unknown): Data {
     completed: strings(p.completed).filter(known),
     seenPractice: strings(p.seenPractice),
     practiceSet,
-    practiceIndex:
-      typeof p.practiceIndex === 'number' && p.practiceIndex >= 0 && practiceSet.length
-        ? Math.floor(p.practiceIndex)
-        : 0,
+    practiceIndex,
+    practiceResult,
     graph: { nodes, edges },
     notice: typeof p.notice === 'string' ? p.notice : undefined,
   };
@@ -329,7 +407,7 @@ export const useLearner = create<LearnerState>()(
             }
             return out;
           }),
-        drawPractice: (count = 4, focus) =>
+        drawPractice: ({ count = 4, focus, onlyDue } = {}) =>
           set((s) => {
             const studied = Object.fromEntries(
               Object.entries(s.mastery).filter(
@@ -339,6 +417,7 @@ export const useLearner = create<LearnerState>()(
             const picks = pickPractice(getCurriculum(), studied, {
               now: Date.now(),
               count,
+              onlyDue,
               seen: s.seenPractice,
               seed: Date.now(),
             });
@@ -348,6 +427,7 @@ export const useLearner = create<LearnerState>()(
                 practiceId: p.practice.id,
               })),
               practiceIndex: 0,
+              practiceResult: undefined,
             };
           }),
         claim: ({ conceptId, label, reasoning }) =>
@@ -361,8 +441,34 @@ export const useLearner = create<LearnerState>()(
               now: Date.now(),
             }),
           })),
-        answerPractice: ({ ref, correct, confidence, claim, reasoning }) =>
+        savePracticeResult: (result) =>
           set((s) => {
+            if (s.practiceResult) return s;
+            const practiceResult = readPracticeResult(
+              result,
+              s.practiceSet[s.practiceIndex],
+              s.practiceIndex,
+            );
+            return practiceResult ? { practiceResult } : s;
+          }),
+        answerPractice: () =>
+          set((s) => {
+            if (!s.practiceResult) return s;
+            const result = s.practiceResult;
+            const { ref } = result;
+            const correct = result.kind === 'lab' || isPassing(result.evaluation);
+            const confidence = result.kind === 'lab' ? 4 : result.confidence;
+            const item = getConcept(getCurriculum(), ref.conceptId).practice.find(
+              (practice) => practice.id === ref.practiceId,
+            )?.item;
+            const claim =
+              result.kind === 'question'
+                ? result.answer
+                : item?.kind === 'lab'
+                  ? item.task.insight
+                  : undefined;
+            const reasoning =
+              result.kind === 'lab' ? 'Demonstrado no laboratório.' : result.evaluation.feedback;
             const now = Date.now();
             const mastery = withMastery(
               s.mastery,
@@ -388,6 +494,7 @@ export const useLearner = create<LearnerState>()(
                 ? s.seenPractice
                 : [...s.seenPractice, ref.practiceId],
               practiceIndex: s.practiceIndex + 1,
+              practiceResult: undefined,
             };
           }),
         dismissNotice: () => set({ notice: undefined }),
@@ -409,6 +516,7 @@ export const useLearner = create<LearnerState>()(
         seenPractice: s.seenPractice,
         practiceSet: s.practiceSet,
         practiceIndex: s.practiceIndex,
+        practiceResult: s.practiceResult,
         graph: s.graph,
         notice: s.notice,
       }),

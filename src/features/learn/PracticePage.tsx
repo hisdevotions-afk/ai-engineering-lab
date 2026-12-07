@@ -2,7 +2,8 @@ import { useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { useCurriculum } from '@/content/registry';
 import { isPassing } from '@/engine/evaluate';
-import { cid, type Evaluation } from '@/engine/types';
+import { isDue } from '@/engine/practice';
+import { cid } from '@/engine/types';
 import { useLearner } from '@/store/learner';
 import { LabHost } from './LabHost';
 import { btn, btnGhost, Callout, Card, Feedback, plural } from './parts';
@@ -15,20 +16,21 @@ export function PracticePage() {
   const wanted = params.get('conceito') ? cid(params.get('conceito')!) : undefined;
   // conceito desconhecido na URL é ignorado (vira prática geral)
   const focus = wanted && curriculum.byId.has(wanted) ? wanted : undefined;
-  const { practiceSet, practiceIndex, drawPractice, answerPractice, mastery } = useLearner();
+  const {
+    practiceSet,
+    practiceIndex,
+    practiceResult,
+    drawPractice,
+    savePracticeResult,
+    answerPractice,
+    mastery,
+  } = useLearner();
   const evaluate = useEvaluate();
-  const [feedback, setFeedback] = useState<Evaluation>();
-  const [labDone, setLabDone] = useState(false);
   const [busy, setBusy] = useState(false);
-  const [answeredIndex, setAnsweredIndex] = useState(-1);
-  const [lastCorrect, setLastCorrect] = useState(false);
-  const [lastConfidence, setLastConfidence] = useState(3);
-  const [lastClaim, setLastClaim] = useState<string>();
-  const [lastReasoning, setLastReasoning] = useState<string>();
 
   const [now] = useState(() => Date.now());
   const studied = Object.values(mastery).filter((m) => m.attempts > 0);
-  const due = studied.filter((m) => m.nextReview <= now).length;
+  const due = studied.filter((m) => (!focus || m.conceptId === focus) && isDue(m, now)).length;
 
   if (studied.length === 0)
     return (
@@ -86,8 +88,13 @@ export function PracticePage() {
           {due > 0 &&
             ` Você tem ${plural(due, 'conceito com revisão vencida', 'conceitos com revisão vencida')}.`}
         </p>
-        <div className="flex gap-3">
-          <button className={btn} onClick={() => drawPractice(4, focus)}>
+        <div className="flex flex-wrap gap-3">
+          {due > 0 && (
+            <button className={btn} onClick={() => drawPractice({ focus, onlyDue: true })}>
+              Fazer revisões vencidas
+            </button>
+          )}
+          <button className={due > 0 ? btnGhost : btn} onClick={() => drawPractice({ focus })}>
             {finished ? 'Nova rodada' : 'Começar prática'}
           </button>
           <Link className={btnGhost} to="/meu-grafo">
@@ -100,30 +107,21 @@ export function PracticePage() {
 
   const concept = curriculum.byId.get(ref.conceptId)!;
   const practice = concept.practice.find((p) => p.id === ref.practiceId)!;
-  const answered = answeredIndex === practiceIndex;
-
-  const next = () => {
-    setFeedback(undefined);
-    setLabDone(false);
-    answerPractice({
-      ref,
-      correct: lastCorrect,
-      confidence: lastConfidence,
-      claim: lastClaim,
-      reasoning: lastReasoning,
-    });
-  };
+  const result = practiceResult;
+  const answered = result?.kind === 'question' ? result : undefined;
 
   const submit = async (s: Submission) => {
     if (practice.item.kind === 'lab') return;
     setBusy(true);
-    const ev = await evaluate(practice.item, s);
-    setFeedback(ev);
-    setLastCorrect(isPassing(ev));
-    setLastConfidence(s.confidence);
-    setLastClaim(s.answer);
-    setLastReasoning(ev.feedback);
-    setAnsweredIndex(practiceIndex);
+    const evaluation = await evaluate(practice.item, s);
+    savePracticeResult({
+      kind: 'question',
+      ref,
+      index: practiceIndex,
+      answer: s.answer,
+      confidence: s.confidence,
+      evaluation,
+    });
     setBusy(false);
   };
 
@@ -140,30 +138,23 @@ export function PracticePage() {
             practice
             key={practice.id}
             task={practice.item.task}
-            onOk={() => {
-              setLabDone(true);
-              setLastCorrect(true);
-              setLastConfidence(4);
-              setLastClaim(practice.item.kind === 'lab' ? practice.item.task.insight : undefined);
-              setLastReasoning('Demonstrado no laboratório.');
-            }}
+            completed={result?.kind === 'lab'}
+            onOk={() => savePracticeResult({ kind: 'lab', ref, index: practiceIndex })}
           />
-        ) : answered && feedback && practice.item.kind === 'choice' ? (
-          <AnsweredChoice item={practice.item} chosenText={lastClaim} kind="Problema">
-            <Feedback e={feedback} />
-            {practice.item.explanation && !isPassing(feedback) && (
+        ) : answered && practice.item.kind === 'choice' ? (
+          <AnsweredChoice item={practice.item} chosenText={answered.answer} kind="Problema">
+            <Feedback e={answered.evaluation} />
+            {practice.item.explanation && !isPassing(answered.evaluation) && (
               <Callout title="Por quê">{practice.item.explanation}</Callout>
             )}
           </AnsweredChoice>
-        ) : answered && feedback ? (
+        ) : answered ? (
           <>
             <p className="text-lg font-medium">{practice.item.prompt}</p>
-            <Feedback e={feedback} />
-            {practice.item.kind === 'choice' &&
-              practice.item.explanation &&
-              !isPassing(feedback) && (
-                <Callout title="Por quê">{practice.item.explanation}</Callout>
-              )}
+            <p>
+              Sua resposta: <strong>{answered.answer}</strong>
+            </p>
+            <Feedback e={answered.evaluation} showCriteria />
           </>
         ) : (
           <Question
@@ -176,12 +167,12 @@ export function PracticePage() {
             kind="Problema"
           />
         )}
-        {(answered || labDone) && (
+        {result && (
           <>
             <p className="text-sm text-fg-muted">
               Este problema usava: <strong>{concept.title}</strong>.
             </p>
-            <button className={btn} onClick={next}>
+            <button className={btn} onClick={answerPractice}>
               {practiceIndex + 1 >= practiceSet.length ? 'Concluir rodada' : 'Próximo problema'}
             </button>
           </>
