@@ -53,5 +53,13 @@ export const LABS: Record<LabId, LabEntry> = {
     description: 'Loop ReAct e bancada de avaliação.',
     Component: lazyLab(async () => (await import('./agents-eval/AgentsEvalLab')).AgentsEvalLab),
   },
+  'context-budget': {
+    id: 'context-budget',
+    title: 'Orçamento de contexto',
+    description: 'Janela, max_tokens, histórico e custo acumulado.',
+    Component: lazyLab(
+      async () => (await import('./context-budget/ContextBudgetLab')).ContextBudgetLab,
+    ),
+  },
 };
 export const LAB_LIST = Object.values(LABS);
