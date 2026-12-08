@@ -207,6 +207,9 @@ export function PracticePage() {
         )}
         {result && (
           <>
+            {practice.item.kind === 'lab' && practice.item.task.insight && (
+              <Callout title="Solução comentada">{practice.item.task.insight}</Callout>
+            )}
             <p className="text-sm text-fg-muted">
               Este problema usava: <strong>{concept.title}</strong>.
             </p>
