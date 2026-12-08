@@ -1,4 +1,37 @@
-import { choice, concept, free, practiceChoice, practiceFree } from '../helpers';
+import {
+  choice,
+  concept,
+  free,
+  labTask,
+  practiceChoice,
+  practiceFree,
+  practiceLab,
+} from '../helpers';
+
+const labCabe = labTask(
+  'context-budget',
+  'Uma conversa de 20 turnos reenvia o histórico inteiro e estoura a janela de 8.000 tokens. Faça a requisição caber, mantendo 3 trechos recuperados, pelo menos 1.000 tokens para a resposta e as restrições do usuário preservadas.',
+  (s) => {
+    if (s.fits !== true)
+      return {
+        ok: false,
+        hint: 'Ainda estoura. O que mais cresce é o histórico: troque “Tudo” por uma estratégia que envie menos turnos.',
+      };
+    if (s.constraintsKept !== true)
+      return {
+        ok: false,
+        hint: 'Coube, mas o corte levou as exigências do usuário. Fixe as restrições no prompt.',
+      };
+    if (Number(s.docs) < 3 || Number(s.maxOut) < 1000)
+      return {
+        ok: false,
+        hint: 'Coube cortando o que não podia: mantenha 3 trechos e pelo menos 1.000 tokens de saída.',
+      };
+    return { ok: true };
+  },
+  { window: 8000, maxOut: 1500, turns: 20, docs: 3, strategy: 'full', pinned: false },
+  'Entrada e saída reservada dividem a janela; resumir ou cortar o histórico faz caber, e fixar as restrições evita perder o que o usuário exigiu.',
+);
 
 const rubricDef = {
   criteria: [
@@ -30,11 +63,32 @@ const rubricDef = {
   ],
 };
 
+const labSaida = labTask(
+  'context-budget',
+  'Um assistente de contratos trabalha com 8 trechos recuperados, janela de 12.000 tokens e histórico completo de 10 turnos. Reserve pelo menos 3.000 tokens para a resposta e faça a requisição caber sem apagar as restrições do usuário.',
+  (s) => {
+    if (s.fits !== true)
+      return {
+        ok: false,
+        hint: 'Estoura: some instruções, histórico, trechos e a saída reservada. Qual parte você pode enxugar sem perder o que importa?',
+      };
+    if (Number(s.maxOut) < 3000)
+      return { ok: false, hint: 'Coube encolhendo a resposta. A saída precisa de 3.000 tokens.' };
+    if (s.constraintsKept !== true)
+      return { ok: false, hint: 'As restrições do usuário foram perdidas no corte.' };
+    if (Number(s.turns) < 10) return { ok: false, hint: 'Mantenha os 10 turnos de conversa.' };
+    return { ok: true };
+  },
+  { window: 12000, maxOut: 3000, turns: 10, docs: 8, strategy: 'full', pinned: false },
+  'Quando o orçamento estoura, escolha o que enxugar: histórico e número de trechos cedem; a saída reservada e as restrições do usuário não.',
+);
+
 export const tokensEContexto = concept({
   id: 'tokens-e-contexto',
   title: 'Tokens e janela de contexto',
   summary:
     'Tokenização por subpalavras (BPE), contagem por modelo, orçamento de entrada e saída e como o histórico reenviado faz o custo crescer.',
+  labId: 'context-budget',
   diagnostic: [
     choice(
       'tok-d1',
@@ -163,6 +217,7 @@ export const tokensEContexto = concept({
         'Turno n envia 500·n tokens. A soma de 1 a 20 é 210, e 500 × 210 = 105.000. O custo cresce com N², por isso resumir ou truncar o histórico e usar cache de prefixo importa.',
       ),
     },
+    { kind: 'lab', task: labCabe },
   ],
   practice: [
     practiceChoice(
@@ -229,5 +284,6 @@ export const tokensEContexto = concept({
       'Documentos jurídicos longos',
       true,
     ),
+    practiceLab('tok-p3', labSaida, 'Assistente de contratos', true),
   ],
 });

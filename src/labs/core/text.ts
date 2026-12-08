@@ -14,7 +14,7 @@ export function tokenize(text: string, removeStop = true): string[] {
   return removeStop ? words.filter((w) => !STOPWORDS.has(w)) : words;
 }
 
-/** Tokens aproximados (≈ 1 token a cada 4 caracteres; boa regra para português). */
+/** Tokens aproximados (≈ 1 token a cada 4 caracteres; regra do inglês; em português costuma dar ≈ 3 caracteres por token). */
 export function approxTokens(text: string): number {
   return Math.max(0, Math.ceil(text.length / 4));
 }

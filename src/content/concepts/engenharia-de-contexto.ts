@@ -1,4 +1,47 @@
-import { choice, concept, free, practiceChoice, practiceFree } from '../helpers';
+import {
+  choice,
+  concept,
+  free,
+  labTask,
+  practiceChoice,
+  practiceFree,
+  practiceLab,
+} from '../helpers';
+
+const labCusto = labTask(
+  'context-budget',
+  'Um agente de suporte conversa por 20 turnos com 3 trechos recuperados em cada chamada. Reduza o histórico reenviado ao longo da conversa para no máximo 50% do que custaria reenviar tudo, sem estourar a janela de 8.000 tokens e sem perder as restrições do usuário.',
+  (s) => {
+    if (s.strategy === 'full')
+      return {
+        ok: false,
+        hint: 'Reenviar tudo é o custo cheio. Qual estratégia envia menos histórico?',
+      };
+    if (s.fits !== true)
+      return {
+        ok: false,
+        hint: 'Ainda estoura a janela: confira a soma da entrada com a saída reservada.',
+      };
+    if (s.constraintsKept !== true)
+      return {
+        ok: false,
+        hint: 'Barato demais: o corte levou as exigências do usuário. Fixe-as no prompt.',
+      };
+    if (Number(s.costRatio) > 0.5)
+      return {
+        ok: false,
+        hint: 'O histórico reenviado ainda passa de 50% do custo cheio. Veja quantos turnos e trechos você mantém a cada chamada.',
+      };
+    if (Number(s.turns) < 20 || Number(s.docs) < 3)
+      return {
+        ok: false,
+        hint: 'Vale reduzir o contexto, não a conversa: mantenha 20 turnos e 3 trechos.',
+      };
+    return { ok: true };
+  },
+  { window: 8000, maxOut: 1500, turns: 20, docs: 3, strategy: 'full', pinned: false },
+  'Janela deslizante ou resumo com restrições fixadas corta o custo acumulado sem perder o que o usuário exigiu.',
+);
 
 const rubricDef = {
   criteria: [
@@ -33,12 +76,35 @@ const rubricDef = {
   ],
 };
 
+const labFixar = labTask(
+  'context-budget',
+  'Um agente de código acumulou 30 turnos e o histórico completo estoura a janela de 8.000 tokens. Faça caber, mantendo 2 trechos e a saída de 1.000 tokens, sem perder as restrições do usuário.',
+  (s) => {
+    if (s.fits !== true)
+      return {
+        ok: false,
+        hint: 'Ainda estoura. Troque o histórico completo por uma estratégia que envie menos.',
+      };
+    if (s.constraintsKept !== true)
+      return {
+        ok: false,
+        hint: 'Cortar ou resumir apagou as exigências do usuário. Fixe-as no prompt.',
+      };
+    if (Number(s.docs) < 2 || Number(s.maxOut) < 1000)
+      return { ok: false, hint: 'Mantenha 2 trechos e pelo menos 1.000 tokens de saída.' };
+    return { ok: true };
+  },
+  { window: 8000, maxOut: 1000, turns: 30, docs: 2, strategy: 'full', pinned: false },
+  'Compactar o histórico faz o contexto caber, mas só é seguro se as restrições e o estado ficarem fixados fora do trecho descartado.',
+);
+
 export const engenhariaDeContexto = concept({
   id: 'engenharia-de-contexto',
   title: 'Engenharia de contexto',
   summary:
     'Tratar o contexto como orçamento: prefixo estável e prompt caching, janela efetiva, posição da informação, ferramentas sob demanda e compactação.',
   prerequisites: ['tokens-e-contexto'],
+  labId: 'context-budget',
   diagnostic: [
     choice(
       'ctx-d1',
@@ -179,6 +245,7 @@ export const engenhariaDeContexto = concept({
         'Saídas brutas antigas são reconstituíveis ou descartáveis. As restrições e o estado são o que mantém o agente coerente depois da compactação.',
       ),
     },
+    { kind: 'lab', task: labFixar },
   ],
   practice: [
     practiceChoice(
@@ -242,5 +309,6 @@ export const engenhariaDeContexto = concept({
       'Assistente de código em sessão longa',
       true,
     ),
+    practiceLab('ctx-p3', labCusto, 'Agente de suporte em sessão longa', true),
   ],
 });
