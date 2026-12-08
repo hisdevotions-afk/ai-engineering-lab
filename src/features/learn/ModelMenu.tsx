@@ -13,6 +13,7 @@ export function ModelMenu() {
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState<string>();
   const [error, setError] = useState<string>();
+  const [room, setRoom] = useState<number>();
   const root = useRef<HTMLDivElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
   const menu = useRef<HTMLDivElement>(null);
@@ -30,6 +31,14 @@ export function ModelMenu() {
   // ao abrir, o foco vai para a opção ativa (ou a primeira)
   useEffect(() => {
     if (!open) return;
+    // no desktop o menu abre para cima: limita a altura ao espaço acima do botão, senão o topo
+    // sai da tela quando a lista de modelos aparece. ponytail: medido ao abrir, não no resize.
+    const top = trigger.current?.getBoundingClientRect().top;
+    setRoom(
+      top !== undefined && matchMedia('(min-width: 640px)').matches
+        ? Math.min(innerHeight * 0.7, top - 16)
+        : undefined,
+    );
     const list = items();
     (list.find((el) => el.getAttribute('aria-checked') === 'true') ?? list[0])?.focus();
   }, [open]);
@@ -132,6 +141,7 @@ export function ModelMenu() {
           role="menu"
           aria-label="Escolher o motor de IA"
           onKeyDown={onMenuKey}
+          style={room ? { maxHeight: room } : undefined}
           className="fixed inset-x-4 bottom-4 z-20 max-h-[70dvh] overflow-y-auto rounded-xl border border-border bg-surface p-1.5 shadow-card sm:absolute sm:inset-x-auto sm:right-0 sm:bottom-full sm:mb-2 sm:w-[22rem]"
         >
           {options.map((o) => {

@@ -1,7 +1,7 @@
 // Estado e ações do seletor de motor: usado pelo menu do chat, pela barra lateral e pela tela de configuração.
 import { useCallback, useMemo } from 'react';
 import { isConfigured, PRESETS, type LlmConfig } from '@/llm/adapter';
-import { saveServerConfig, useServerStatus, type ServerStatus } from '@/open/client';
+import { fetchStatus, saveServerConfig, useServerStatus, type ServerStatus } from '@/open/client';
 import { CLI_PROVIDERS, CODEX_LOGIN_HINT, type ServerConfig } from '@/open/providers';
 import { useSettings } from '@/store/settings';
 import { effectiveEngine, engineLabel, makeCompleter, type Engine } from './engine';
@@ -69,13 +69,18 @@ export function useEngine() {
 
   const engine = effectiveEngine(stored, llm);
   const options = useMemo(() => buildOptions(llm, status), [llm, status]);
+  // status ainda carregando: pergunta ao servidor agora, senão a escolha ficaria só no navegador
+  const hasServer = useCallback(
+    async () => Boolean(status === undefined ? await fetchStatus() : status),
+    [status],
+  );
 
   /** Escolhe o motor e, havendo servidor local, grava a mesma escolha nele (geração de trilhas). */
   const select = useCallback(
     async (id: Engine): Promise<{ ok: true } | { ok: false; message: string }> => {
       const opt = options.find((o) => o.id === id);
       if (opt?.disabledReason) return { ok: false, message: opt.disabledReason };
-      if (status) {
+      if (await hasServer()) {
         const payload: ServerConfig =
           id === 'rubric'
             ? NONE
@@ -89,7 +94,7 @@ export function useEngine() {
       setEngine(id);
       return { ok: true };
     },
-    [options, status, llm, cliModels, setEngine, refresh],
+    [options, hasServer, llm, cliModels, setEngine, refresh],
   );
 
   /** Troca o modelo do motor ativo e, havendo servidor local, grava a mesma escolha nele. */
@@ -98,9 +103,10 @@ export function useEngine() {
       const model = raw.trim();
       if (engine === 'rubric') return { ok: false, message: 'A rubrica não usa modelo.' };
       if (model.length > 80) return { ok: false, message: 'Nome de modelo longo demais.' };
+      const server = await hasServer();
       if (engine === 'api') {
         if (!model) return { ok: false, message: 'Informe o nome do modelo.' };
-        if (status) {
+        if (server) {
           const r = await saveServerConfig({ ...llm, model });
           if (!r.ok) return r;
           refresh();
@@ -108,7 +114,7 @@ export function useEngine() {
         update({ model });
         return { ok: true };
       }
-      if (status) {
+      if (server) {
         const r = await saveServerConfig({ provider: engine, baseUrl: '', model, apiKey: '' });
         if (!r.ok) return r;
         refresh();
@@ -116,7 +122,7 @@ export function useEngine() {
       setCliModel(engine, model);
       return { ok: true };
     },
-    [engine, llm, status, refresh, update, setCliModel],
+    [engine, llm, hasServer, refresh, update, setCliModel],
   );
 
   return {
