@@ -41,7 +41,7 @@ Referências: a ideia de labs visuais segue a linha do LearnRAG. Não use XP nem
 | Testes                                   | Vitest (lógica) + Playwright (e2e)                                                    |                                       |
 | Qualidade                                | ESLint + Prettier, `tsc --noEmit`                                                     |                                       |
 | CI                                       | GitHub Actions: lint, typecheck, test, build, e2e                                     |                                       |
-| Licença                                  | MIT                                                                                   |                                       |
+| Licença                                  | AGPL-3.0                                                                              |                                       |
 
 ## Estrutura
 

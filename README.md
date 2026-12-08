@@ -128,4 +128,6 @@ A arquitetura e as regras do motor estão em [docs/ARQUITETURA.md](docs/ARQUITET
 
 ## Licença
 
-[MIT](LICENSE). A ideia dos labs visuais veio do LearnRAG, mas nenhum código foi copiado.
+[AGPL-3.0](LICENSE). Você pode usar, estudar, modificar e redistribuir o projeto, inclusive comercialmente. Quem distribuir uma versão modificada, ou oferecê-la como serviço pela rede, precisa publicar o código-fonte sob a mesma licença.
+
+A ideia dos labs visuais veio do LearnRAG, mas nenhum código foi copiado.
