@@ -8,6 +8,7 @@ import {
   evaluateFree,
   evaluateRubric,
   isPassing,
+  PASS_SCORE,
 } from './evaluate';
 import { addClaim, emptyGraph } from './knowledge';
 import { MASTERED, observe, newMastery, updateKnown } from './mastery';
@@ -384,7 +385,7 @@ describe('evaluate', () => {
     };
     expect(evaluateRubric('anormal, o dobro de 10', r).score).toBe(0);
     expect(evaluateRubric('a norma do vetor, cosseno é 1', r).score).toBe(1);
-    expect(evaluateRubric('normalizado, cosseno e 1', r).score).toBe(1); // radical no começo
+    expect(evaluateRubric('vetor normalizado, o cosseno e 1', r).score).toBe(1); // radical no começo
   });
   it('concepção errada negada não reprova ("mesmo SEM as mesmas palavras")', () => {
     const r: Rubric = {
@@ -474,5 +475,17 @@ describe('knowledge', () => {
     ).toEqual(['a', 'b']);
     expect(g.edges.some((e) => e.kind === 'prerequisite')).toBe(true);
     expect(g.edges.some((e) => e.kind === 'supports' && e.to === 'concept:b')).toBe(true);
+  });
+});
+
+describe('rubrica local: palavras soltas', () => {
+  it('não aprova uma lista de palavras-chave sem explicação', () => {
+    const rubric = {
+      criteria: [{ id: 'a', description: 'cita vetor', weight: 1, keywords: [['vetor']] }],
+    };
+    expect(evaluateRubric('vetor espaço significado texto', rubric).score).toBeLessThan(PASS_SCORE);
+    expect(
+      evaluateRubric('O vetor representa o significado do texto no espaço', rubric).score,
+    ).toBe(1);
   });
 });

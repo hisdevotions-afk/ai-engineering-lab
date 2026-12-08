@@ -354,3 +354,35 @@ function Verdict({
     </div>
   );
 }
+
+/** Depois de errar na lição: marca a escolha em vermelho sem revelar a certa, para a nova tentativa. */
+export function WrongPick({
+  item,
+  chosenText,
+}: {
+  item: Extract<DiagnosticItem, { kind: 'choice' }>;
+  chosenText?: string;
+}) {
+  const options = shuffled(item.options, item.id);
+  return (
+    <ul className="space-y-2" aria-label="Sua escolha anterior">
+      {options.map((o, i) => {
+        const picked = o.text === chosenText;
+        return (
+          <li key={o.id} className={`${row} ${picked ? badRow : 'text-fg-muted'}`}>
+            <Letter i={i} />
+            {picked && (
+              <X
+                aria-label="sua escolha, incorreta"
+                size={16}
+                strokeWidth={2.25}
+                className="mt-0.5 shrink-0 text-danger"
+              />
+            )}
+            <span className={picked ? 'text-fg' : ''}>{o.text}</span>
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
