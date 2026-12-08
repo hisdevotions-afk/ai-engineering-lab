@@ -1,4 +1,4 @@
-import { choice, concept, free, labTask, practiceFree, practiceLab } from '../helpers';
+import { choice, concept, free, hintsFor, labTask, practiceFree, practiceLab } from '../helpers';
 
 const task = labTask(
   'agents-eval',
@@ -122,47 +122,70 @@ export const avaliacaoDeAgentes = concept({
       ),
     },
   ],
-  practice: [
-    practiceLab(
-      'aa-p1',
-      labTask(
-        'agents-eval',
-        'No lab, rode o agente e confira no trace quantas ferramentas foram usadas e em que ordem.',
-        (s) => {
-          const tools = Array.isArray(s.tools) ? s.tools : [];
-          return tools.length > 0 && typeof s.steps === 'number' && s.steps > 0
-            ? { ok: true }
-            : { ok: false, hint: 'Execute o agente para gerar o trace.' };
-        },
+  practice: hintsFor(
+    [
+      practiceLab(
+        'aa-p1',
+        labTask(
+          'agents-eval',
+          'No lab, rode o agente e confira no trace quantas ferramentas foram usadas e em que ordem.',
+          (s) => {
+            const tools = Array.isArray(s.tools) ? s.tools : [];
+            return tools.length > 0 && typeof s.steps === 'number' && s.steps > 0
+              ? { ok: true }
+              : { ok: false, hint: 'Execute o agente para gerar o trace.' };
+          },
+        ),
+        'Assistente de pesquisa',
+        false,
       ),
-      'Assistente de pesquisa',
-      false,
-    ),
-    practiceFree(
-      free(
-        'aa-p2',
-        'Contexto: agente de suporte que consulta pedidos e pode cancelar entregas. Descreva 2 critérios que você mediria além de “respondeu certo”.',
-        {
-          criteria: [
-            {
-              id: 'tool',
-              description: 'critério sobre ferramentas (escolha, argumentos, ações indevidas)',
-              keywords: [['ferramenta', 'argumento', 'acao', 'acoes', 'chamada']],
-              weight: 1,
-            },
-            {
-              id: 'custo',
-              description: 'critério sobre custo, passos, tempo ou repetibilidade',
-              keywords: [
-                ['custo', 'passos', 'tempo', 'tokens', 'latencia', 'varias vezes', 'repet', 'taxa'],
-              ],
-              weight: 1,
-            },
-          ],
-        },
+      practiceFree(
+        free(
+          'aa-p2',
+          'Contexto: agente de suporte que consulta pedidos e pode cancelar entregas. Descreva 2 critérios que você mediria além de “respondeu certo”.',
+          {
+            criteria: [
+              {
+                id: 'tool',
+                description: 'critério sobre ferramentas (escolha, argumentos, ações indevidas)',
+                keywords: [['ferramenta', 'argumento', 'acao', 'acoes', 'chamada']],
+                weight: 1,
+              },
+              {
+                id: 'custo',
+                description: 'critério sobre custo, passos, tempo ou repetibilidade',
+                keywords: [
+                  [
+                    'custo',
+                    'passos',
+                    'tempo',
+                    'tokens',
+                    'latencia',
+                    'varias vezes',
+                    'repet',
+                    'taxa',
+                  ],
+                ],
+                weight: 1,
+              },
+            ],
+          },
+        ),
+        'Suporte com ações irreversíveis',
+        true,
       ),
-      'Suporte com ações irreversíveis',
-      true,
-    ),
-  ],
+    ],
+    {
+      'aa-p1': [
+        'No trace, procure ferramentas repetidas ou fora de ordem, não só a resposta final.',
+        'Este problema usa: avaliação de trajetória (trace) de agentes.',
+        'O trace mostra quais ferramentas foram usadas e em que ordem; avaliar só o resultado esconde passos redundantes ou perigosos.',
+      ],
+      'aa-p2': [
+        'Pense em duas coisas que podem dar errado mesmo com a resposta certa.',
+        'Este problema usa: métricas de agente além da correção (trajetória, segurança, custo, consistência).',
+        'Por exemplo: uso correto de ferramentas (não cancelar sem pedir) e consistência entre execuções repetidas.',
+      ],
+    },
+  ),
 });

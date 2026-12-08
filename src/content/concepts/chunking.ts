@@ -1,4 +1,4 @@
-import { choice, concept, free, labTask, practiceChoice, practiceLab } from '../helpers';
+import { choice, concept, free, hintsFor, labTask, practiceChoice, practiceLab } from '../helpers';
 
 const task = labTask(
   'chunking',
@@ -139,44 +139,85 @@ export const chunking = concept({
       ),
     },
   ],
-  practice: [
-    practiceLab(
-      'ch-p1',
-      labTask(
-        'chunking',
-        'O índice do manual precisa responder às 4 perguntas de teste com chunks curtos, de no máximo 150 caracteres, para caber muitos no prompt.',
-        (s) => {
-          if (typeof s.size === 'number' && s.size > 150)
-            return { ok: false, hint: 'Os chunks passam de 150 caracteres.' };
-          const hits = typeof s.hits === 'number' ? s.hits : 0;
-          return hits === 4
-            ? { ok: true }
-            : {
-                ok: false,
-                hint: `Responde ${hits} de 4. Com chunks curtos, o corte cai no meio das frases: o que evita perder a frase inteira?`,
-              };
-        },
-        { strategy: 'fixed', size: 120, overlap: 0 },
-        'Chunks curtos cortam frases ao meio; cortar respeitando sentenças ou repetir um pedaço do chunk anterior (overlap) mantém a frase inteira em algum chunk.',
+  practice: hintsFor(
+    [
+      practiceLab(
+        'ch-p1',
+        labTask(
+          'chunking',
+          'O índice do manual precisa responder às 4 perguntas de teste com chunks curtos, de no máximo 150 caracteres, para caber muitos no prompt.',
+          (s) => {
+            if (typeof s.size === 'number' && s.size > 150)
+              return { ok: false, hint: 'Os chunks passam de 150 caracteres.' };
+            const hits = typeof s.hits === 'number' ? s.hits : 0;
+            return hits === 4
+              ? { ok: true }
+              : {
+                  ok: false,
+                  hint: `Responde ${hits} de 4. Com chunks curtos, o corte cai no meio das frases: o que evita perder a frase inteira?`,
+                };
+          },
+          { strategy: 'fixed', size: 120, overlap: 0 },
+          'Chunks curtos cortam frases ao meio; cortar respeitando sentenças ou repetir um pedaço do chunk anterior (overlap) mantém a frase inteira em algum chunk.',
+        ),
+        'Manual de produto',
+        false,
       ),
-      'Manual de produto',
-      false,
-    ),
-    practiceChoice(
-      choice(
-        'ch-p2',
-        'Contexto: base de FAQ, onde cada pergunta e resposta tem 2 ou 3 linhas. Que estratégia faz mais sentido?',
-        [
-          'Um chunk por par pergunta-resposta, pois já é uma unidade completa',
-          ['Chunks fixos de 2.000 tokens para pegar várias FAQs juntas', 'maior é melhor'],
-          ['Um chunk por palavra', 'palavra'],
-          ['Não dividir e indexar a base inteira como um chunk', 'um chunk só'],
-        ],
-        0,
-        'Quando o documento já tem unidades naturais pequenas, respeite-as. Chunks gigantes diluiriam cada resposta.',
+      practiceChoice(
+        choice(
+          'ch-p2',
+          'Contexto: base de FAQ, onde cada pergunta e resposta tem 2 ou 3 linhas. Que estratégia faz mais sentido?',
+          [
+            'Um chunk por par pergunta-resposta, pois já é uma unidade completa',
+            ['Chunks fixos de 2.000 tokens para pegar várias FAQs juntas', 'maior é melhor'],
+            ['Um chunk por palavra', 'palavra'],
+            ['Não dividir e indexar a base inteira como um chunk', 'um chunk só'],
+          ],
+          0,
+          'Quando o documento já tem unidades naturais pequenas, respeite-as. Chunks gigantes diluiriam cada resposta.',
+        ),
+        'FAQ de suporte',
+        true,
       ),
-      'FAQ de suporte',
-      true,
-    ),
-  ],
+      practiceChoice(
+        choice(
+          'ch-p3',
+          'Contexto: RAG de contratos. A busca traz a cláusula de rescisão, mas a exceção “salvo se houver inadimplência” caiu no chunk seguinte, que não foi recuperado, e o modelo responde sem ela. Qual ajuste ataca a causa?',
+          [
+            'Chunking que respeita a estrutura (seção ou cláusula) e com overlap, conferindo nas perguntas de teste se regra e exceção ficam juntas',
+            [
+              'Trocar o LLM por um modelo maior, que “adivinha” a exceção',
+              'modelo maior resolve contexto ausente',
+            ],
+            [
+              'Reduzir o chunk para 50 caracteres para a busca ser mais precisa',
+              'menor é sempre melhor',
+            ],
+            ['Remover o overlap para não duplicar texto', 'overlap só desperdiça'],
+          ],
+          0,
+          'A falha está no corte: regra e exceção foram separadas. Nenhum modelo recupera o que não chegou ao prompt. Respeitar a estrutura do documento e usar overlap mantém a unidade junta, e o teste confirma.',
+        ),
+        'Contratos jurídicos',
+        true,
+      ),
+    ],
+    {
+      'ch-p1': [
+        'Qual frase da resposta está sendo cortada ao meio e em qual chunk ela cai?',
+        'Este problema usa: estratégia de chunking (limite por sentença e overlap).',
+        'Com chunks curtos, o corte por sentença ou o overlap garantem que cada frase apareça inteira em pelo menos um chunk.',
+      ],
+      'ch-p2': [
+        'Quantas ideias independentes cabem em cada par pergunta-resposta?',
+        'Este problema usa: respeitar as unidades naturais do documento ao fatiar.',
+        'Quando cada par pergunta-resposta já é uma unidade completa e pequena, um chunk por par evita diluir ou misturar respostas.',
+      ],
+      'ch-p3': [
+        'Onde está a informação que o modelo precisava, e ela chegou ao prompt?',
+        'Este problema usa: chunking com respeito à estrutura e overlap.',
+        'Regra e exceção precisam estar no mesmo chunk; cortar por cláusula e sobrepor um trecho resolve, e as perguntas de teste confirmam.',
+      ],
+    },
+  ),
 });

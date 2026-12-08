@@ -1,4 +1,4 @@
-import { choice, concept, free, labTask, practiceChoice, practiceLab } from '../helpers';
+import { choice, concept, free, hintsFor, labTask, practiceChoice, practiceLab } from '../helpers';
 
 const task = labTask(
   'agents-eval',
@@ -124,41 +124,76 @@ export const agentesEFerramentas = concept({
       ),
     },
   ],
-  practice: [
-    practiceLab(
-      'ag-p1',
-      labTask(
-        'agents-eval',
-        'No lab, rode o agente e confirme que ele terminou em no máximo 4 passos.',
-        (s) => {
-          if (typeof s.steps !== 'number' || s.steps === 0)
-            return { ok: false, hint: 'Execute o agente.' };
-          return s.steps <= 4
-            ? { ok: true }
-            : {
-                ok: false,
-                hint: 'Reduza os passos: simplifique a tarefa ou melhore a escolha de ferramentas.',
-              };
-        },
+  practice: hintsFor(
+    [
+      practiceLab(
+        'ag-p1',
+        labTask(
+          'agents-eval',
+          'No lab, rode o agente e confirme que ele terminou em no máximo 4 passos.',
+          (s) => {
+            if (typeof s.steps !== 'number' || s.steps === 0)
+              return { ok: false, hint: 'Execute o agente.' };
+            return s.steps <= 4
+              ? { ok: true }
+              : {
+                  ok: false,
+                  hint: 'Reduza os passos: simplifique a tarefa ou melhore a escolha de ferramentas.',
+                };
+          },
+        ),
+        'Assistente de planilhas',
+        false,
       ),
-      'Assistente de planilhas',
-      false,
-    ),
-    practiceChoice(
-      choice(
-        'ag-p2',
-        'Contexto: agente de atendimento que pode “reembolsar_pedido”. Qual proteção é mais importante?',
-        [
-          'Validar os argumentos e limites no código da ferramenta e exigir confirmação humana para valores altos',
-          ['Confiar que o modelo nunca pede reembolso errado', 'confiar no modelo'],
-          ['Dar acesso total ao banco para ser mais flexível', 'acesso total'],
-          ['Esconder o nome da ferramenta do modelo', 'esconder'],
-        ],
-        0,
-        'O modelo pode errar ou ser manipulado por um prompt malicioso. Regras de segurança ficam no código, não só no prompt.',
+      practiceChoice(
+        choice(
+          'ag-p2',
+          'Contexto: agente de atendimento que pode “reembolsar_pedido”. Qual proteção é mais importante?',
+          [
+            'Validar os argumentos e limites no código da ferramenta e exigir confirmação humana para valores altos',
+            ['Confiar que o modelo nunca pede reembolso errado', 'confiar no modelo'],
+            ['Dar acesso total ao banco para ser mais flexível', 'acesso total'],
+            ['Esconder o nome da ferramenta do modelo', 'esconder'],
+          ],
+          0,
+          'O modelo pode errar ou ser manipulado por um prompt malicioso. Regras de segurança ficam no código, não só no prompt.',
+        ),
+        'Atendimento com ações financeiras',
+        true,
       ),
-      'Atendimento com ações financeiras',
-      true,
-    ),
-  ],
+      practiceChoice(
+        choice(
+          'ag-p3',
+          'Contexto: um agente chama “buscar_pedido” seis vezes seguidas com os mesmos argumentos e nunca chega à resposta. Qual proteção resolve a causa e deixa o problema visível?',
+          [
+            'Limite de passos, detecção de chamada repetida (devolvendo uma observação de erro clara ao modelo) e registro do trace',
+            ['Aumentar o limite de passos para ele ter mais chances', 'mais passos resolvem'],
+            ['Escrever “não repita” no prompt e confiar', 'prompt basta'],
+            ['Remover a ferramenta, para não haver mais chamadas', 'sem ferramenta, sem laço'],
+          ],
+          0,
+          'Laço de ferramenta é um modo de falha previsível. A proteção fica no código: teto de passos, detecção de repetição que informa o modelo e um trace para inspecionar depois.',
+        ),
+        'Agente preso em laço de chamadas',
+        true,
+      ),
+    ],
+    {
+      'ag-p1': [
+        'Quantos passos o agente precisa de fato para chegar à resposta?',
+        'Este problema usa: o laço do agente (raciocinar, chamar ferramenta, observar).',
+        'Cada chamada de ferramenta é um passo; remover chamadas redundantes e ir direto à ferramenta certa mantém o total em 4 ou menos.',
+      ],
+      'ag-p2': [
+        'O que acontece se o modelo for enganado por um texto malicioso na conversa?',
+        'Este problema usa: segurança de ferramentas e validação no código.',
+        'Limites e validação ficam no código da ferramenta, com confirmação humana para ações de alto valor, porque o prompt sozinho não protege.',
+      ],
+      'ag-p3': [
+        'Cada nova chamada traz alguma informação nova ao agente?',
+        'Este problema usa: laços de ferramenta, limite de passos e trace.',
+        'Combine teto de passos, detecção de repetição que avisa o modelo e trace registrado para depurar.',
+      ],
+    },
+  ),
 });

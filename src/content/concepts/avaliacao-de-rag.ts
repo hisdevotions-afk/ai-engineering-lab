@@ -1,4 +1,4 @@
-import { choice, concept, free, labTask, practiceFree, practiceLab } from '../helpers';
+import { choice, concept, free, hintsFor, labTask, practiceFree, practiceLab } from '../helpers';
 
 const task = labTask(
   'agents-eval',
@@ -136,85 +136,99 @@ export const avaliacaoDeRag = concept({
       ),
     },
   ],
-  practice: [
-    practiceLab(
-      'ar-p1',
-      labTask(
-        'agents-eval',
-        'A bancada começa com o retriever vetorial e k = 1. Aumente o k para 5 e observe a precision@k cair enquanto o recall@k sobe.',
-        (s) =>
-          typeof s.precisionAtK === 'number' && typeof s.recallAtK === 'number' && s.k === 5
-            ? { ok: true }
-            : { ok: false, hint: 'Leve o k até 5 para ver o efeito nas duas métricas.' },
-        { k: 1, retriever: 'vector' },
+  practice: hintsFor(
+    [
+      practiceLab(
+        'ar-p1',
+        labTask(
+          'agents-eval',
+          'A bancada começa com o retriever vetorial e k = 1. Aumente o k para 5 e observe a precision@k cair enquanto o recall@k sobe.',
+          (s) =>
+            typeof s.precisionAtK === 'number' && typeof s.recallAtK === 'number' && s.k === 5
+              ? { ok: true }
+              : { ok: false, hint: 'Leve o k até 5 para ver o efeito nas duas métricas.' },
+          { k: 1, retriever: 'vector' },
+        ),
+        'Base de conhecimento corporativa',
+        false,
       ),
-      'Base de conhecimento corporativa',
-      false,
-    ),
-    practiceFree(
-      free(
-        'ar-p2',
-        'Contexto: chatbot de seguros. Em 10 perguntas, a busca top-3 traz o trecho certo em 9, mas o modelo contradiz o trecho em 4 respostas. Diga qual métrica está boa, qual está ruim e o que você ajustaria.',
-        {
-          misconceptions: [
-            {
-              pattern: ['recuperacao esta ruim'],
-              feedback:
-                'Releia os números: o trecho certo chegou em 9 de 10 perguntas. O problema está depois da busca.',
-            },
-            {
-              pattern: ['busca esta ruim'],
-              feedback:
-                'Releia os números: o trecho certo chegou em 9 de 10 perguntas. O problema está depois da busca.',
-            },
-            {
-              pattern: ['recall baixo'],
-              feedback:
-                'Releia os números: o trecho certo chegou em 9 de 10 perguntas, então o recall é alto.',
-            },
-          ],
-          criteria: [
-            {
-              id: 'recall',
-              description: 'reconhece que a recuperação está boa (recall alto)',
-              keywords: [
-                ['recuper', 'busca', 'recall', 'retriever'],
-                ['boa', 'bom', 'alta', 'alto', 'funciona', 'acerta', 'bem'],
-              ],
-              weight: 1,
-            },
-            {
-              id: 'fidel',
-              description: 'aponta fidelidade/geração como problema',
-              keywords: [['fidelidade', 'geracao', 'gerador', 'alucin', 'ancorad', 'sustent']],
-              weight: 1,
-            },
-            {
-              id: 'acao',
-              description: 'propõe ajustar prompt, modelo ou contexto',
-              keywords: [
-                [
-                  'prompt',
-                  'instrucao',
-                  'trocar o modelo',
-                  'outro modelo',
-                  'citar',
-                  'citacao',
-                  'com base nos',
-                  'somente com base',
-                  'so com base',
-                  'temperatura',
-                  'verific',
-                  'guardrail',
+      practiceFree(
+        free(
+          'ar-p2',
+          'Contexto: chatbot de seguros. Em 10 perguntas, a busca top-3 traz o trecho certo em 9, mas o modelo contradiz o trecho em 4 respostas. Diga qual métrica está boa, qual está ruim e o que você ajustaria.',
+          {
+            misconceptions: [
+              {
+                pattern: ['recuperacao esta ruim'],
+                feedback:
+                  'Releia os números: o trecho certo chegou em 9 de 10 perguntas. O problema está depois da busca.',
+              },
+              {
+                pattern: ['busca esta ruim'],
+                feedback:
+                  'Releia os números: o trecho certo chegou em 9 de 10 perguntas. O problema está depois da busca.',
+              },
+              {
+                pattern: ['recall baixo'],
+                feedback:
+                  'Releia os números: o trecho certo chegou em 9 de 10 perguntas, então o recall é alto.',
+              },
+            ],
+            criteria: [
+              {
+                id: 'recall',
+                description: 'reconhece que a recuperação está boa (recall alto)',
+                keywords: [
+                  ['recuper', 'busca', 'recall', 'retriever'],
+                  ['boa', 'bom', 'alta', 'alto', 'funciona', 'acerta', 'bem'],
                 ],
-              ],
-              weight: 1,
-            },
-          ],
-        },
+                weight: 1,
+              },
+              {
+                id: 'fidel',
+                description: 'aponta fidelidade/geração como problema',
+                keywords: [['fidelidade', 'geracao', 'gerador', 'alucin', 'ancorad', 'sustent']],
+                weight: 1,
+              },
+              {
+                id: 'acao',
+                description: 'propõe ajustar prompt, modelo ou contexto',
+                keywords: [
+                  [
+                    'prompt',
+                    'instrucao',
+                    'trocar o modelo',
+                    'outro modelo',
+                    'citar',
+                    'citacao',
+                    'com base nos',
+                    'somente com base',
+                    'so com base',
+                    'temperatura',
+                    'verific',
+                    'guardrail',
+                  ],
+                ],
+                weight: 1,
+              },
+            ],
+          },
+        ),
+        'Seguros',
+        true,
       ),
-      'Seguros',
-      true,
-    ),
-  ],
+    ],
+    {
+      'ar-p1': [
+        'O que acontece com a fração dos trechos úteis quando você traz mais trechos?',
+        'Este problema usa: precision@k e recall@k.',
+        'Mais trechos recuperados aumentam a chance de incluir o certo (recall sobe), mas diluem a proporção de úteis (precision cai).',
+      ],
+      'ar-p2': [
+        'Separe duas perguntas: o trecho certo chegou e a resposta se apoia nele?',
+        'Este problema usa: avaliação separada de recuperação e de geração (fidelidade).',
+        'A busca está boa (9 de 10); o defeito é a fidelidade da geração, então o ajuste é no prompt ou no modelo, e se mede a ancoragem na evidência.',
+      ],
+    },
+  ),
 });

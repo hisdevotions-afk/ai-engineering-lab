@@ -1,4 +1,4 @@
-import { choice, concept, free, practiceChoice } from '../helpers';
+import { choice, concept, free, hintsFor, practiceChoice } from '../helpers';
 
 export const similaridadeVetorial = concept({
   id: 'similaridade-vetorial',
@@ -171,41 +171,55 @@ export const similaridadeVetorial = concept({
       ),
     },
   ],
-  practice: [
-    practiceChoice(
-      choice(
-        'sim-p1',
-        'Contexto: recomendação de músicas. Os vetores têm comprimentos muito diferentes (músicas populares têm vetor “maior”). Você quer comparar gosto, não popularidade. Qual métrica escolher?',
-        [
-          'Cosseno, pois ignora o comprimento',
+  practice: hintsFor(
+    [
+      practiceChoice(
+        choice(
+          'sim-p1',
+          'Contexto: recomendação de músicas. Os vetores têm comprimentos muito diferentes (músicas populares têm vetor “maior”). Você quer comparar gosto, não popularidade. Qual métrica escolher?',
           [
-            'Produto interno cru, pois favorece o que é popular, o que é desejável aqui',
-            'popularidade = gosto',
+            'Cosseno, pois ignora o comprimento',
+            [
+              'Produto interno cru, pois favorece o que é popular, o que é desejável aqui',
+              'popularidade = gosto',
+            ],
+            ['Distância euclidiana crua, pois funciona sempre', 'euclidiana é universal'],
+            ['Qualquer uma, dá o mesmo', 'todas iguais'],
           ],
-          ['Distância euclidiana crua, pois funciona sempre', 'euclidiana é universal'],
-          ['Qualquer uma, dá o mesmo', 'todas iguais'],
-        ],
-        0,
-        'O cosseno remove o efeito do comprimento. Produto interno e euclidiana crus misturam popularidade na comparação.',
+          0,
+          'O cosseno remove o efeito do comprimento. Produto interno e euclidiana crus misturam popularidade na comparação.',
+        ),
+        'Recomendação de músicas',
+        false,
       ),
-      'Recomendação de músicas',
-      false,
-    ),
-    practiceChoice(
-      choice(
-        'sim-p2',
-        'Contexto: busca de documentos num serviço que só aceita distância euclidiana, e você tem embeddings normalizados. Como obter o ranking por cosseno?',
-        [
-          'Ordenar por distância crescente: com vetores unitários, L2² = 2 − 2·cos dá a mesma ordem',
-          ['Ordenar por distância decrescente', 'inverter a ordem'],
-          ['É impossível sem trocar de serviço', 'só com métrica nativa'],
-          ['Dividir cada distância pelo número de dimensões', 'dividir pela dimensão'],
-        ],
-        0,
-        'Para vetores unitários a distância euclidiana ao quadrado é uma função decrescente do cosseno, então a ordem é a mesma.',
+      practiceChoice(
+        choice(
+          'sim-p2',
+          'Contexto: busca de documentos num serviço que só aceita distância euclidiana, e você tem embeddings normalizados. Como obter o ranking por cosseno?',
+          [
+            'Ordenar por distância crescente: com vetores unitários, L2² = 2 − 2·cos dá a mesma ordem',
+            ['Ordenar por distância decrescente', 'inverter a ordem'],
+            ['É impossível sem trocar de serviço', 'só com métrica nativa'],
+            ['Dividir cada distância pelo número de dimensões', 'dividir pela dimensão'],
+          ],
+          0,
+          'Para vetores unitários a distância euclidiana ao quadrado é uma função decrescente do cosseno, então a ordem é a mesma.',
+        ),
+        'Busca com serviço só L2',
+        true,
       ),
-      'Busca com serviço só L2',
-      true,
-    ),
-  ],
+    ],
+    {
+      'sim-p1': [
+        'O que muda de uma música popular para uma obscura: a direção do vetor ou o seu comprimento?',
+        'Este problema usa: similaridade por cosseno e normalização.',
+        'O cosseno olha só o ângulo entre os vetores, então o comprimento (popularidade) não entra na comparação.',
+      ],
+      'sim-p2': [
+        'Se todos os vetores têm comprimento 1, o que a distância euclidiana passa a depender?',
+        'Este problema usa: relação entre distância euclidiana e cosseno em vetores unitários.',
+        'Com vetores unitários, L2² = 2 − 2·cos: quanto menor a distância, maior o cosseno, e a ordem é a mesma.',
+      ],
+    },
+  ),
 });
