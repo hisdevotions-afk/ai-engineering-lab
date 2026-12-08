@@ -1,6 +1,8 @@
 import type { DiagnosticItem, Evaluation, Rubric } from './types';
 
 export const PASS_SCORE = 0.6;
+/** Mínimo de palavras para a rubrica local aprovar um texto livre. */
+export const MIN_WORDS = 5;
 
 const norm = (s: string) =>
   s
@@ -59,9 +61,13 @@ export function evaluateRubric(answer: string, rubric: Rubric): Evaluation {
       ? `Bom raciocínio. Para completar, falta: ${missed.join('; ')}.`
       : 'Raciocínio completo.';
   else feedback = `Ainda faltam ideias importantes: ${missed.join('; ')}.`;
-  const passed = score >= PASS_SCORE && !mis;
+  // palavras-chave soltas não são explicação: respostas curtas demais não aprovam
+  const terse = text.split(/[^a-z0-9]+/).filter(Boolean).length < MIN_WORDS;
+  if (terse && !mis && score >= PASS_SCORE)
+    feedback = 'Cite as palavras certas, mas explique o porquê em uma ou duas frases completas.';
+  const passed = score >= PASS_SCORE && !mis && !terse;
   return {
-    score: passed ? score : mis ? Math.min(score, PASS_SCORE - 0.01) : score,
+    score: passed ? score : mis || terse ? Math.min(score, PASS_SCORE - 0.01) : score,
     met,
     missed,
     feedback,

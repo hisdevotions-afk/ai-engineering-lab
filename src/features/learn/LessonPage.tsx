@@ -19,7 +19,7 @@ import { cid } from '@/engine/types';
 import { useLearner } from '@/store/learner';
 import { LabHost } from './LabHost';
 import { btn, btnGhost, Callout, Card, Feedback, Md, NextButton, OriginNotice } from './parts';
-import { AnsweredChoice, AnsweredFree, Question, type Submission } from './Question';
+import { AnsweredChoice, AnsweredFree, Question, WrongPick, type Submission } from './Question';
 import { useEvaluate } from './useEval';
 
 export function LessonPage() {
@@ -194,6 +194,12 @@ export function LessonPage() {
         {step.kind === 'explain' && (
           <>
             {feedback && <Feedback e={feedback} showCriteria={showCriteria} />}
+            {feedback &&
+              !isPassing(feedback) &&
+              attemptedStep?.kind === 'check' &&
+              attemptedStep.item.kind === 'choice' && (
+                <WrongPick item={attemptedStep.item} chosenText={attempt?.answer} />
+              )}
             {feedback && !isPassing(feedback) && (
               <Callout title="Outro ângulo">
                 Aqui vai a mesma ideia explicada de outro jeito. Depois você tenta a verificação de
