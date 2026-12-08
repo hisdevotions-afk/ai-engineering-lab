@@ -1,3 +1,4 @@
+import { CORPUS } from '@/labs/core/corpus';
 import {
   choice,
   concept,
@@ -7,6 +8,11 @@ import {
   practiceFree,
   practiceLab,
 } from '../helpers';
+
+const supportQuery = 'Meu programa deu erro e não compila';
+const supportDocuments = new Set(
+  CORPUS.items.filter((item) => item.topic === 'programacao').map((item) => item.id),
+);
 
 const task = labTask(
   'embeddings',
@@ -193,15 +199,36 @@ export const embeddings = concept({
       'emb-p1',
       labTask(
         'embeddings',
-        'Digite uma pergunta sobre “devolver um produto” e observe qual texto do corpus fica mais perto.',
+        `Escolha a frase pronta “${supportQuery}”. Ajuste o modelo para recuperar o trecho sobre erro de tipo em primeiro lugar e ter três resultados de programação nas três primeiras posições.`,
         (s) => {
-          const nearest = Array.isArray(s.nearest) ? s.nearest : [];
-          return typeof s.text === 'string' && s.text.trim().length > 3 && nearest.length > 0
-            ? { ok: true }
-            : { ok: false, hint: 'Escreva uma frase de pelo menos 4 caracteres.' };
+          if (s.text !== supportQuery) {
+            return {
+              ok: false,
+              hint: 'Use a frase pronta para comparar os modelos com a mesma consulta.',
+            };
+          }
+          const top3: unknown[] = Array.isArray(s.nearest) ? s.nearest.slice(0, 3) : [];
+          if (top3[0] !== 's22') {
+            return {
+              ok: false,
+              hint: 'Confira se o trecho sobre erro de tipo aparece em primeiro lugar.',
+            };
+          }
+          if (
+            top3.length !== 3 ||
+            !top3.every((id) => typeof id === 'string' && supportDocuments.has(id))
+          ) {
+            return {
+              ok: false,
+              hint: 'O trecho certo está no topo. Confira os temas do segundo e do terceiro resultado e compare com o outro modelo.',
+            };
+          }
+          return { ok: true };
         },
+        { model: 'didatico' },
+        'Os dois modelos colocam o erro de tipo em primeiro. Para esta consulta, o MiniLM recupera três trechos de programação no top 3 e o modelo didático recupera só um. Ao avaliar a busca, inspecione o conjunto de resultados que o sistema vai usar: acertar o primeiro ainda pode deixar ruído no contexto.',
       ),
-      'Atendimento ao cliente',
+      'Busca em uma base de suporte técnico',
       false,
     ),
     practiceFree(
