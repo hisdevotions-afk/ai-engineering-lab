@@ -117,7 +117,15 @@ test('diagnóstico → plano → lição (previsão + verificação) → prátic
     if (await page.getByText('Rodada concluída').count()) break;
     const labHost = page.getByTestId('lab-host');
     if (await labHost.count()) {
-      await labHost.getByRole('textbox').first().fill('Quero devolver um produto defeituoso');
+      await labHost.getByRole('textbox').fill('Consulta fora do cenário');
+      await expect(page.getByText('Tarefa cumprida!')).toHaveCount(0);
+      await labHost
+        .getByRole('combobox', { name: 'Frase pronta' })
+        .selectOption('Meu programa deu erro e não compila');
+      await expect(page.getByText(/O trecho certo está no topo/)).toBeVisible();
+      await expect(page.getByText('Solução comentada')).toHaveCount(0);
+      await labHost.getByText('Real (MiniLM)', { exact: true }).click();
+      await expect(page.getByText(/o MiniLM recupera três trechos de programação/)).toBeVisible();
     } else if ((await page.getByRole('textbox', { name: 'Sua resposta' }).count()) === 0) {
       await page.locator('fieldset').first().getByRole('radio').first().check();
       await confidence(page, 90);
@@ -136,8 +144,10 @@ test('diagnóstico → plano → lição (previsão + verificação) → prátic
       await expect(page.getByText(feedback)).toBeVisible();
       await page.reload();
       await expect(page.getByText(feedback)).toBeVisible();
-      if (labItem) checkedLabResume = true;
-      else checkedAnswerResume = true;
+      if (labItem) {
+        await expect(page.getByText('Solução comentada')).toBeVisible();
+        checkedLabResume = true;
+      } else checkedAnswerResume = true;
     }
     await page.getByRole('button', { name: /Próximo problema|Concluir rodada/ }).click();
   }
