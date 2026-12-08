@@ -69,6 +69,13 @@ test('diagnóstico → plano → lição (previsão + verificação) → prátic
   await page.getByRole('button', { name: 'Verificar' }).click();
   await expect(page.getByText('Muito bem!')).toBeVisible();
   await page.getByRole('button', { name: 'Continuar' }).click();
+  const budgetLab = page.getByTestId('lab-host');
+  await expect(page.getByText(/Ainda estoura/)).toBeVisible();
+  await budgetLab.getByText('Janela', { exact: true }).click();
+  await expect(page.getByText(/o corte levou as exigências/)).toBeVisible();
+  await budgetLab.getByRole('checkbox', { name: /Fixar as restrições/ }).check();
+  await expect(page.getByText('Tarefa cumprida!')).toBeVisible();
+  await page.getByRole('button', { name: 'Continuar' }).click();
   await expect(page.getByRole('heading', { name: /Lição concluída: Tokens/ })).toBeVisible();
 
   // lição 2 (Embeddings), que inclui um passo de lab

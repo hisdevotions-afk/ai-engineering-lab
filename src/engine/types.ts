@@ -4,13 +4,15 @@
 export type ConceptId = string & { __brand: 'ConceptId' };
 export const cid = (s: string) => s as ConceptId;
 
-export type LabId = 'embeddings' | 'vector-search' | 'chunking' | 'rag-builder' | 'agents-eval';
+export type LabId =
+  'embeddings' | 'vector-search' | 'chunking' | 'rag-builder' | 'agents-eval' | 'context-budget';
 export const LAB_IDS: readonly LabId[] = [
   'embeddings',
   'vector-search',
   'chunking',
   'rag-builder',
   'agents-eval',
+  'context-budget',
 ];
 
 export interface Option {

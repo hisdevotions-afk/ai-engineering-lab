@@ -44,6 +44,7 @@ describe('learner store', () => {
           passed: true,
         });
       }
+      if (stp.kind === 'lab') L.lessonEvent(id, { type: 'lab', ok: true });
       L.lessonEvent(id, { type: 'continue' });
     }
     const st = useLearner.getState();

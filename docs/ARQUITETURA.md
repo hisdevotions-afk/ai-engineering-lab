@@ -66,7 +66,7 @@ src/
     learn/        # telas do agente: Medir, Plano, Lição, Prática, Meu Grafo (Developer; visual do Da Vinci)
   labs/           # laboratórios (Da Vinci)
     core/         # vetores, similaridade, PCA, chunkers, BM25, métricas — TS puro, testado
-    embeddings/  vector-search/  chunking/  rag-builder/  agents-eval/
+    embeddings/  vector-search/  chunking/  rag-builder/  agents-eval/  context-budget/
   store/          # zustand: learner, knowledge, settings
 e2e/
 docs/
