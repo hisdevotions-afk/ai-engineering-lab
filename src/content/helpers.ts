@@ -89,3 +89,17 @@ export const concept = (
   id: cid(c.id),
   prerequisites: (c.prerequisites ?? []).map(cid),
 });
+
+/**
+ * Anexa a escada de dicas autoral aos itens de prática, por id. Ordem: 0 redireciona a atenção
+ * (de graça), 1 nomeia o conceito, 2 esboça a ideia. Id inexistente é erro de digitação: falha alto.
+ */
+export function hintsFor(
+  items: PracticeItem[],
+  hints: Record<string, [string, string, string]>,
+): PracticeItem[] {
+  const ids = new Set(items.map((p) => p.id));
+  for (const id of Object.keys(hints))
+    if (!ids.has(id)) throw new Error(`hintsFor: id desconhecido ${id}`);
+  return items.map((p) => (hints[p.id] ? { ...p, hints: hints[p.id] } : p));
+}

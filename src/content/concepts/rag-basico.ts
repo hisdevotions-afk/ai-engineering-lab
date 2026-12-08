@@ -2,6 +2,7 @@ import {
   choice,
   concept,
   free,
+  hintsFor,
   labTask,
   practiceChoice,
   practiceFree,
@@ -343,118 +344,153 @@ Por isso o primeiro passo, no começo da lição, era olhar a recuperação: é 
       ),
     },
   ],
-  practice: [
-    practiceLab(
-      'rag-p1',
-      labTask(
-        'rag-builder',
-        `Clientes perguntam “${PARCELAR}” e o assistente não responde. Faça o contexto enviado ao gerador trazer a resposta.`,
-        (s) => {
-          if (s.question !== PARCELAR) return { ok: false, hint: `Use a pergunta “${PARCELAR}”.` };
-          return s.answerSupported === true
-            ? { ok: true }
-            : {
-                ok: false,
-                hint: 'A resposta usa palavras diferentes das da pergunta. O que você pode mudar na forma de cortar, buscar ou na quantidade de trechos?',
-              };
-        },
-        { question: PARCELAR, retriever: 'vector', topK: 1 },
-        'Quando a resposta usa palavras diferentes das da pergunta (“parcelar” e “10 vezes sem juros”), a recuperação precisa de mais trechos, de outro corte ou de outro retriever.',
+  practice: hintsFor(
+    [
+      practiceLab(
+        'rag-p1',
+        labTask(
+          'rag-builder',
+          `Clientes perguntam “${PARCELAR}” e o assistente não responde. Faça o contexto enviado ao gerador trazer a resposta.`,
+          (s) => {
+            if (s.question !== PARCELAR)
+              return { ok: false, hint: `Use a pergunta “${PARCELAR}”.` };
+            return s.answerSupported === true
+              ? { ok: true }
+              : {
+                  ok: false,
+                  hint: 'A resposta usa palavras diferentes das da pergunta. O que você pode mudar na forma de cortar, buscar ou na quantidade de trechos?',
+                };
+          },
+          { question: PARCELAR, retriever: 'vector', topK: 1 },
+          'Quando a resposta usa palavras diferentes das da pergunta (“parcelar” e “10 vezes sem juros”), a recuperação precisa de mais trechos, de outro corte ou de outro retriever.',
+        ),
+        'Loja virtual',
+        false,
       ),
-      'Loja virtual',
-      false,
-    ),
-    practiceChoice(
-      choice(
-        'rag-p2',
-        'Contexto: assistente médico interno. A política exige que toda resposta cite o documento de origem. O que torna isso possível?',
-        [
-          'Guardar, junto de cada chunk, o documento e a página de origem, e incluí-los no prompt',
-          ['Pedir ao modelo para lembrar a fonte do treinamento', 'o modelo lembra a fonte'],
-          ['Aumentar a temperatura', 'temperatura muda a citação'],
-          ['Usar um modelo maior', 'modelo maior cita sozinho'],
-        ],
-        0,
-        'Metadados de origem acompanham cada chunk; o prompt os repassa ao gerador para citação verificável.',
-      ),
-      'Saúde e conformidade',
-      true,
-    ),
-    practiceChoice(
-      choice(
-        'rag-p3',
-        'Contexto: e-commerce. A tabela de preços mudou na segunda-feira, mas na quarta o assistente ainda responde com o preço antigo, citando a fonte certa. O que aconteceu?',
-        [
-          'Os documentos mudaram, mas o índice não foi atualizado: os chunks antigos continuam lá',
-          ['O modelo decorou o preço antigo no treino', 'o modelo decora preços'],
-          ['O k está baixo demais', 'k baixo causa dado velho'],
-          ['O embedder não entende números', 'embeddings ignoram números'],
-        ],
-        0,
-        'A indexação é uma fase separada: quando o documento muda, os chunks precisam ser reindexados e os antigos removidos.',
-      ),
-      'Varejo',
-      true,
-    ),
-    practiceChoice(
-      choice(
-        'rag-p4',
-        'Contexto: RH. Perguntam sobre uma licença que não existe na política, e o assistente responde com regras detalhadas, mas inventadas. Qual ajuste ataca a causa?',
-        [
-          'Instruir no prompt: responder só com os trechos e dizer que não encontrou quando a resposta não estiver neles',
-          ['Aumentar o top-k para 20', 'mais contexto evita invenção'],
-          ['Trocar por um modelo maior', 'modelo maior não inventa'],
-          ['Diminuir o tamanho dos chunks', 'chunk menor evita invenção'],
-        ],
-        0,
-        'Sem uma saída honesta, o modelo preenche a lacuna. A instrução de abstenção, junto com a citação, torna a falta de resposta visível.',
-      ),
-      'Recursos humanos',
-      true,
-    ),
-    practiceFree(
-      free(
-        'rag-p5',
-        'Contexto: revisão de código. Um colega escreveu um RAG que, a cada pergunta, lê todos os PDFs, divide em chunks e gera os embeddings. Explique o problema e como o código deveria se organizar.',
-        {
-          criteria: [
-            {
-              id: 'indexacao',
-              description:
-                'diz que dividir e gerar embeddings dos documentos é indexação, feita uma vez (ou quando mudam)',
-              keywords: [
-                ['uma vez', 'indexa', 'antes', 'previamente', 'quando mudar', 'offline'],
-                ['embedd', 'vetor', 'chunk', 'dividir', 'document'],
-              ],
-              weight: 1,
-            },
-            {
-              id: 'custo',
-              description: 'aponta o custo/lentidão de reprocessar a cada pergunta',
-              keywords: [['lento', 'caro', 'custo', 'demora', 'latencia', 'desperdic', 'tempo']],
-              weight: 1,
-            },
+      practiceChoice(
+        choice(
+          'rag-p2',
+          'Contexto: assistente médico interno. A política exige que toda resposta cite o documento de origem. O que torna isso possível?',
+          [
+            'Guardar, junto de cada chunk, o documento e a página de origem, e incluí-los no prompt',
+            ['Pedir ao modelo para lembrar a fonte do treinamento', 'o modelo lembra a fonte'],
+            ['Aumentar a temperatura', 'temperatura muda a citação'],
+            ['Usar um modelo maior', 'modelo maior cita sozinho'],
           ],
-        },
+          0,
+          'Metadados de origem acompanham cada chunk; o prompt os repassa ao gerador para citação verificável.',
+        ),
+        'Saúde e conformidade',
+        true,
       ),
-      'Revisão de código',
-      true,
-    ),
-    practiceChoice(
-      choice(
-        'rag-p6',
-        'Contexto: base jurídica. Para “garantir”, a equipe passou a enviar 20 trechos por pergunta. A resposta certa está no 10º trecho, e o modelo passou a errar mais. Por quê?',
-        [
-          'Em contextos longos, o modelo usa pior o que está no meio; trechos demais diluem o que importa',
-          ['20 trechos estouram sempre a janela de contexto', 'sempre estoura a janela'],
-          ['O modelo só lê o primeiro trecho', 'só o primeiro conta'],
-          ['Mais trechos sempre melhoram a resposta', 'mais contexto é sempre melhor'],
-        ],
-        0,
-        'Poucos trechos bons, bem ordenados, valem mais que muitos médios. Reduzir o k ou reordenar (rerank) costuma ajudar.',
+      practiceChoice(
+        choice(
+          'rag-p3',
+          'Contexto: e-commerce. A tabela de preços mudou na segunda-feira, mas na quarta o assistente ainda responde com o preço antigo, citando a fonte certa. O que aconteceu?',
+          [
+            'Os documentos mudaram, mas o índice não foi atualizado: os chunks antigos continuam lá',
+            ['O modelo decorou o preço antigo no treino', 'o modelo decora preços'],
+            ['O k está baixo demais', 'k baixo causa dado velho'],
+            ['O embedder não entende números', 'embeddings ignoram números'],
+          ],
+          0,
+          'A indexação é uma fase separada: quando o documento muda, os chunks precisam ser reindexados e os antigos removidos.',
+        ),
+        'Varejo',
+        true,
       ),
-      'Jurídico',
-      true,
-    ),
-  ],
+      practiceChoice(
+        choice(
+          'rag-p4',
+          'Contexto: RH. Perguntam sobre uma licença que não existe na política, e o assistente responde com regras detalhadas, mas inventadas. Qual ajuste ataca a causa?',
+          [
+            'Instruir no prompt: responder só com os trechos e dizer que não encontrou quando a resposta não estiver neles',
+            ['Aumentar o top-k para 20', 'mais contexto evita invenção'],
+            ['Trocar por um modelo maior', 'modelo maior não inventa'],
+            ['Diminuir o tamanho dos chunks', 'chunk menor evita invenção'],
+          ],
+          0,
+          'Sem uma saída honesta, o modelo preenche a lacuna. A instrução de abstenção, junto com a citação, torna a falta de resposta visível.',
+        ),
+        'Recursos humanos',
+        true,
+      ),
+      practiceFree(
+        free(
+          'rag-p5',
+          'Contexto: revisão de código. Um colega escreveu um RAG que, a cada pergunta, lê todos os PDFs, divide em chunks e gera os embeddings. Explique o problema e como o código deveria se organizar.',
+          {
+            criteria: [
+              {
+                id: 'indexacao',
+                description:
+                  'diz que dividir e gerar embeddings dos documentos é indexação, feita uma vez (ou quando mudam)',
+                keywords: [
+                  ['uma vez', 'indexa', 'antes', 'previamente', 'quando mudar', 'offline'],
+                  ['embedd', 'vetor', 'chunk', 'dividir', 'document'],
+                ],
+                weight: 1,
+              },
+              {
+                id: 'custo',
+                description: 'aponta o custo/lentidão de reprocessar a cada pergunta',
+                keywords: [['lento', 'caro', 'custo', 'demora', 'latencia', 'desperdic', 'tempo']],
+                weight: 1,
+              },
+            ],
+          },
+        ),
+        'Revisão de código',
+        true,
+      ),
+      practiceChoice(
+        choice(
+          'rag-p6',
+          'Contexto: base jurídica. Para “garantir”, a equipe passou a enviar 20 trechos por pergunta. A resposta certa está no 10º trecho, e o modelo passou a errar mais. Por quê?',
+          [
+            'Em contextos longos, o modelo usa pior o que está no meio; trechos demais diluem o que importa',
+            ['20 trechos estouram sempre a janela de contexto', 'sempre estoura a janela'],
+            ['O modelo só lê o primeiro trecho', 'só o primeiro conta'],
+            ['Mais trechos sempre melhoram a resposta', 'mais contexto é sempre melhor'],
+          ],
+          0,
+          'Poucos trechos bons, bem ordenados, valem mais que muitos médios. Reduzir o k ou reordenar (rerank) costuma ajudar.',
+        ),
+        'Jurídico',
+        true,
+      ),
+    ],
+    {
+      'rag-p1': [
+        'Qual etapa do pipeline você ainda não cumpriu?',
+        'Este problema usa: as etapas do pipeline RAG (indexar, recuperar, gerar).',
+        'Monte o pipeline completo: fatiar, indexar, recuperar os trechos relevantes e passá-los ao modelo para gerar a resposta.',
+      ],
+      'rag-p2': [
+        'De onde o modelo sabe de qual documento veio cada trecho?',
+        'Este problema usa: metadados de origem e citação.',
+        'Cada chunk carrega a sua fonte como metadado; a resposta cita os trechos que o modelo recebeu.',
+      ],
+      'rag-p3': [
+        'A fonte citada está certa. Então o que pode ter ficado velho?',
+        'Este problema usa: atualização do índice (staleness).',
+        'O índice mantém a versão antiga do documento até ser reindexado; é preciso reindexar quando a fonte muda.',
+      ],
+      'rag-p4': [
+        'Havia algum trecho sobre essa licença para o modelo ler?',
+        'Este problema usa: ancoragem e recusa quando a evidência não existe.',
+        'Instrua e verifique que a resposta só use os trechos recuperados e diga que não encontrou quando eles não cobrem a pergunta.',
+      ],
+      'rag-p5': [
+        'Quais etapas do pipeline mudam a cada pergunta e quais só quando os documentos mudam?',
+        'Este problema usa: indexação offline versus consulta online.',
+        'Indexe uma vez (fatiar e gerar embeddings) e, a cada pergunta, só embede a consulta e busque no índice.',
+      ],
+      'rag-p6': [
+        'Mais contexto sempre significa melhor resposta? Onde o modelo presta mais atenção?',
+        'Este problema usa: seleção de top-k e efeito de posição no contexto.',
+        'Mandar muitos trechos dilui a evidência e o modelo se perde no meio; use top-k menor, boa ordenação e reranker.',
+      ],
+    },
+  ),
 });

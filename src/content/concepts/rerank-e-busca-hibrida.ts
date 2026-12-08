@@ -1,4 +1,4 @@
-import { choice, concept, free, labTask, practiceChoice, practiceLab } from '../helpers';
+import { choice, concept, free, hintsFor, labTask, practiceChoice, practiceLab } from '../helpers';
 
 const task = labTask(
   'rag-builder',
@@ -124,37 +124,76 @@ export const rerankEBuscaHibrida = concept({
       ),
     },
   ],
-  practice: [
-    practiceLab(
-      'rr-p1',
-      labTask(
-        'rag-builder',
-        'No lab, use o retriever BM25 e depois compare com o híbrido, deixando o reranker desligado.',
-        (s) => {
-          if (s.retriever !== 'hybrid') return { ok: false, hint: 'Termine no retriever híbrido.' };
-          return s.reranker === false
-            ? { ok: true }
-            : { ok: false, hint: 'Deixe o reranker desligado para isolar o efeito.' };
-        },
+  practice: hintsFor(
+    [
+      practiceLab(
+        'rr-p1',
+        labTask(
+          'rag-builder',
+          'No lab, use o retriever BM25 e depois compare com o híbrido, deixando o reranker desligado.',
+          (s) => {
+            if (s.retriever !== 'hybrid')
+              return { ok: false, hint: 'Termine no retriever híbrido.' };
+            return s.reranker === false
+              ? { ok: true }
+              : { ok: false, hint: 'Deixe o reranker desligado para isolar o efeito.' };
+          },
+        ),
+        'Busca em legislação',
+        false,
       ),
-      'Busca em legislação',
-      false,
-    ),
-    practiceChoice(
-      choice(
-        'rr-p2',
-        'Contexto: e-commerce com milhões de produtos e consulta “tênis corrida preto 42 nike pegasus”. Qual arquitetura de busca é mais razoável?',
-        [
-          'Híbrida (BM25 acha “pegasus”, “42”; vetores acham o conceito de “tênis de corrida”) e reranker nos top-50',
-          ['Só vetorial, pois entende tudo', 'só vetorial'],
-          ['Reranker em todos os milhões de produtos', 'rerank na base toda'],
-          ['Só BM25, pois vetores não servem para produtos', 'só BM25'],
-        ],
-        0,
-        'Mistura termos exatos (modelo, tamanho) e intenção. O reranker caro entra só nos poucos candidatos.',
+      practiceChoice(
+        choice(
+          'rr-p2',
+          'Contexto: e-commerce com milhões de produtos e consulta “tênis corrida preto 42 nike pegasus”. Qual arquitetura de busca é mais razoável?',
+          [
+            'Híbrida (BM25 acha “pegasus”, “42”; vetores acham o conceito de “tênis de corrida”) e reranker nos top-50',
+            ['Só vetorial, pois entende tudo', 'só vetorial'],
+            ['Reranker em todos os milhões de produtos', 'rerank na base toda'],
+            ['Só BM25, pois vetores não servem para produtos', 'só BM25'],
+          ],
+          0,
+          'Mistura termos exatos (modelo, tamanho) e intenção. O reranker caro entra só nos poucos candidatos.',
+        ),
+        'E-commerce',
+        true,
       ),
-      'E-commerce',
-      true,
-    ),
-  ],
+      practiceChoice(
+        choice(
+          'rr-p3',
+          'Contexto: numa busca híbrida, o documento certo aparece na posição 18, mas o prompt só leva os 5 primeiros trechos. Qual ajuste é mais razoável?',
+          [
+            'Reordenar os 30 a 50 melhores candidatos com um reranker e medir recall@5 ou MRR antes e depois',
+            [
+              'Mandar os 18 primeiros trechos ao modelo, sem medir o efeito',
+              'quanto mais contexto melhor',
+            ],
+            ['Trocar BM25 por busca vetorial pura', 'um só método basta'],
+            ['Aumentar a temperatura do modelo', 'temperatura muda a busca'],
+          ],
+          0,
+          'O recall do candidato já está bom: o documento foi achado, só está mal ordenado. Reranquear os melhores candidatos corrige a ordem sem inflar o prompt, e a métrica diz se funcionou.',
+        ),
+        'Documento certo achado, mas mal posicionado',
+        true,
+      ),
+    ],
+    {
+      'rr-p1': [
+        'Que tipo de consulta o BM25 resolve bem e qual deixa escapar?',
+        'Este problema usa: busca léxica (BM25) comparada à híbrida.',
+        'O BM25 acerta termos exatos; a híbrida soma o sinal semântico, e o reranker (desligado aqui) só reordena os candidatos.',
+      ],
+      'rr-p2': [
+        'Quais partes da consulta são termos exatos e qual é a intenção?',
+        'Este problema usa: busca híbrida com reranker nos melhores candidatos.',
+        'BM25 captura modelo e tamanho; vetores capturam a intenção; o reranker, caro, entra só nos poucos candidatos finais.',
+      ],
+      'rr-p3': [
+        'O documento certo foi encontrado? Em que posição ele ficou?',
+        'Este problema usa: reranking de candidatos.',
+        'Se o documento está nos 30–50 primeiros, reordene esses candidatos com um reranker e meça recall@5 ou MRR.',
+      ],
+    },
+  ),
 });
