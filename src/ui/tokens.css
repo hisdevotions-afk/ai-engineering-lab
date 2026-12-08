@@ -42,8 +42,12 @@
   --radius-md: 8px;
   --radius-lg: 12px;
   --radius-xl: 18px;
-  --shadow-card: 0 0 0 0.5px rgb(30 24 10 / 0.04), 0 1px 1px rgb(30 24 10 / 0.04), 0 2px 6px -2px rgb(30 24 10 / 0.06);
-  --shadow-pop: 0 0 0 0.5px rgb(30 24 10 / 0.05), 0 2px 4px rgb(30 24 10 / 0.04), 0 14px 36px -10px rgb(30 24 10 / 0.14);
+  --shadow-card:
+    0 0 0 0.5px rgb(30 24 10 / 0.04), 0 1px 1px rgb(30 24 10 / 0.04),
+    0 2px 6px -2px rgb(30 24 10 / 0.06);
+  --shadow-pop:
+    0 0 0 0.5px rgb(30 24 10 / 0.05), 0 2px 4px rgb(30 24 10 / 0.04),
+    0 14px 36px -10px rgb(30 24 10 / 0.14);
   --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
 }
 
@@ -71,7 +75,9 @@
   --color-concept: #aca2ff;
   --color-concept-bg: #1f1b3d;
   --shadow-card: inset 0 1px 0 rgb(255 255 255 / 0.04), 0 1px 2px rgb(0 0 0 / 0.35);
-  --shadow-pop: inset 0 1px 0 rgb(255 255 255 / 0.05), 0 2px 6px rgb(0 0 0 / 0.3), 0 18px 44px -8px rgb(0 0 0 / 0.55);
+  --shadow-pop:
+    inset 0 1px 0 rgb(255 255 255 / 0.05), 0 2px 6px rgb(0 0 0 / 0.3),
+    0 18px 44px -8px rgb(0 0 0 / 0.55);
 }
 
 /* Temas extras (proposta em docs/referencia-learnharness). Vêm depois de .dark para vencer:
