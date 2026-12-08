@@ -11,7 +11,6 @@ import { timeoutSignal } from '@/llm/adapter';
 import { API_JUDGE_TIMEOUT_MS, CLI_JUDGE_TIMEOUT_MS } from '@/llm/engine';
 import { useEngine } from '@/llm/useEngine';
 import { useLearner } from '@/store/learner';
-import { ConceptMap } from './ConceptMap';
 import { ModelMenu } from './ModelMenu';
 import { OpenPrompt } from './OpenPrompt';
 import { routeQuestion } from './route';
@@ -172,19 +171,19 @@ export function HomePage() {
     <div className="flex min-h-[calc(100dvh-8rem)] flex-col justify-center md:min-h-[calc(100dvh-5rem)]">
       <h1 className="sr-only">AI Engineering Lab</h1>
 
-      <div className="mx-auto w-full max-w-xl text-fg-muted">
-        <ConceptMap mastered={mastered} goal={goal} onPick={start} />
+      <div className="logo-glass mx-auto mb-7 rounded-[2.25rem] p-2.5">
+        <img
+          src="/icon.png"
+          alt=""
+          aria-hidden
+          className="block size-32 rounded-[1.75rem] md:size-36"
+        />
       </div>
 
       <div className="mx-auto w-full max-w-[720px]">
         <h2 className="font-display text-center text-[34px] leading-tight md:text-[44px]">
           O que vamos aprender hoje?
         </h2>
-        <p className="mx-auto mt-2 max-w-[52ch] text-center text-fg-muted">
-          Primeiro eu meço o que você já sabe, depois monto uma trilha só com o que falta. Os temas
-          do curso rodam de graça no seu navegador, e temas novos usam o modelo de IA que você
-          configurar.
-        </p>
 
         <form
           onSubmit={(e) => {
@@ -216,7 +215,11 @@ export function HomePage() {
                 void submit();
               }
             }}
-            placeholder="Ex.: como dividir documentos para um RAG"
+            placeholder={
+              mode === 'praticar'
+                ? 'Ex.: quero praticar busca vetorial'
+                : 'Ex.: quero aprender a montar um RAG'
+            }
             className="block max-h-48 min-h-14 w-full resize-none bg-transparent px-2 py-1.5 text-[16px] text-fg outline-none placeholder:text-fg-muted"
           />
           <div className="mt-2 flex items-center gap-2">
