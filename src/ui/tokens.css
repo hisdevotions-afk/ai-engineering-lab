@@ -80,7 +80,7 @@
     0 18px 44px -8px rgb(0 0 0 / 0.55);
 }
 
-/* Temas extras (proposta em docs/referencia-learnharness). Vêm depois de .dark para vencer:
+/* Temas extras. Vêm depois de .dark para vencer:
    grafite também recebe .dark, para as variantes dark: do Tailwind. */
 [data-theme='papel'] {
   color-scheme: light;
@@ -216,6 +216,35 @@ a {
 .composer textarea:focus-visible {
   outline: none;
   border-radius: 0;
+}
+
+/* Moldura de vidro do logo na tela inicial: fundo translúcido com desfoque, brilho na borda
+   de cima e sombra suave, para o ícone parecer encaixado na página em qualquer tema. */
+.logo-glass {
+  background: linear-gradient(
+    145deg,
+    color-mix(in oklab, white 38%, transparent),
+    color-mix(in oklab, white 8%, transparent)
+  );
+  backdrop-filter: blur(14px) saturate(160%);
+  border: 1px solid color-mix(in oklab, white 45%, transparent);
+  box-shadow:
+    inset 0 1px 0 color-mix(in oklab, white 70%, transparent),
+    inset 0 -1px 0 color-mix(in oklab, black 10%, transparent),
+    0 1px 2px color-mix(in oklab, black 8%, transparent),
+    0 18px 40px -12px color-mix(in oklab, black 30%, transparent);
+}
+.dark .logo-glass,
+[data-theme='grafite'] .logo-glass {
+  background: linear-gradient(
+    145deg,
+    color-mix(in oklab, white 14%, transparent),
+    color-mix(in oklab, white 3%, transparent)
+  );
+  border-color: color-mix(in oklab, white 16%, transparent);
+  box-shadow:
+    inset 0 1px 0 color-mix(in oklab, white 22%, transparent),
+    0 18px 40px -12px color-mix(in oklab, black 60%, transparent);
 }
 
 /* Correção de resposta: a cor entra a partir da borda neutra, no mesmo lugar da alternativa,

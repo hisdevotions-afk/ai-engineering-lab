@@ -78,4 +78,4 @@ Veja [CONTRIBUTING.md](CONTRIBUTING.md), inclusive o passo a passo para **adicio
 
 ## Licença
 
-MIT. A estrutura pedagógica é inspirada no LearnHarness (AGPL) e a ideia dos labs visuais, no LearnRAG; nenhum código foi copiado.
+MIT. A ideia dos labs visuais é inspirada no LearnRAG; nenhum código foi copiado.

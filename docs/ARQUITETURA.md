@@ -17,7 +17,7 @@ Plataforma open-source, 100% em PT-BR, que ensina AI Engineering de forma didát
 
 A integração é o que diferencia o projeto: o agente **usa os labs como exercícios**. Por exemplo: "ajuste o chunking até a pergunta X recuperar o trecho Y". O lab expõe o estado e o agente verifica.
 
-Referências: inspirado na estrutura pedagógica do LearnHarness. Nenhum código foi copiado (o LearnHarness é AGPL; este projeto é MIT). A ideia de labs visuais segue a linha do LearnRAG. Não use XP nem badges como mecânica central.
+Referências: a ideia de labs visuais segue a linha do LearnRAG. Não use XP nem badges como mecânica central.
 
 ## Restrições
 
@@ -158,7 +158,7 @@ tokens-e-contexto → engenharia-de-contexto (prompt caching, janela efetiva, co
 
 Nível: o currículo é para quem já programa e usa LLMs. Tokens, janela de contexto e embeddings entram no nível de decisão de engenharia (contagem por provedor, orçamento de entrada e saída, custo de armazenamento, calibração de limiar), não de definição.
 
-Diagnóstico: cada item tem `level` (1 reconhecer, 2 aplicar, 3 diagnosticar), definido em `src/content/levels.ts`. O motor começa pelo item mais difícil de cada conceito; acerto sobe, erro desce (busca binária pelo limite do aluno, como o prober do LearnHarness). Item sem nível quebra o carregamento.
+Diagnóstico: cada item tem `level` (1 reconhecer, 2 aplicar, 3 diagnosticar), definido em `src/content/levels.ts`. O motor começa pelo item mais difícil de cada conceito; acerto sobe, erro desce (busca binária pelo limite do aluno). Item sem nível quebra o carregamento.
 
 Lição: cada passo de explicação termina em uma verificação aplicada (um passo de raciocínio, uma checagem).
 

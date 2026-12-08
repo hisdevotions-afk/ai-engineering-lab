@@ -1,5 +1,5 @@
-// Prompts do modo aberto. A doutrina segue a do LearnHarness (um passo de raciocínio por checagem,
-// distratores que nomeiam concepções erradas, honestidade sobre incerteza), adaptada ao nosso formato.
+// Prompts do modo aberto. A doutrina: um passo de raciocínio por checagem,
+// distratores que nomeiam concepções erradas, honestidade sobre incerteza.
 import type { Concept } from '@/engine/types';
 import type { WireBundle } from './schema';
 
