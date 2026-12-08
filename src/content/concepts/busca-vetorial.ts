@@ -1,4 +1,4 @@
-import { choice, concept, free, labTask, practiceChoice, practiceLab } from '../helpers';
+import { choice, concept, free, hintsFor, labTask, practiceChoice, practiceLab } from '../helpers';
 
 // Lab de objetivo: achar um IVF que devolve exatamente os mesmos vizinhos da busca exata
 // gastando no máximo 1/3 das comparações. O padrão (6 clusters, visita 1) acerta com 21: é preciso
@@ -144,46 +144,87 @@ export const buscaVetorial = concept({
       ),
     },
   ],
-  practice: [
-    practiceLab(
-      'bv-p1',
-      labTask(
-        'vector-search',
-        'Uma busca por “Quem fez o gol decisivo no jogo?” precisa trazer os mesmos 5 resultados da busca exata, gastando menos comparações que ela.',
-        (s) => {
-          if (s.k !== 5) return { ok: false, hint: 'São 5 resultados.' };
-          if (s.mode !== 'ivf')
-            return { ok: false, hint: 'A busca exata compara com todos. Existe outro jeito?' };
-          if (s.recallVsExact !== 1)
-            return { ok: false, hint: 'Ainda falta algum dos 5 vizinhos verdadeiros.' };
-          return typeof s.comparisons === 'number' && s.comparisons < 60
-            ? { ok: true }
-            : {
-                ok: false,
-                hint: 'Visitando todos os clusters, você voltou ao custo da busca exata.',
-              };
-        },
-        { query: 'Quem fez o gol decisivo no jogo?', k: 5, mode: 'brute' },
-        'Com k maior, a busca aproximada precisa visitar mais da base para não perder vizinhos: recall e custo andam juntos.',
+  practice: hintsFor(
+    [
+      practiceLab(
+        'bv-p1',
+        labTask(
+          'vector-search',
+          'Uma busca por “Quem fez o gol decisivo no jogo?” precisa trazer os mesmos 5 resultados da busca exata, gastando menos comparações que ela.',
+          (s) => {
+            if (s.k !== 5) return { ok: false, hint: 'São 5 resultados.' };
+            if (s.mode !== 'ivf')
+              return { ok: false, hint: 'A busca exata compara com todos. Existe outro jeito?' };
+            if (s.recallVsExact !== 1)
+              return { ok: false, hint: 'Ainda falta algum dos 5 vizinhos verdadeiros.' };
+            return typeof s.comparisons === 'number' && s.comparisons < 60
+              ? { ok: true }
+              : {
+                  ok: false,
+                  hint: 'Visitando todos os clusters, você voltou ao custo da busca exata.',
+                };
+          },
+          { query: 'Quem fez o gol decisivo no jogo?', k: 5, mode: 'brute' },
+          'Com k maior, a busca aproximada precisa visitar mais da base para não perder vizinhos: recall e custo andam juntos.',
+        ),
+        'Busca em catálogo de produtos',
+        false,
       ),
-      'Busca em catálogo de produtos',
-      false,
-    ),
-    practiceChoice(
-      choice(
-        'bv-p2',
-        'Contexto: base de 200 vetores num app pequeno de notas pessoais. Qual índice faz mais sentido?',
-        [
-          'Brute-force: com 200 vetores é rápido e exato; ANN só traria complexidade',
-          ['IVF com muitos clusters, para ficar mais rápido', 'ANN sempre vale a pena'],
-          ['Nenhum índice, não dá para buscar', 'precisa de índice'],
-          ['Um índice por palavra', 'indice por palavra'],
-        ],
-        0,
-        'Para bases pequenas a busca exata é suficiente. ANN compensa quando N é grande a ponto de a busca exata ficar lenta.',
+      practiceChoice(
+        choice(
+          'bv-p2',
+          'Contexto: base de 200 vetores num app pequeno de notas pessoais. Qual índice faz mais sentido?',
+          [
+            'Brute-force: com 200 vetores é rápido e exato; ANN só traria complexidade',
+            ['IVF com muitos clusters, para ficar mais rápido', 'ANN sempre vale a pena'],
+            ['Nenhum índice, não dá para buscar', 'precisa de índice'],
+            ['Um índice por palavra', 'indice por palavra'],
+          ],
+          0,
+          'Para bases pequenas a busca exata é suficiente. ANN compensa quando N é grande a ponto de a busca exata ficar lenta.',
+        ),
+        'App pessoal pequeno',
+        true,
       ),
-      'App pessoal pequeno',
-      true,
-    ),
-  ],
+      practiceChoice(
+        choice(
+          'bv-p3',
+          'Contexto: o time trocou a busca exata por IVF com nprobe = 1. A latência caiu bastante, mas usuários dizem que documentos óbvios deixaram de aparecer. Qual é o primeiro passo?',
+          [
+            'Medir o recall contra a busca exata num conjunto de consultas e subir o nprobe até o recall ficar aceitável, observando o custo',
+            [
+              'Trocar o modelo de embedding, pois os vetores devem estar ruins',
+              'o culpado é o embedding',
+            ],
+            ['Voltar para a busca exata sem medir nada', 'ANN nunca presta'],
+            [
+              'Mostrar mais resultados ao usuário e esperar que o certo apareça',
+              'aumentar k resolve',
+            ],
+          ],
+          0,
+          'Os vetores continuam os mesmos: o índice aproximado perdeu vizinhos que estavam em clusters não visitados. A troca entre recall e custo se calibra medindo o recall contra a busca exata e ajustando o nprobe.',
+        ),
+        'Busca em produção após trocar o índice',
+        true,
+      ),
+    ],
+    {
+      'bv-p1': [
+        'O que a busca exata faz que faz o custo dela crescer com a base inteira?',
+        'Este problema usa: índice aproximado (IVF) e o parâmetro nprobe.',
+        'Agrupar em clusters e visitar só alguns reduz comparações; recall = 1 exige visitar clusters suficientes sem voltar ao custo da busca exata.',
+      ],
+      'bv-p2': [
+        'Quantos vetores existem e o que a busca exata custaria nessa escala?',
+        'Este problema usa: quando vale (ou não) um índice ANN.',
+        'Com poucas centenas de vetores a busca exata já é rápida e exata; ANN só adiciona complexidade e perda de recall.',
+      ],
+      'bv-p3': [
+        'Os vetores mudaram ou só a forma de procurar entre eles?',
+        'Este problema usa: recall do ANN contra a busca exata.',
+        'Meça o recall contra a busca exata e ajuste o nprobe: mais clusters visitados, mais recall e mais custo.',
+      ],
+    },
+  ),
 });
