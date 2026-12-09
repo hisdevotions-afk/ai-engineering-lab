@@ -1,6 +1,6 @@
 # ADR-003 — Prática e ensino: comparação com o LearnHarness e melhorias
 
-Autor: Architect · 2026-12-08 · Status: proposto
+Autor: Roberto Quirino · 2026-12-08 · Status: proposto
 
 Escopo fixo: só AI Engineering (os 11 conceitos atuais e o modo aberto restrito ao domínio). Nada aqui amplia o currículo para fora da área.
 
