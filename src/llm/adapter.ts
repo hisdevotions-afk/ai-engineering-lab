@@ -7,7 +7,7 @@ export interface LlmConfig {
   provider: Provider;
   baseUrl: string;
   model: string;
-  /** Fica só no localStorage do navegador. Nunca vai para o repositório nem para telemetria. */
+  /** Fica no localStorage e, no modo aberto, também no servidor local. Nunca vai para o repositório nem para telemetria. */
   apiKey: string;
 }
 

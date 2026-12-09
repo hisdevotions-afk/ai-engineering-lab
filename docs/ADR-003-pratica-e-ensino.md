@@ -6,20 +6,20 @@ Escopo fixo: só AI Engineering (os 11 conceitos atuais e o modo aberto restrito
 
 ## 1. Lado a lado
 
-| Aspecto | LearnHarness (referência) | AI Engineering Lab (hoje) | Lacuna |
-| --- | --- | --- | --- |
-| Ciclo | Medir → Planejar → Ensinar → Praticar, tudo conduzido por LLM | Mesmo ciclo, motor determinístico + LLM opcional | — |
-| Prática: modos | Recall → Discriminação → Composição, em ordem por alvo | `PracticeItem` sem modo; só `context` livre | Alta |
-| Prática: enunciado | Nunca nomeia o conceito-alvo | Muitos enunciados citam o conceito | Alta |
-| Prática: nova tentativa | Sempre em superfície nova (item quente não conta) | Repete o mesmo item | Média |
-| Prática: dificuldade | Sobe/segura/desce por resultado; troca de alvo após 2 erros | Fixa | Média |
-| Dicas | Diagnosticadas pelo raciocínio do aluno, um degrau por pedido | Escada fixa por item | Média |
-| Correção | Solução-modelo fixada antes de mostrar; veredito honesto | Rubrica por palavras-chave (falha em paráfrase, aprova palavras soltas) | Alta |
-| Labs como prática | Demonstrações interativas criadas pelo agente | 6 labs visuais com `LabTask.check`, 1 tarefa por conceito, estado fixo | **Vantagem nossa**, mas pouco explorada |
-| Ensino | Um passo de raciocínio → uma verificação | `predict → explain → check`, com algumas explicações longas antes do check | Média |
-| Grafo | Proposições + cadeias de raciocínio | Proposições + ligações (`propositions.ts`) | — |
-| Persistência | Arquivos locais, escrita atômica | `localStorage` via zustand; tentativa gravada só ao avançar, abas se sobrescrevem | Alta (bugs do RELATORIO) |
-| Escopo | Qualquer tema | Só AI Engineering | **Vantagem nossa** (manter) |
+| Aspecto                 | LearnHarness (referência)                                     | AI Engineering Lab (hoje)                                                         | Lacuna                                  |
+| ----------------------- | ------------------------------------------------------------- | --------------------------------------------------------------------------------- | --------------------------------------- |
+| Ciclo                   | Medir → Planejar → Ensinar → Praticar, tudo conduzido por LLM | Mesmo ciclo, motor determinístico + LLM opcional                                  | —                                       |
+| Prática: modos          | Recall → Discriminação → Composição, em ordem por alvo        | `PracticeItem` sem modo; só `context` livre                                       | Alta                                    |
+| Prática: enunciado      | Nunca nomeia o conceito-alvo                                  | Muitos enunciados citam o conceito                                                | Alta                                    |
+| Prática: nova tentativa | Sempre em superfície nova (item quente não conta)             | Repete o mesmo item                                                               | Média                                   |
+| Prática: dificuldade    | Sobe/segura/desce por resultado; troca de alvo após 2 erros   | Fixa                                                                              | Média                                   |
+| Dicas                   | Diagnosticadas pelo raciocínio do aluno, um degrau por pedido | Escada fixa por item                                                              | Média                                   |
+| Correção                | Solução-modelo fixada antes de mostrar; veredito honesto      | Rubrica por palavras-chave (falha em paráfrase, aprova palavras soltas)           | Alta                                    |
+| Labs como prática       | Demonstrações interativas criadas pelo agente                 | 6 labs visuais com `LabTask.check`, 1 tarefa por conceito, estado fixo            | **Vantagem nossa**, mas pouco explorada |
+| Ensino                  | Um passo de raciocínio → uma verificação                      | `predict → explain → check`, com algumas explicações longas antes do check        | Média                                   |
+| Grafo                   | Proposições + cadeias de raciocínio                           | Proposições + ligações (`propositions.ts`)                                        | —                                       |
+| Persistência            | Arquivos locais, escrita atômica                              | `localStorage` via zustand; tentativa gravada só ao avançar, abas se sobrescrevem | Alta (bugs do RELATORIO)                |
+| Escopo                  | Qualquer tema                                                 | Só AI Engineering                                                                 | **Vantagem nossa** (manter)             |
 
 Conclusão: o diferencial do Lab é ter labs verificáveis e funcionar offline. O que falta é a **teoria de prática** do LearnHarness aplicada a esses labs, e uma correção mais confiável.
 
@@ -32,12 +32,12 @@ type PracticeMode = 'recall' | 'discrimination' | 'composition';
 interface PracticeItem {
   id: string;
   mode: PracticeMode;
-  targets: PropositionId[];          // o que precisa vir à mente
-  confusableWith?: ConceptId;        // obrigatório em 'discrimination'
+  targets: PropositionId[]; // o que precisa vir à mente
+  confusableWith?: ConceptId; // obrigatório em 'discrimination'
   difficulty: 1 | 2 | 3;
   context: string;
   item: DiagnosticItem | LabPracticeItem;
-  modelSolution: string;             // fixada antes de mostrar; base da correção e das dicas
+  modelSolution: string; // fixada antes de mostrar; base da correção e das dicas
   hints?: string[];
 }
 ```

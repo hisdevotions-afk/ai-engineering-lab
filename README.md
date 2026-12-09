@@ -62,9 +62,11 @@ As afirmações e o raciocínio que você formula viram nós ligados aos conceit
 
 ## Como rodar
 
-Precisa de Node.js 20 ou superior.
+Precisa de Node.js 20.19 ou superior (o CI usa Node 22; veja `.nvmrc`). Ambiente validado: Linux e WSL. No Windows nativo, os testes E2E e a detecção dos CLIs (Claude Code, Codex) não são suportados.
 
 ```bash
+git clone https://github.com/hisdevotions-afk/ai-engineering-lab.git
+cd ai-engineering-lab
 npm ci
 npm run dev        # http://localhost:5173
 ```
@@ -97,7 +99,7 @@ Com um LLM configurado, as respostas livres são avaliadas pelo modelo. Sem ele,
 
 ## Seus dados
 
-O progresso fica no `localStorage` do navegador, e o app não coleta telemetria. A chave de LLM vai apenas para o provedor que você escolheu: no modo só navegador ela fica no navegador, e no modo aberto fica no servidor local.
+O progresso fica no `localStorage` do navegador, e o app não coleta telemetria. A chave de LLM vai apenas para o provedor que você escolheu: ela fica no `localStorage` do navegador e, no modo aberto, também no servidor local (`data/config.json`).
 
 Em /config você baixa e restaura uma cópia dos seus dados. A chave não entra nesse arquivo.
 
