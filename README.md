@@ -62,7 +62,7 @@ As afirmações e o raciocínio que você formula viram nós ligados aos conceit
 
 ## Como rodar
 
-Precisa de Node.js 20.19 ou superior (o CI usa Node 22; veja `.nvmrc`). Ambiente validado: Linux e WSL. No Windows nativo, os testes E2E e a detecção dos CLIs (Claude Code, Codex) não são suportados.
+Precisa de Node.js 20.19 ou superior (o CI usa Node 22; veja `.nvmrc`).
 
 ```bash
 git clone https://github.com/hisdevotions-afk/ai-engineering-lab.git

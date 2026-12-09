@@ -1,15 +1,15 @@
-import { mkdtemp, readdir, rm } from 'node:fs/promises';
+import { mkdtemp, readdir, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
-import { completeCli, detectCli, validCliModel } from './cli';
+import { completeCli, detectCli, resolveBin, validCliModel } from './cli';
 import { installFakeClis } from './fake-cli';
 
 let dir: string;
 const saved = { ...process.env };
 beforeAll(async () => {
   dir = await mkdtemp(join(tmpdir(), 'ael-fake-'));
-  const bins = await installFakeClis(dir);
+  const bins = installFakeClis(dir);
   process.env.AEL_CLAUDE_BIN = bins.claude;
   process.env.AEL_CODEX_BIN = bins.codex;
 });
@@ -157,5 +157,47 @@ describe('detectCli', () => {
     process.env.AEL_CODEX_BIN = '/nao/existe/codex';
     expect(await detectCli('codex-cli')).toEqual({ installed: false });
     process.env.AEL_CODEX_BIN = was;
+  });
+});
+
+describe('Windows (atalhos .cmd do npm)', () => {
+  let win: string;
+  let bins: { claude: string; codex: string };
+  beforeAll(async () => {
+    win = await mkdtemp(join(tmpdir(), 'ael-win-'));
+    bins = installFakeClis(win, true);
+  });
+  afterEach(() => {
+    process.env.AEL_CLAUDE_BIN = join(dir, 'claude');
+    process.env.AEL_CODEX_BIN = join(dir, 'codex');
+  });
+  afterAll(() => rm(win, { recursive: true, force: true }));
+
+  it('no win32 acha o .exe ou o .cmd e ignora o script sh sem extensão', async () => {
+    await writeFile(join(win, 'claude'), '#!/bin/sh\n');
+    expect(resolveBin('claude-cli', { PATH: win }, 'win32')).toBe(bins.claude);
+    await writeFile(join(win, 'claude.exe'), '');
+    expect(resolveBin('claude-cli', { PATH: win }, 'win32')).toBe(join(win, 'claude.exe'));
+    await rm(join(win, 'claude.exe'));
+  });
+  it('executa o Claude Code pelo .cmd sem shell, com o prompt de sistema multilinha intacto', async () => {
+    process.env.AEL_CLAUDE_BIN = bins.claude;
+    const system = 'linha 1\nlinha "2" & echo %PATH% | del *';
+    const r = await echoed('claude-cli', { system });
+    expect(r.args[r.args.indexOf('--system-prompt') + 1]).toBe(system);
+    expect(r.args[r.args.indexOf('--tools') + 1]).toBe('');
+    expect(r.stdin).toBe('PEDIDO');
+  });
+  it('executa o Codex pelo .cmd, incluindo a checagem de login', async () => {
+    process.env.AEL_CODEX_BIN = bins.codex;
+    expect(await detectCli('codex-cli')).toMatchObject({ installed: true, account: 'chatgpt' });
+    const r = await echoed('codex-cli');
+    expect(r.stdin).toContain('PEDIDO');
+  });
+  it('recusa .cmd que não é atalho do npm em vez de cair no shell', async () => {
+    const odd = join(win, 'outro.cmd');
+    await writeFile(odd, '@echo off\r\nclaude.exe %*\r\n');
+    process.env.AEL_CLAUDE_BIN = odd;
+    await expect(completeCli('claude-cli', req)).rejects.toThrow(/não é um atalho do npm/);
   });
 });

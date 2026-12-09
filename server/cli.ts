@@ -1,10 +1,10 @@
 // Ponte para os CLIs de assinatura (Claude Code, Codex). O CLI cuida do login e da cobrança; este app
 // nunca lê nem guarda o token da conta. Cada chamada: sem shell, diretório vazio, prompt por stdin.
 import { spawn } from 'node:child_process';
-import { accessSync, constants } from 'node:fs';
+import { accessSync, constants, readFileSync } from 'node:fs';
 import { mkdtemp, readFile, rm } from 'node:fs/promises';
 import { homedir, tmpdir } from 'node:os';
-import { delimiter, join } from 'node:path';
+import { basename, delimiter, dirname, join } from 'node:path';
 import {
   CLI_PROVIDERS,
   CODEX_LOGIN_HINT,
@@ -28,21 +28,48 @@ const MODEL = /^[A-Za-z0-9][A-Za-z0-9._:-]{0,79}$/;
 
 export const validCliModel = (m: string) => m === '' || MODEL.test(m);
 
-export function resolveBin(kind: CliProvider, env = process.env): string | undefined {
+export function resolveBin(
+  kind: CliProvider,
+  env = process.env,
+  platform = process.platform,
+): string | undefined {
   const name = CLI_PROVIDERS[kind].command;
   const override = env[`AEL_${name.toUpperCase()}_BIN`];
   if (override) return override;
+  // no Windows o npm também cria um script sh sem extensão, que o Windows não executa
+  const win = platform === 'win32';
+  const names = win ? [`${name}.exe`, `${name}.cmd`] : [name];
   for (const dir of [...(env.PATH ?? '').split(delimiter), join(homedir(), '.local', 'bin')]) {
     if (!dir) continue;
-    const full = join(dir, name);
-    try {
-      accessSync(full, constants.X_OK);
-      return full;
-    } catch {
-      /* próximo diretório */
+    for (const n of names) {
+      const full = join(dir, n);
+      try {
+        accessSync(full, win ? constants.F_OK : constants.X_OK); // Windows não tem bit de execução
+        return full;
+      } catch {
+        /* próximo candidato */
+      }
     }
   }
   return undefined;
+}
+
+/**
+ * O npm no Windows instala CLIs como .cmd, que o Node só executa com shell. Shell não serve aqui: o
+ * prompt de sistema vai como argumento e tem quebras de linha, que o cmd.exe trata como fim de
+ * comando. Então lê o alvo do shim do npm e executa direto, sem shell.
+ */
+export function launcher(bin: string): { cmd: string; pre: string[] } {
+  if (!/\.(cmd|bat)$/i.test(bin)) return { cmd: bin, pre: [] };
+  const m = [...readFileSync(bin, 'utf8').matchAll(/"%dp0%\\([^"]+)"\s+%\*/g)].at(-1);
+  if (!m?.[1])
+    throw new Error(
+      `${basename(bin)} não é um atalho do npm. Aponte AEL_CLAUDE_BIN ou AEL_CODEX_BIN para o executável (.exe).`,
+    );
+  const target = join(dirname(bin), m[1].replaceAll('\\', '/'));
+  return /\.[cm]?js$/i.test(target)
+    ? { cmd: process.execPath, pre: [target] }
+    : { cmd: target, pre: [] };
 }
 
 function childEnv(kind: CliProvider): NodeJS.ProcessEnv {
@@ -66,7 +93,8 @@ function run(
   o: RunOptions,
 ): Promise<{ stdout: string; code: number | null; stderr: string }> {
   return new Promise((resolve, reject) => {
-    const child = spawn(bin, o.args, {
+    const { cmd, pre } = launcher(bin);
+    const child = spawn(cmd, [...pre, ...o.args], {
       cwd: o.cwd,
       env: childEnv(kind),
       shell: false,

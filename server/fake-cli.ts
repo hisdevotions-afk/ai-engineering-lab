@@ -1,5 +1,5 @@
 // Binários falsos de CLI para os testes (scripts Node executáveis em um diretório temporário).
-import { chmod, mkdir, writeFile } from 'node:fs/promises';
+import { chmodSync, mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { validBundle } from '@/open/fixtures';
 
@@ -37,13 +37,23 @@ export const CLAUDE_SCRIPT = `${common}  const out = (t) => process.stdout.write
 export const CODEX_SCRIPT = `${common}  const fs = require('node:fs');
   const out = (t) => fs.writeFileSync(a[a.indexOf('-o') + 1], t);${answer('stdin')}});\n`;
 
-export async function installFakeClis(dir: string) {
-  await mkdir(dir, { recursive: true });
-  const claude = join(dir, 'claude');
-  const codex = join(dir, 'codex');
-  await writeFile(claude, CLAUDE_SCRIPT);
-  await writeFile(codex, CODEX_SCRIPT);
-  await chmod(claude, 0o755);
-  await chmod(codex, 0o755);
-  return { claude, codex };
+/** Atalho que o npm gera no Windows (cmd-shim), reduzido às linhas com `%dp0%`. */
+export const npmShim = (js: string) =>
+  `@ECHO off\r\nSET dp0=%~dp0\r\nIF EXIST "%dp0%\\node.exe" (SET "_prog=%dp0%\\node.exe") ELSE (SET "_prog=node")\r\n` +
+  `endLocal & goto #_undefined_# 2>NUL || title %COMSPEC% & "%_prog%"  "%dp0%\\${js}" %*\r\n`;
+
+/** No Windows (ou com shim=true) instala como o npm faz lá: um .cjs e um .cmd que aponta para ele. */
+export function installFakeClis(dir: string, shim = process.platform === 'win32') {
+  mkdirSync(dir, { recursive: true });
+  const install = (name: string, script: string) => {
+    if (!shim) {
+      writeFileSync(join(dir, name), script);
+      chmodSync(join(dir, name), 0o755);
+      return join(dir, name);
+    }
+    writeFileSync(join(dir, `${name}.cjs`), script);
+    writeFileSync(join(dir, `${name}.cmd`), npmShim(`${name}.cjs`));
+    return join(dir, `${name}.cmd`);
+  };
+  return { claude: install('claude', CLAUDE_SCRIPT), codex: install('codex', CODEX_SCRIPT) };
 }

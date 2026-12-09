@@ -257,7 +257,7 @@ describe('provedores de assinatura (CLI)', () => {
   let bins: string;
   beforeEach(async () => {
     bins = join(dir, 'bin');
-    const { claude, codex } = await installFakeClis(bins);
+    const { claude, codex } = installFakeClis(bins);
     process.env.AEL_CLAUDE_BIN = claude;
     process.env.AEL_CODEX_BIN = codex;
   });
@@ -326,7 +326,7 @@ describe('provedores de assinatura (CLI)', () => {
 
 describe('POST /api/complete', () => {
   beforeEach(async () => {
-    const { claude, codex } = await installFakeClis(join(dir, 'bin2'));
+    const { claude, codex } = installFakeClis(join(dir, 'bin2'));
     process.env.AEL_CLAUDE_BIN = claude;
     process.env.AEL_CODEX_BIN = codex;
   });
