@@ -1,6 +1,6 @@
 # AI Engineering Lab — Arquitetura (ADR-001)
 
-Autor: Architect · 2026-11-30 · Repo: github.com/hisdevotions-afk/ai-engineering-lab
+Autor: Roberto Quirino · 2026-11-30 · Repo: github.com/hisdevotions-afk/ai-engineering-lab
 
 ## Objetivo
 
