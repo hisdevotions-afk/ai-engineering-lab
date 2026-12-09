@@ -73,13 +73,9 @@ npm run dev        # http://localhost:5173
 
 ### Modo aberto: qualquer tema de engenharia
 
-Para estudar temas fora do currículo (MCP, por exemplo), rode o app com o servidor local e configure um provedor de LLM em **Configurações → Modo aberto**:
+Para estudar temas fora do currículo (MCP, por exemplo), escolha um modelo em **Configurações** (Ollama, LM Studio ou uma API com chave) e digite o tema na tela inicial. A trilha é gerada no próprio `npm run dev`: com um modelo no navegador, a geração roda ali mesmo; o servidor local (que já sobe junto com o `npm run dev`) só é necessário para usar o login do Claude Code ou do Codex. Para uma build de produção, `npm run build && npm start` serve o app e a API em http://localhost:4173, só em 127.0.0.1.
 
-```bash
-npm run build && npm start   # http://localhost:4173, só em 127.0.0.1
-```
-
-O servidor gera uma trilha em três etapas (escopo, conteúdo e revisão automática), valida o resultado e entrega ao mesmo motor Medir → Planejar → Ensinar. Esse conteúdo aparece marcado como **gerado por IA, não revisado**, junto com as ressalvas da revisão.
+O pipeline gera uma trilha em três etapas (escopo, conteúdo e revisão automática), valida o resultado e entrega ao mesmo motor Medir → Planejar → Ensinar. Esse conteúdo aparece marcado como **gerado por IA, não revisado**, junto com as ressalvas da revisão. Em cada explicação gerada, o botão **Verificar este trecho com IA** pede ao modelo uma leitura cética do trecho e lista o que conferir, para você não precisar filtrar os erros sozinho.
 
 - Chave de API: fica em `data/config.json` (permissão 0600) e nunca volta para a tela.
 - Conta ChatGPT pelo Codex: instale o CLI oficial, rode `codex login` e escolha Codex em Configurações. A tela diferencia login de conta, chave de API e ausência de login, e o teste de conexão confere se o modelo responde com a conta conectada. Os limites de uso são do provedor.
@@ -95,19 +91,19 @@ Em **/config** você escolhe o modelo, sem depender de nenhuma empresa:
 - Qualquer endpoint compatível com a API da OpenAI: vLLM, llama.cpp, Groq, Together, Mistral, DeepSeek. Você informa URL, modelo e, se precisar, a chave.
 - APIs comerciais: OpenRouter, OpenAI ou Anthropic, com a sua chave.
 
-Com um LLM configurado, as respostas livres são avaliadas pelo modelo. Sem ele, a avaliação usa uma rubrica determinística, que é aproximada, e o app avisa isso. Para usar o login do Codex, rode o servidor local descrito acima.
+Com um LLM configurado, as respostas livres são avaliadas pelo modelo. Sem ele, a avaliação usa uma rubrica de palavras-chave, que pode não reconhecer uma resposta certa escrita de outro jeito. Quando isso acontece, o app mostra os critérios esperados e pergunta se a sua resposta os cobre: você confirma e segue, ou vê a correção. Concepções erradas conhecidas e respostas curtas demais não passam por essa porta.
 
 ## Seus dados
 
-O progresso fica no `localStorage` do navegador, e o app não coleta telemetria. A chave de LLM vai apenas para o provedor que você escolheu: ela fica no `localStorage` do navegador e, no modo aberto, também no servidor local (`data/config.json`).
+O progresso fica no `localStorage` do navegador, e o app não coleta telemetria. O app pede ao navegador armazenamento persistente, para que ele não apague os dados quando faltar espaço. Rodando no seu computador (`npm run dev` ou `npm start`), uma cópia do progresso também fica em `data/progress.json` (permissão 0600): se você limpar o cache, usar outra aba anônima ou outro navegador na mesma máquina, o app oferece restaurá-la. Sem o servidor local, o app lembra a cada 7 dias de baixar uma cópia. A chave de LLM vai apenas para o provedor que você escolheu: ela fica no `localStorage` do navegador e, no modo aberto, também no servidor local (`data/config.json`).
 
-Em /config você baixa e restaura uma cópia dos seus dados. A chave não entra nesse arquivo.
+Para levar o progresso a outro computador, baixe e restaure uma cópia em /config. A chave não entra nesse arquivo.
 
 ## Desenvolvimento
 
 | Comando             | O que faz                                                                                   |
 | ------------------- | ------------------------------------------------------------------------------------------- |
-| `npm run dev`       | servidor de desenvolvimento                                                                 |
+| `npm run dev`       | servidor de desenvolvimento, já com a API do modo aberto                                    |
 | `npm run build`     | typecheck + build de produção (app e servidor local)                                        |
 | `npm start`         | servidor local com o app e a API do modo aberto (porta `AEL_PORT`, dados em `AEL_DATA_DIR`) |
 | `npm run lint`      | ESLint                                                                                      |

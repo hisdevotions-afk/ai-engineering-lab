@@ -1,8 +1,13 @@
 /** Cópia dos dados do aluno (progresso, grafo) em um arquivo JSON legível. */
 const PREFIX = 'ael-';
 /** A chave de LLM nunca entra no arquivo: ele pode ser compartilhado ou ir para um repositório. */
-const EXCLUDED = new Set(['ael-settings']);
+const EXCLUDED = new Set(['ael-settings', 'ael-last-backup']);
 const MAX_BYTES = 5_000_000;
+/** Chave do store do aluno: sem ela não há progresso a guardar ou restaurar. */
+export const PROGRESS_KEY = 'ael-learner';
+const LAST_BACKUP = 'ael-last-backup';
+/** Lembra de baixar uma cópia quando a última tem mais que isso (ou nunca houve). */
+const NUDGE_MS = 7 * 24 * 3600_000;
 
 export interface Backup {
   app: 'ai-engineering-lab';
@@ -62,6 +67,15 @@ export function downloadBackup() {
   a.download = `ai-engineering-lab-${new Date().toISOString().slice(0, 10)}.json`;
   a.click();
   URL.revokeObjectURL(a.href);
+  localStorage.setItem(LAST_BACKUP, String(Date.now()));
+}
+
+/** "Agora não" também conta como lembrete atendido: volta a aparecer depois do prazo. */
+export const snoozeBackupNudge = () => localStorage.setItem(LAST_BACKUP, String(Date.now()));
+
+export function backupOverdue(now = Date.now()): boolean {
+  if (!localStorage.getItem(PROGRESS_KEY)) return false;
+  return now - Number(localStorage.getItem(LAST_BACKUP) ?? 0) > NUDGE_MS;
 }
 
 /** Grava as entradas validadas e recarrega: as stores saneiam o que vier de fora ao iniciar. */

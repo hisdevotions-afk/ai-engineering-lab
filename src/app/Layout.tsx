@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { NavLink, Outlet, useLocation } from 'react-router-dom';
 import {
   Dumbbell,
@@ -16,6 +16,8 @@ import { useCurriculum } from '@/content/registry';
 import { useLearner } from '@/store/learner';
 import { effectiveEngine, engineLabel } from '@/llm/engine';
 import { useSettings } from '@/store/settings';
+import { backupOverdue, downloadBackup, snoozeBackupNudge } from '@/store/backup';
+import { acceptMirror, mirrorReady, restoreMirror, type MirrorStatus } from '@/store/mirror';
 import { ThemeToggle } from '@/ui';
 import { ErrorBoundary } from './ErrorBoundary';
 
@@ -159,6 +161,64 @@ function Sidebar({
   );
 }
 
+const nudgeCls =
+  'mb-6 flex flex-col gap-3 rounded-md border border-border bg-surface-2 p-3.5 text-sm sm:flex-row sm:items-center sm:justify-between';
+const nudgeMain =
+  'rounded-md bg-accent px-3 py-1.5 font-medium text-accent-fg hover:bg-accent-hover';
+const nudgeAlt = 'rounded-md px-3 py-1.5 text-fg-muted hover:bg-surface-3 hover:text-fg';
+
+/** Oferece a cópia do servidor local a um navegador vazio; sem servidor, lembra de baixar uma cópia. */
+function BackupNudge() {
+  const [status, setStatus] = useState<MirrorStatus>();
+  useEffect(() => {
+    let live = true;
+    void mirrorReady.then((s) => live && setStatus(s));
+    return () => void (live = false);
+  }, []);
+  const [hidden, setHidden] = useState(false);
+  if (!status || hidden) return null;
+  const done = (fn: () => void) => () => {
+    fn();
+    setHidden(true);
+  };
+  if (status.on && status.offer) {
+    const offer = status.offer;
+    return (
+      <div className={nudgeCls}>
+        <p>
+          Encontrei uma cópia do seu progresso salva neste computador em{' '}
+          {new Date(offer.exportedAt).toLocaleString('pt-BR')}.
+        </p>
+        <div className="flex shrink-0 gap-2">
+          <button className={nudgeMain} onClick={() => restoreMirror(offer)}>
+            Restaurar
+          </button>
+          <button className={nudgeAlt} onClick={done(acceptMirror)}>
+            Começar do zero
+          </button>
+        </div>
+      </div>
+    );
+  }
+  if (status.on || !backupOverdue()) return null;
+  return (
+    <div className={nudgeCls}>
+      <p>
+        Seu progresso fica só neste navegador. Limpar os dados do site ou trocar de computador apaga
+        tudo: guarde uma cópia.
+      </p>
+      <div className="flex shrink-0 gap-2">
+        <button className={nudgeMain} onClick={done(downloadBackup)}>
+          Baixar cópia
+        </button>
+        <button className={nudgeAlt} onClick={done(snoozeBackupNudge)}>
+          Agora não
+        </button>
+      </div>
+    </div>
+  );
+}
+
 export function Layout() {
   const { pathname } = useLocation();
   const [open, setOpen] = useState(false);
@@ -226,6 +286,7 @@ export function Layout() {
 
       <main id="conteudo" className="min-w-0 px-4 py-6 md:px-10 md:py-10">
         <div className="mx-auto max-w-4xl">
+          <BackupNudge />
           <ErrorBoundary key={pathname}>
             <Outlet />
           </ErrorBoundary>

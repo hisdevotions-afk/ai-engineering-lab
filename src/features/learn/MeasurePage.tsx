@@ -13,7 +13,7 @@ export function MeasurePage() {
   const curriculum = useCurriculum();
   const nav = useNavigate();
   const { goal, measure, plan, answerMeasure, finishMeasure, claim } = useLearner();
-  const evaluate = useEvaluate();
+  const { evaluate, selfCheck } = useEvaluate();
   const [busy, setBusy] = useState(false);
   // resposta corrigida à espera do aluno: só vira medida quando ele segue para a próxima
   const [review, setReview] = useState<{ itemId: string; s: Submission; ev: Evaluation }>();
@@ -102,6 +102,7 @@ export function MeasurePage() {
             submitLabel="Responder"
           />
         )}
+        {selfCheck}
       </Card>
       {!last && (
         <button

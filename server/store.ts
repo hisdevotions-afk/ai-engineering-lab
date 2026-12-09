@@ -2,6 +2,7 @@
 import { chmod, mkdir, readFile, rename, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import type { Concept } from '@/engine/types';
+import type { Backup } from '@/store/backup';
 import { defaultConfig } from '@/llm/adapter';
 import type { ServerConfig } from '@/open/providers';
 
@@ -23,6 +24,7 @@ async function readJson<T>(file: string, fallback: T): Promise<T> {
 export function createStore(dataDir: string) {
   const configFile = join(dataDir, 'config.json');
   const conceptsFile = join(dataDir, 'open-concepts.json');
+  const progressFile = join(dataDir, 'progress.json');
   const ensure = () => mkdir(dataDir, { recursive: true });
   return {
     async getConfig(): Promise<ServerConfig> {
@@ -36,6 +38,12 @@ export function createStore(dataDir: string) {
     async getConcepts(): Promise<Concept[]> {
       const j = await readJson<{ concepts?: Concept[] }>(conceptsFile, {});
       return Array.isArray(j.concepts) ? j.concepts.filter((c) => typeof c?.id === 'string') : [];
+    },
+    /** Cópia do progresso do navegador: sobrevive a limpar o cache ou trocar de navegador. */
+    getProgress: () => readJson<Backup | null>(progressFile, null),
+    async setProgress(b: Backup) {
+      await ensure();
+      await writeAtomic(progressFile, JSON.stringify(b), 0o600);
     },
     /** Concepts novos substituem os de mesmo id; os demais permanecem. */
     async addConcepts(fresh: Concept[]): Promise<Concept[]> {

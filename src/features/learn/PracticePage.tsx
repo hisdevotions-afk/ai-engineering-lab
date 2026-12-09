@@ -25,7 +25,7 @@ export function PracticePage() {
     answerPractice,
     mastery,
   } = useLearner();
-  const evaluate = useEvaluate();
+  const { evaluate, selfCheck } = useEvaluate();
   const [busy, setBusy] = useState(false);
   const [hints, setHints] = useState({ index: -1, used: 0 });
 
@@ -172,6 +172,7 @@ export function PracticePage() {
             kind="Problema"
           />
         )}
+        {selfCheck}
         {hintsUsed > 0 && (
           <Callout title={hintsUsed > 1 ? 'Dicas' : 'Dica'}>
             <ol className="list-decimal space-y-1 pl-5">

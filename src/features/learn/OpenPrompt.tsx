@@ -1,10 +1,31 @@
-// Tema fora do núcleo: oferece gerar uma trilha com o provedor de LLM, via servidor local.
+// Tema fora do núcleo: gera uma trilha com o LLM, pelo servidor local ou direto do navegador.
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { mergeOpenConcepts } from '@/content/registry';
+import { CONCEPTS } from '@/content';
+import { mergeOpenConcepts, registry } from '@/content/registry';
 import type { ConceptId } from '@/engine/types';
-import { requestGenerate, useServerStatus } from '@/open/client';
+import { complete, timeoutSignal, type LlmConfig } from '@/llm/adapter';
+import { effectiveEngine } from '@/llm/engine';
+import { requestGenerate, useServerStatus, type GenerateOutcome } from '@/open/client';
+import { generateTopic } from '@/open/pipeline';
+import { useSettings } from '@/store/settings';
 import { btn, Callout } from './parts';
+
+/** Mesmo pipeline do servidor, com o provedor do navegador: a trilha sai sem a API local. */
+async function generateInBrowser(topic: string, llm: LlmConfig): Promise<GenerateOutcome> {
+  try {
+    const r = await generateTopic(topic, {
+      complete: ({ system, prompt, maxTokens }) =>
+        complete(llm, prompt, { system, maxTokens, signal: timeoutSignal(180_000) }),
+      core: CONCEPTS,
+      previous: [...registry.open()],
+      model: llm.model,
+    });
+    return r.ok ? r : { ok: false, code: r.code, message: r.message };
+  } catch (e) {
+    return { ok: false, code: 'llm_error', message: (e as Error).message };
+  }
+}
 
 export function OpenPrompt({
   topic,
@@ -14,13 +35,17 @@ export function OpenPrompt({
   onReady: (goal: ConceptId) => void;
 }) {
   const { status } = useServerStatus();
+  const llm = useSettings((s) => s.llm);
+  const engine = useSettings((s) => s.engine);
+  const viaServer = status?.llm.configured === true;
+  const inBrowser = !viaServer && effectiveEngine(engine, llm) === 'api';
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string>();
 
   const generate = async () => {
     setBusy(true);
     setError(undefined);
-    const out = await requestGenerate(topic);
+    const out = viaServer ? await requestGenerate(topic) : await generateInBrowser(topic, llm);
     if (!out.ok) {
       setBusy(false);
       return setError(out.message);
@@ -35,21 +60,15 @@ export function OpenPrompt({
 
   if (status === undefined) return <p className="text-fg-muted">Verificando o servidor local…</p>;
   const lead = 'Esse tema ainda não faz parte do curso.';
-  if (status === null)
-    return (
-      <p className="text-fg-muted">
-        {lead} Para gerar uma trilha sobre ele, rode o app no seu computador com{' '}
-        <code>npm start</code>. Ou escolha um dos temas abaixo.
-      </p>
-    );
-  if (!status.llm.configured)
+  if (!viaServer && !inBrowser)
     return (
       <p className="text-fg-muted">
         {lead} Para gerar uma trilha sobre ele,{' '}
         <Link to="/config" className="underline">
-          configure um modelo local, uma API ou o login do Codex
+          escolha um modelo em Configurações
         </Link>{' '}
-        em Configurações.
+        (Ollama, LM Studio ou uma API com chave).
+        {status !== null && ' O login do Claude Code ou do Codex também serve.'}
       </p>
     );
   return (

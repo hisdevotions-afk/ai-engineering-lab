@@ -4,6 +4,7 @@ import { CONCEPTS } from '@/content';
 import type { Concept } from '@/engine/types';
 import { assertSafeBaseUrl, LlmError } from '@/llm/adapter';
 import { generateTopic, type GenerateCode } from '@/open/pipeline';
+import { buildBackup, parseBackup, PROGRESS_KEY } from '@/store/backup';
 import {
   CLI_PROVIDERS,
   type CliStatus,
@@ -24,6 +25,7 @@ export interface ApiOptions {
 }
 
 const BODY_LIMIT = 64 * 1024;
+const PROGRESS_LIMIT = 5_000_000;
 const GENERATE_TIMEOUT_MS = 180_000;
 const LOCAL_HOSTNAMES = new Set(['localhost', '127.0.0.1', '[::1]']);
 const STATUS: Record<GenerateCode | 'not_configured' | 'busy', number> = {
@@ -52,14 +54,14 @@ class HttpError extends Error {
   }
 }
 
-async function readBody(req: IncomingMessage): Promise<unknown> {
+async function readBody(req: IncomingMessage, limit = BODY_LIMIT): Promise<unknown> {
   if (!/^application\/json\b/i.test(req.headers['content-type'] ?? ''))
     throw new HttpError(415, 'Use content-type: application/json.');
   let size = 0;
   const chunks: Buffer[] = [];
   for await (const chunk of req) {
     size += (chunk as Buffer).length;
-    if (size > BODY_LIMIT) throw new HttpError(413, 'Corpo grande demais.');
+    if (size > limit) throw new HttpError(413, 'Corpo grande demais.');
     chunks.push(chunk as Buffer);
   }
   try {
@@ -210,6 +212,21 @@ export function createApi(opts: ApiOptions) {
         } catch (e) {
           return send(res, 502, { ok: false, code: 'llm_error', message: (e as Error).message });
         }
+      }
+      if (route === 'GET /api/progress')
+        return send(res, 200, { backup: await store.getProgress() });
+      if (route === 'PUT /api/progress') {
+        let data: Record<string, string>;
+        try {
+          data = parseBackup(JSON.stringify(await readBody(req, PROGRESS_LIMIT)));
+        } catch (e) {
+          if (e instanceof HttpError) throw e;
+          throw new HttpError(400, (e as Error).message);
+        }
+        // sem o progresso do aluno não há o que guardar: nunca troca uma cópia boa por uma vazia
+        if (!data[PROGRESS_KEY]) throw new HttpError(400, 'Backup sem progresso.');
+        await store.setProgress(buildBackup(data, new Date(opts.now?.() ?? Date.now())));
+        return send(res, 200, { ok: true });
       }
       if (route === 'GET /api/open/concepts')
         return send(res, 200, { concepts: await store.getConcepts() });

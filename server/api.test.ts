@@ -91,6 +91,31 @@ afterEach(async () => {
   await rm(dir, { recursive: true, force: true });
 });
 
+describe('espelho do progresso', () => {
+  it('guarda a cópia, devolve sem a chave e nunca troca por uma sem progresso', async () => {
+    await boot();
+    expect(await (await json('GET', '/api/progress')).json()).toEqual({ backup: null });
+    const backup = (data: Record<string, string>) => ({
+      app: 'ai-engineering-lab',
+      version: 1,
+      exportedAt: 'x',
+      data,
+    });
+    const put = await json(
+      'PUT',
+      '/api/progress',
+      backup({ 'ael-learner': '{"goal":"rag"}', 'ael-settings': KEY }),
+    );
+    expect(put.status).toBe(200);
+    expect((await json('PUT', '/api/progress', backup({ 'ael-x': '1' }))).status).toBe(400);
+    const got = (await (await json('GET', '/api/progress')).json()) as {
+      backup: { data: Record<string, string> };
+    };
+    expect(got.backup.data).toEqual({ 'ael-learner': '{"goal":"rag"}' });
+    expect((await stat(join(dir, 'progress.json'))).mode & 0o777).toBe(0o600);
+  });
+});
+
 describe('segurança', () => {
   it('recusa Host que não é local (DNS rebinding)', async () => {
     await boot();

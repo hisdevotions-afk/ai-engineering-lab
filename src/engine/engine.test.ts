@@ -2,7 +2,9 @@ import { describe, expect, it } from 'vitest';
 import { buildCurriculum, prerequisiteClosure } from './curriculum';
 import { fixtureCurriculum, mk } from './fixture';
 import {
+  acceptSelfCheck,
   buildJudgePrompt,
+  canSelfCheck,
   evaluateChoice,
   evaluateDontKnow,
   evaluateFree,
@@ -363,6 +365,17 @@ describe('evaluate', () => {
     const e = evaluateRubric('Um VETOR onde o SENTIDO fica próximo', rubric);
     expect(e.score).toBe(1);
     expect(isPassing(e)).toBe(true);
+  });
+  it('autoconferência: só destrava paráfrase, nunca concepção errada ou resposta curta', () => {
+    const para = 'É uma lista de números em que textos de significado parecido ficam juntos';
+    const ev = evaluateRubric(para, rubric);
+    expect(canSelfCheck(ev, para)).toBe(true);
+    expect(isPassing(acceptSelfCheck(ev))).toBe(true);
+    const wrong = 'um vetor que só acha palavras idênticas no texto';
+    expect(canSelfCheck(evaluateRubric(wrong, rubric), wrong)).toBe(false);
+    expect(canSelfCheck(evaluateRubric('lista de números', rubric), 'lista de números')).toBe(
+      false,
+    );
   });
   it('detecta concepção errada', () => {
     const e = evaluateRubric('vetor, mas só acha palavras idênticas', rubric);

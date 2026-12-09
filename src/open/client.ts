@@ -69,7 +69,7 @@ export async function requestGenerate(
     return {
       ok: false,
       code: 'unreachable',
-      message: 'Não consegui falar com o servidor local. Ele está rodando (npm start)?',
+      message: 'Não consegui falar com o servidor local. Ele está rodando (npm run dev)?',
     };
   }
 }
@@ -91,7 +91,7 @@ export async function serverComplete(
       signal,
     });
   } catch {
-    throw new Error('Não consegui falar com o servidor local. Ele está rodando (npm start)?');
+    throw new Error('Não consegui falar com o servidor local. Ele está rodando (npm run dev)?');
   }
   const j = (await res.json().catch(() => undefined)) as
     { text?: string; message?: string } | undefined;

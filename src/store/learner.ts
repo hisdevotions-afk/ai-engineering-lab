@@ -132,7 +132,7 @@ const isEvaluation = (value: unknown): value is Evaluation =>
   isTextList(value.met) &&
   isTextList(value.missed) &&
   typeof value.feedback === 'string' &&
-  (value.source === 'llm' || value.source === 'rubric') &&
+  (value.source === 'llm' || value.source === 'rubric' || value.source === 'self') &&
   (value.misconception === undefined || typeof value.misconception === 'string') &&
   (value.approximate === undefined || typeof value.approximate === 'boolean') &&
   (value.judgeFailed === undefined || typeof value.judgeFailed === 'boolean');

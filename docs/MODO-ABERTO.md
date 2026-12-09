@@ -41,6 +41,7 @@ navegador (SPA)                       servidor local (Node)
   ConfigPage ──PUT /api/config────────▶ data/config.json (0600)      data/open-concepts.json
 ```
 
+- Com um provedor de API configurado no navegador e o servidor sem provedor (ou ausente, numa build estática), o `OpenPrompt` roda o mesmo `generateTopic` no navegador e guarda os conceitos só no `localStorage`. Os CLIs de assinatura continuam exigindo o servidor.
 - `server/api.ts`: handler HTTP puro `(req, res)`, testável sem rede.
 - `server/main.ts`: serve `dist/` e a API em `127.0.0.1`. Gerado por `vite build --ssr`.
 - Em desenvolvimento, um plugin do Vite carrega `server/api.ts` por `ssrLoadModule`, com HMR.
@@ -55,6 +56,8 @@ navegador (SPA)                       servidor local (Node)
 | `PUT /api/config`         | Salva o provedor. `apiKey` ausente mantém a atual; vazia apaga. Nunca devolve a chave. |
 | `GET /api/open/concepts`  | Conceitos gerados e persistidos.                                                       |
 | `POST /api/open/generate` | `{ topic }` → `{ ok, goal, concepts, origin }` ou `{ ok:false, code, message }`.       |
+| `GET /api/progress`       | `{ backup }`: cópia do progresso do navegador, ou `null`.                              |
+| `PUT /api/progress`       | Grava a cópia (formato do backup de /config). Recusa cópia sem `ael-learner`.          |
 
 Códigos de erro: `invalid_topic`, `out_of_scope`, `not_configured`, `llm_error`, `invalid_output`, `busy`.
 

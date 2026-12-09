@@ -707,7 +707,10 @@ function DataSection() {
   return (
     <section>
       <SectionHead title="Dados">
-        Seu progresso, plano e grafo ficam só neste navegador. Não há conta nem servidor na nuvem.
+        Seu progresso, plano e grafo ficam neste navegador, sem conta nem nuvem. Com o app rodando
+        no seu computador (npm run dev), uma cópia é salva em data/progress.json e o app oferece
+        restaurá-la se você limpar o cache ou abrir outro navegador. Para levar a outro computador,
+        exporte.
       </SectionHead>
       <ul className="divide-y divide-border overflow-hidden rounded-lg border border-border">
         <DataRow

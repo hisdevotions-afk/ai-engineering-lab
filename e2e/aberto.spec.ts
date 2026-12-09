@@ -11,6 +11,10 @@ const completion = (content: string) => JSON.stringify({ choices: [{ message: { 
 
 test.beforeAll(async () => {
   provider = createServer((req, res) => {
+    // CORS: o navegador também chama o provedor direto, quando gera a trilha sem o servidor
+    res.setHeader('access-control-allow-origin', '*');
+    res.setHeader('access-control-allow-headers', '*');
+    if (req.method === 'OPTIONS') return void res.writeHead(204).end();
     let raw = '';
     req.on('data', (d) => (raw += d));
     req.on('end', () => {
@@ -127,9 +131,33 @@ test('sem provedor no servidor: explica o que falta e leva às configurações',
   await configure(request, false);
   await ask(page, 'Terraform módulos reutilizáveis');
   await expect(page.getByRole('button', { name: /Gerar trilha sobre/ })).toHaveCount(0);
-  await page.getByRole('link', { name: /configure um modelo local/ }).click();
+  await page.getByRole('link', { name: /escolha um modelo em Configurações/ }).click();
   await expect(page).toHaveURL(/\/config$/);
   expect(calls).toHaveLength(0);
+});
+
+test('servidor sem provedor e modelo no navegador: gera a trilha direto do navegador', async ({
+  page,
+  request,
+}) => {
+  await configure(request, false);
+  await page.addInitScript((port) => {
+    const llm = {
+      provider: 'custom',
+      baseUrl: `http://127.0.0.1:${port}/v1`,
+      model: 'modelo-falso',
+      apiKey: '',
+    };
+    localStorage.setItem(
+      'ael-settings',
+      JSON.stringify({ state: { llm, engine: 'api', cliModels: {} }, version: 1 }),
+    );
+  }, PORT);
+  await ask(page, 'Terraform módulos reutilizáveis');
+  await page.getByRole('button', { name: /Gerar trilha sobre/ }).click();
+  await expect(page).toHaveURL(/aprender\/medir/, { timeout: 30_000 });
+  // antes do escopo, a tela pode ter listado os modelos do provedor
+  expect(calls.slice(calls.indexOf('scope'))).toEqual(['scope', 'gen', 'audit']);
 });
 
 test('assinatura: escolher o Claude Code nas configurações e gerar sem API', async ({

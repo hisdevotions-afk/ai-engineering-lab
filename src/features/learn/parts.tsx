@@ -63,6 +63,11 @@ export function Feedback({ e, showCriteria = false }: { e: Evaluation; showCrite
           </ul>
         )}
         {e.source === 'llm' && <p className="mt-1 text-xs text-fg-muted">Avaliado pelo seu LLM.</p>}
+        {e.source === 'self' && (
+          <p className="mt-1 text-xs text-fg-muted">
+            Aceita pela sua conferência com os critérios.
+          </p>
+        )}
         {e.judgeFailed && (
           <p className="mt-1 text-xs text-fg-muted">
             Seu modelo respondeu num formato inválido, então usei a avaliação por palavras-chave.

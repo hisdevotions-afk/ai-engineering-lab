@@ -17,6 +17,7 @@ import {
 import { knownOf } from '@/store/learner';
 import { cid } from '@/engine/types';
 import { useLearner } from '@/store/learner';
+import { FactCheck } from './FactCheck';
 import { LabHost } from './LabHost';
 import { btn, btnGhost, Callout, Card, Feedback, Md, NextButton, OriginNotice } from './parts';
 import { AnsweredChoice, AnsweredFree, Question, WrongPick, type Submission } from './Question';
@@ -27,7 +28,7 @@ export function LessonPage() {
   const { id = '' } = useParams();
   const concept = curriculum.byId.get(cid(id));
   const { lessons, beginLesson, lessonEvent, plan, mastery, completed } = useLearner();
-  const evaluate = useEvaluate();
+  const { evaluate, selfCheck } = useEvaluate();
   const [busy, setBusy] = useState(false);
   const [predText, setPredText] = useState('');
   const [reading, setReading] = useState('');
@@ -208,6 +209,13 @@ export function LessonPage() {
             )}
             {step.visual?.kind === 'scene' && <RagScene />}
             <Md text={explainText(step, state)} />
+            {concept.origin && (
+              <FactCheck
+                key={`${concept.id}-${state.index}-${state.failures}`}
+                topic={concept.origin.topic}
+                text={explainText(step, state)}
+              />
+            )}
             <ReadingField
               key={`${concept.id}-${state.index}-${state.failures}`}
               value={reading}
@@ -243,6 +251,7 @@ export function LessonPage() {
                   submitLabel="Verificar"
                   kind="Verificação"
                 />
+                {selfCheck}
               </>
             )}
           </>

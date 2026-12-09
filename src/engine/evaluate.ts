@@ -117,6 +117,29 @@ export function evaluateDontKnow(item: DiagnosticItem): Evaluation {
 
 export const isPassing = (e: Evaluation) => e.score >= PASS_SCORE && !e.misconception;
 
+const wordCount = (s: string) =>
+  norm(s)
+    .split(/[^a-z0-9]+/)
+    .filter(Boolean).length;
+
+/**
+ * A rubrica recusou só por falta de palavras-chave: o aluno pode ter dito o certo com outras
+ * palavras. Concepção errada detectada ou resposta curta demais não abrem essa porta.
+ */
+export const canSelfCheck = (e: Evaluation, answer: string) =>
+  e.approximate === true && !isPassing(e) && !e.misconception && wordCount(answer) >= MIN_WORDS;
+
+/** O aluno comparou a resposta com os critérios e confirmou que ela cobre todos. */
+export const acceptSelfCheck = (e: Evaluation): Evaluation => ({
+  ...e,
+  score: 1,
+  met: [...e.met, ...e.missed],
+  missed: [],
+  feedback: 'Você comparou sua resposta com os critérios e confirmou que ela cobre todos.',
+  source: 'self',
+  approximate: false,
+});
+
 /** Juiz de LLM injetado (o motor não conhece rede): recebe o prompt e devolve texto. */
 export type LlmJudge = (prompt: string) => Promise<string>;
 

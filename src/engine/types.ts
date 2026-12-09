@@ -132,7 +132,8 @@ export interface Evaluation {
   missed: string[];
   feedback: string;
   misconception?: string;
-  source: 'rubric' | 'llm';
+  /** `self`: a rubrica recusou e o aluno confirmou, comparando com os critérios, que a resposta os cobre. */
+  source: 'rubric' | 'llm' | 'self';
   /** Texto livre avaliado por palavras-chave: pode reprovar uma resposta certa com outras palavras. */
   approximate?: boolean;
   /** Havia um LLM configurado, mas ele falhou ou devolveu formato inválido; valeu a rubrica. */

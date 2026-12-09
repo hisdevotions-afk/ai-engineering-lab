@@ -20,7 +20,7 @@ export function buildOptions(
   llm: LlmConfig,
   status: ServerStatus | null | undefined,
 ): EngineOption[] {
-  const noServer = 'Precisa do servidor local (npm run build && npm start).';
+  const noServer = 'Precisa do servidor local: rode o app com npm run dev.';
   const cli = (id: 'claude-cli' | 'codex-cli', key: 'claude' | 'codex'): EngineOption => ({
     id,
     label: CLI_PROVIDERS[id].label,
