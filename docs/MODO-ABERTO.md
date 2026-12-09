@@ -1,6 +1,6 @@
 # Modo aberto — temas livres com LLM e servidor local (ADR-002)
 
-Autor: Architect · 2026-12-03 · Estende o ADR-001 (`ARQUITETURA.md`)
+Autor: Roberto Quirino · 2026-12-03 · Estende o ADR-001 (`ARQUITETURA.md`)
 
 Status: **fase 1 implementada** (servidor local, geração com escopo/validação/auditoria, currículo dinâmico, selo e ressalvas na interface). Fase 2 segue pendente.
 
